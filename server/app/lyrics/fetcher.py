@@ -1,0 +1,320 @@
+from __future__ import annotations
+
+import logging
+import re
+from typing import Any, Callable, Optional
+
+import httpx
+
+from app.lyrics.furigana import annotate_line_tokens, detect_language
+from app.lyrics.parser import parse_lrc
+from app.models import LyricLine, LyricToken, LyricsDocument
+
+logger = logging.getLogger(__name__)
+
+LRCLIB_BASE_URL = "https://lrclib.net/api"
+_USER_AGENT = "KaraokeRoom/0.1.0 (https://github.com/karaoke-room)"
+
+_BRACKET_NOISE_RE = re.compile(r"【[^】]*】|\[[^\]]*\]")
+_PAREN_NOISE_RE = re.compile(
+    r"\((?:[^)]*(?:official|mv|m/v|music\s*video|lyric\s*video|lyrics?|audio|ver\.?|version|"
+    r"off\s*vocal|on\s*vocal|karaoke|カラオケ|ニコカラ|歌ってみた|hd|4k|pv|full|live|cover)[^)]*)\)",
+    re.IGNORECASE,
+)
+_TRAILING_NOISE_RE = re.compile(
+    r"\s*(?:-|/|｜|\|)?\s*(?:official\s*(?:music\s*)?video|official\s*audio|lyric\s*video|"
+    r"music\s*video|full\s*ver\.?|mv|pv)\s*$",
+    re.IGNORECASE,
+)
+_QUOTED_TITLE_RE = re.compile(r"^(.+?)\s*[「『]([^」』]+)[」』]\s*$")
+_TOPIC_SUFFIX_RE = re.compile(r"\s*-\s*Topic$", re.IGNORECASE)
+
+
+def clean_title_and_artist(title: str, artist: str = "") -> tuple[str, str]:
+    """Strip YouTube/NicoNico noise tags and infer artist from title when missing."""
+    clean_artist = _TOPIC_SUFFIX_RE.sub("", (artist or "").strip()).strip()
+    clean_title = (title or "").strip()
+
+    clean_title = _BRACKET_NOISE_RE.sub(" ", clean_title)
+    clean_title = _PAREN_NOISE_RE.sub(" ", clean_title)
+    clean_title = _TRAILING_NOISE_RE.sub("", clean_title)
+    clean_title = re.sub(r"\s+", " ", clean_title).strip(" -/|｜")
+
+    # Handle Japanese format: Artist「Song Title」
+    quoted_match = _QUOTED_TITLE_RE.match(clean_title)
+    if quoted_match:
+        maybe_artist, inner_title = quoted_match.group(1).strip(), quoted_match.group(2).strip()
+        if not clean_artist and maybe_artist:
+            clean_artist = maybe_artist
+        clean_title = inner_title
+    elif clean_title.startswith(("「", "『")) and clean_title.endswith(("」", "』")):
+        clean_title = clean_title[1:-1].strip()
+
+    # Handle "Artist - Song Title" when artist is not yet known
+    if not clean_artist and " - " in clean_title:
+        left, right = clean_title.split(" - ", 1)
+        if left.strip() and right.strip():
+            clean_artist = left.strip()
+            clean_title = right.strip()
+
+    return clean_title, clean_artist
+
+
+def _pick_best_search_match(
+    items: list[dict[str, Any]],
+    clean_title: str,
+    clean_artist: str,
+    duration_sec: Optional[float],
+) -> Optional[dict[str, Any]]:
+    if not items:
+        return None
+
+    title_l = clean_title.lower()
+    artist_l = clean_artist.lower()
+
+    def score(item: dict[str, Any]) -> tuple[int, int, float]:
+        has_synced = 1 if (item.get("syncedLyrics") or "").strip() else 0
+        has_plain = 1 if (item.get("plainLyrics") or "").strip() else 0
+        if not has_synced and not has_plain:
+            return (-1, -1, -1e9)
+
+        text_score = 0
+        item_title = (item.get("trackName") or item.get("name") or "").lower()
+        item_artist = (item.get("artistName") or "").lower()
+        if title_l and title_l == item_title:
+            text_score += 3
+        elif title_l and title_l in item_title:
+            text_score += 1
+        if artist_l and (artist_l == item_artist or artist_l in item_artist or item_artist in artist_l):
+            text_score += 2
+
+        dur_penalty = 0.0
+        item_dur = item.get("duration")
+        if duration_sec and isinstance(item_dur, (int, float)) and item_dur > 0:
+            dur_penalty = -abs(float(item_dur) - float(duration_sec))
+
+        return (has_synced, text_score, dur_penalty)
+
+    ranked = sorted(items, key=score, reverse=True)
+    best = ranked[0]
+    if not (best.get("syncedLyrics") or "").strip() and not (best.get("plainLyrics") or "").strip():
+        return None
+    return best
+
+
+class LyricsService:
+    """Fetches lyrics from LRCLIB and produces furigana/pinyin-annotated documents."""
+
+    def __init__(
+        self,
+        timeout_sec: float = 10.0,
+        proxy_getter: Optional[Callable[[], Optional[str]]] = None,
+    ) -> None:
+        self.timeout_sec = timeout_sec
+        self.proxy_getter = proxy_getter
+
+    def _get_proxy(self) -> Optional[str]:
+        if self.proxy_getter is None:
+            return None
+        val = (self.proxy_getter() or "").strip()
+        return val or None
+
+    async def _fetch_lrclib_record(
+        self,
+        clean_title: str,
+        clean_artist: str,
+        duration_sec: Optional[float],
+    ) -> Optional[dict[str, Any]]:
+        if not clean_title:
+            return None
+
+        headers = {"User-Agent": _USER_AGENT}
+        client_kwargs: dict[str, Any] = {"timeout": self.timeout_sec, "headers": headers}
+        proxy = self._get_proxy()
+        if proxy:
+            client_kwargs["proxy"] = proxy
+        async with httpx.AsyncClient(**client_kwargs) as client:
+            if clean_artist:
+                get_params: dict[str, Any] = {
+                    "track_name": clean_title,
+                    "artist_name": clean_artist,
+                }
+                if duration_sec and duration_sec > 0:
+                    get_params["duration"] = int(round(duration_sec))
+
+                try:
+                    resp = await client.get(f"{LRCLIB_BASE_URL}/get", params=get_params)
+                    if resp.status_code == 200:
+                        data = resp.json()
+                        if isinstance(data, dict) and (
+                            (data.get("syncedLyrics") or "").strip()
+                            or (data.get("plainLyrics") or "").strip()
+                        ):
+                            return data
+                except Exception as exc:
+                    logger.debug("LRCLIB /api/get failed for %r: %s", clean_title, exc)
+
+            search_queries: list[dict[str, str]] = []
+            if clean_artist:
+                search_queries.append({"track_name": clean_title, "artist_name": clean_artist})
+                search_queries.append({"q": f"{clean_artist} {clean_title}"})
+            search_queries.append({"q": clean_title})
+
+            for params in search_queries:
+                try:
+                    resp = await client.get(f"{LRCLIB_BASE_URL}/search", params=params)
+                    if resp.status_code != 200:
+                        continue
+                    items = resp.json()
+                    if isinstance(items, list) and items:
+                        best = _pick_best_search_match(items, clean_title, clean_artist, duration_sec)
+                        if best is not None:
+                            return best
+                except Exception as exc:
+                    logger.debug("LRCLIB /api/search failed for %r: %s", params, exc)
+
+        return None
+
+    def annotate_lrc(
+        self,
+        song_id: str,
+        lrc_text: str,
+        source: str = "lrclib",
+        duration_sec: Optional[float] = None,
+    ) -> LyricsDocument:
+        parsed = parse_lrc(lrc_text, duration_sec=duration_sec)
+        if not parsed.lines:
+            return LyricsDocument(
+                song_id=song_id,
+                language="unknown",
+                source="none",
+                synced=False,
+                has_word_timing=False,
+                lines=[],
+            )
+
+        full_text = "\n".join(line.text for line in parsed.lines)
+        lang = detect_language(full_text)
+
+        annotated_lines: list[LyricLine] = []
+        for raw_line in parsed.lines:
+            if raw_line.words:
+                tokens: list[LyricToken] = []
+                for word in raw_line.words:
+                    tokens.extend(annotate_line_tokens(word.text, word.start, word.end, lang))
+            else:
+                tokens = annotate_line_tokens(raw_line.text, raw_line.start, raw_line.end, lang)
+
+            annotated_lines.append(
+                LyricLine(
+                    start=raw_line.start,
+                    end=raw_line.end,
+                    text=raw_line.text,
+                    tokens=tokens,
+                )
+            )
+
+        return LyricsDocument(
+            song_id=song_id,
+            language=lang,
+            source=source,
+            synced=True,
+            has_word_timing=parsed.has_word_timing,
+            lines=annotated_lines,
+        )
+
+    def annotate_plain(
+        self,
+        song_id: str,
+        plain_text: str,
+        source: str = "lrclib_plain",
+        duration_sec: Optional[float] = None,
+    ) -> LyricsDocument:
+        raw_lines = [line.strip() for line in plain_text.splitlines() if line.strip()]
+        if not raw_lines:
+            return LyricsDocument(
+                song_id=song_id,
+                language="unknown",
+                source="none",
+                synced=False,
+                has_word_timing=False,
+                lines=[],
+            )
+
+        lang = detect_language("\n".join(raw_lines))
+        total_duration = float(duration_sec) if duration_sec and duration_sec > 0 else len(raw_lines) * 4.0
+        step = total_duration / len(raw_lines)
+
+        annotated_lines: list[LyricLine] = []
+        for idx, line_text in enumerate(raw_lines):
+            start_t = round(idx * step, 3)
+            end_t = round((idx + 1) * step, 3)
+            tokens = annotate_line_tokens(line_text, start_t, end_t, lang)
+            annotated_lines.append(
+                LyricLine(start=start_t, end=end_t, text=line_text, tokens=tokens)
+            )
+
+        return LyricsDocument(
+            song_id=song_id,
+            language=lang,
+            source=source,
+            synced=False,
+            has_word_timing=False,
+            lines=annotated_lines,
+        )
+
+    async def fetch_and_annotate(
+        self,
+        song_id: str,
+        title: str,
+        artist: str = "",
+        duration_sec: Optional[float] = None,
+    ) -> LyricsDocument:
+        """Fetch synced or plain lyrics from LRCLIB and annotate with ruby/roman."""
+        clean_title, clean_artist = clean_title_and_artist(title, artist)
+        if not clean_title:
+            return LyricsDocument(
+                song_id=song_id,
+                language="unknown",
+                source="none",
+                synced=False,
+                has_word_timing=False,
+                lines=[],
+            )
+
+        try:
+            record = await self._fetch_lrclib_record(clean_title, clean_artist, duration_sec)
+        except Exception as exc:
+            logger.warning("Lyrics fetch failed for %s (%r): %s", song_id, clean_title, exc)
+            record = None
+
+        if not record:
+            return LyricsDocument(
+                song_id=song_id,
+                language="unknown",
+                source="none",
+                synced=False,
+                has_word_timing=False,
+                lines=[],
+            )
+
+        synced_lrc = (record.get("syncedLyrics") or "").strip()
+        if synced_lrc:
+            doc = self.annotate_lrc(song_id, synced_lrc, source="lrclib", duration_sec=duration_sec)
+            if doc.lines:
+                return doc
+
+        plain_lyrics = (record.get("plainLyrics") or "").strip()
+        if plain_lyrics:
+            return self.annotate_plain(
+                song_id, plain_lyrics, source="lrclib_plain", duration_sec=duration_sec
+            )
+
+        return LyricsDocument(
+            song_id=song_id,
+            language="unknown",
+            source="none",
+            synced=False,
+            has_word_timing=False,
+            lines=[],
+        )

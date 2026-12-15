@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    font-family:
+      "Inter",
+      "Noto Sans JP",
+      "Hiragino Sans",
+      "Hiragino Kaku Gothic ProN",
+      "Yu Gothic",
+      "PingFang SC",
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      sans-serif;
+  }
+
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    background-color: #070b14;
+    color: #f1f5f9;
+  }
+}
+
+/* Option 3 Hybrid TV Karaoke Subtitle Styling */
+.karaoke-stroke {
+  paint-order: stroke fill;
+  -webkit-text-stroke: 5px rgba(4, 8, 18, 0.92);
+  text-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.9),
+    0 0 18px rgba(4, 8, 18, 0.85),
+    1px 1px 0 rgba(4, 8, 18, 0.95),
+    -1px -1px 0 rgba(4, 8, 18, 0.95);
+}
+
+.karaoke-stroke-sm {
+  paint-order: stroke fill;
+  -webkit-text-stroke: 3px rgba(4, 8, 18, 0.92);
+  text-shadow:
+    0 1px 4px rgba(0, 0, 0, 0.9),
+    0 0 10px rgba(4, 8, 18, 0.8);
+}
+
+.karaoke-ruby {
+  ruby-position: over;
+  ruby-align: center;
+}
+
+.karaoke-ruby rt {
+  font-size: 0.44em;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+  padding-bottom: 0.12em;
+  user-select: none;
+}
+
+/* Custom dark scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.5);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.45);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.7);
+}

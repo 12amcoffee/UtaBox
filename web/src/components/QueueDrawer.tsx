@@ -1,0 +1,285 @@
+import { useState } from "react";
+import {
+  AlertCircle,
+  ArrowDown,
+  ArrowUp,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  ListMusic,
+  Loader2,
+  Music2,
+  Trash2,
+} from "lucide-react";
+import { api } from "../lib/api";
+import type { QueueItem, RoomState } from "../types";
+
+interface QueueDrawerProps {
+  queue: QueueItem[];
+  isOpen: boolean;
+  onToggle: () => void;
+  onQueueUpdated?: (room: RoomState) => void;
+  onNotify?: (message: string, kind?: "success" | "error") => void;
+}
+
+function StageBadge({ item }: { item: QueueItem }) {
+  if (item.stage === "preparing" || item.stage === "stage2_processing") {
+    return (
+      <div className="mt-1.5">
+        <div className="flex items-center justify-between text-[10px] text-sky-300">
+          <span className="inline-flex items-center gap-1 truncate">
+            <Loader2 className="h-3 w-3 shrink-0 animate-spin" />
+            {item.status_message || "Preparing media..."}
+          </span>
+          <span className="ml-2 font-mono font-semibold">
+            {item.progress_pct}%
+          </span>
+        </div>
+        <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-white/10">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-[#facc15] to-[#38bdf8] transition-all duration-300"
+            style={{ width: `${Math.min(100, Math.max(4, item.progress_pct))}%` }}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (item.stage === "stage1_ready" || item.stage === "hd_ready") {
+    return (
+      <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+        <CheckCircle2 className="h-3 w-3" />
+        {item.stage === "hd_ready" ? "HD Ready" : "Ready"}
+      </span>
+    );
+  }
+
+  if (item.stage === "error") {
+    return (
+      <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-rose-400/30 bg-rose-500/15 px-2 py-0.5 text-[10px] font-semibold text-rose-300">
+        <AlertCircle className="h-3 w-3" />
+        {item.status_message || "Error"}
+      </span>
+    );
+  }
+
+  return (
+    <span className="mt-1 inline-block text-[10px] text-slate-400">
+      {item.status_message || "Queued"}
+    </span>
+  );
+}
+
+export function QueueDrawer({
+  queue,
+  isOpen,
+  onToggle,
+  onQueueUpdated,
+  onNotify,
+}: QueueDrawerProps) {
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  async function handleMove(index: number, delta: -1 | 1) {
+    const targetIndex = index + delta;
+    if (targetIndex < 0 || targetIndex >= queue.length || busyId) return;
+
+    const nextIds = queue.map((item) => item.queue_id);
+    const [moved] = nextIds.splice(index, 1);
+    nextIds.splice(targetIndex, 0, moved);
+
+    setBusyId(moved);
+    try {
+      const updated = await api.reorderQueue(nextIds);
+      onQueueUpdated?.(updated);
+    } catch (err) {
+      onNotify?.(
+        err instanceof Error ? err.message : "Failed to reorder queue",
+        "error"
+      );
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleRemove(queueId: string) {
+    if (busyId) return;
+    setBusyId(queueId);
+    try {
+      const updated = await api.removeFromQueue(queueId);
+      onQueueUpdated?.(updated);
+      onNotify?.("Removed from queue", "success");
+    } catch (err) {
+      onNotify?.(
+        err instanceof Error ? err.message : "Failed to remove item",
+        "error"
+      );
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  const nextItem = queue[0];
+
+  return (
+    <>
+      {isOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-black/60 backdrop-blur-[2px]"
+          onClick={onToggle}
+          aria-hidden="true"
+        />
+      )}
+
+      <section
+        aria-label="Up Next Queue"
+        className="fixed inset-x-0 bottom-16 z-30 mx-auto max-w-lg px-3 pb-2"
+        style={{ marginBottom: "env(safe-area-inset-bottom, 0px)" }}
+      >
+        <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#0f172a]/90 shadow-[0_-8px_32px_rgba(0,0,0,0.55)] backdrop-blur-xl">
+          {/* Drawer handle / collapsed preview bar */}
+          <button
+            type="button"
+            onClick={onToggle}
+            className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-white/[0.04]"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#38bdf8]/15 text-[#38bdf8]">
+                <ListMusic className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-white">
+                    Up Next
+                  </span>
+                  <span className="rounded-full bg-[#38bdf8]/20 px-2 py-0.5 text-[11px] font-bold text-[#38bdf8]">
+                    {queue.length}
+                  </span>
+                </div>
+                <p className="truncate text-xs text-slate-400">
+                  {nextItem
+                    ? `Next: ${nextItem.title}${
+                        nextItem.artist ? ` — ${nextItem.artist}` : ""
+                      }`
+                    : "Queue is empty — add a song above"}
+                </p>
+              </div>
+            </div>
+            <div className="shrink-0 rounded-lg bg-white/5 p-1.5 text-slate-300">
+              {isOpen ? (
+                <ChevronDown className="h-4 w-4" />
+              ) : (
+                <ChevronUp className="h-4 w-4" />
+              )}
+            </div>
+          </button>
+
+          {/* Expanded Queue List */}
+          {isOpen && (
+            <div className="max-h-[55vh] overflow-y-auto border-t border-white/10 px-3 py-2.5">
+              {queue.length === 0 ? (
+                <div className="flex flex-col items-center justify-center gap-1.5 py-8 text-center text-slate-400">
+                  <Music2 className="h-7 w-7 text-slate-500" />
+                  <p className="text-sm font-medium text-slate-300">
+                    No upcoming songs
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    Search Songs, YouTube, or Nicokara to build your setlist.
+                  </p>
+                </div>
+              ) : (
+                <ul className="space-y-2">
+                  {queue.map((item, idx) => {
+                    const isBusy = busyId === item.queue_id;
+                    return (
+                      <li
+                        key={item.queue_id}
+                        className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-[#080d18]/80 p-2.5"
+                      >
+                        <span className="w-5 shrink-0 text-center font-mono text-xs font-bold text-[#facc15]">
+                          #{idx + 1}
+                        </span>
+
+                        <div className="h-12 w-16 shrink-0 overflow-hidden rounded-lg bg-slate-900">
+                          {item.thumbnail_url ? (
+                            <img
+                              src={item.thumbnail_url}
+                              alt={item.title}
+                              className="h-full w-full object-cover"
+                              loading="lazy"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center bg-slate-800">
+                              <Music2 className="h-4 w-4 text-slate-500" />
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5">
+                            <p className="truncate text-sm font-semibold text-white">
+                              {item.title}
+                            </p>
+                            {item.vocal_type === "off_vocal" && (
+                              <span className="shrink-0 rounded bg-emerald-400/15 px-1.5 py-0.5 text-[9px] font-bold text-emerald-300">
+                                OFF
+                              </span>
+                            )}
+                          </div>
+                          <p className="truncate text-xs text-slate-400">
+                            {item.artist || "Unknown artist"} · by{" "}
+                            {item.requested_by}
+                          </p>
+                          <StageBadge item={item} />
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => void handleMove(idx, -1)}
+                            disabled={idx === 0 || Boolean(busyId)}
+                            className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-slate-300 transition hover:bg-white/10 hover:text-white disabled:opacity-30"
+                            title="Move up"
+                            aria-label={`Move ${item.title} up`}
+                          >
+                            <ArrowUp className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleMove(idx, 1)}
+                            disabled={
+                              idx === queue.length - 1 || Boolean(busyId)
+                            }
+                            className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-slate-300 transition hover:bg-white/10 hover:text-white disabled:opacity-30"
+                            title="Move down"
+                            aria-label={`Move ${item.title} down`}
+                          >
+                            <ArrowDown className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleRemove(item.queue_id)}
+                            disabled={Boolean(busyId)}
+                            className="rounded-lg border border-rose-500/20 bg-rose-500/10 p-1.5 text-rose-300 transition hover:bg-rose-500/20 hover:text-rose-200 disabled:opacity-30"
+                            title="Remove from queue"
+                            aria-label={`Remove ${item.title}`}
+                          >
+                            {isBusy ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Trash2 className="h-3.5 w-3.5" />
+                            )}
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
+      </section>
+    </>
+  );
+}
+export default QueueDrawer;
