@@ -1,5 +1,5 @@
 import { type CSSProperties, useEffect, useMemo, useRef } from "react";
-import type { LyricLine, LyricToken, LyricsDocument } from "../types";
+import type { LyricFont, LyricLine, LyricToken, LyricsDocument } from "../types";
 
 export interface KaraokeLyricsProps {
   lyrics: LyricsDocument | null;
@@ -7,6 +7,7 @@ export interface KaraokeLyricsProps {
   lyricOffsetMs?: number;
   durationSec?: number;
   showRoman?: boolean;
+  lyricFont?: LyricFont;
   loading?: boolean;
   className?: string;
 }
@@ -370,10 +371,12 @@ export function KaraokeLyrics({
   lyricOffsetMs = 0,
   durationSec = 0,
   showRoman = false,
+  lyricFont = "noto_sans",
   loading = false,
   className = "",
 }: KaraokeLyricsProps) {
   const effectiveTime = currentTimeSec + lyricOffsetMs / 1000;
+  const fontClass = `karaoke-font-${lyricFont}`;
 
   if (loading && !lyrics) {
     return (
@@ -397,7 +400,7 @@ export function KaraokeLyrics({
 
   if (!lyrics.synced) {
     return (
-      <div className={`w-full px-4 ${className}`}>
+      <div className={`w-full px-4 ${fontClass} ${className}`}>
         <UnsyncedLyricsView
           lines={lyrics.lines}
           effectiveTime={effectiveTime}
@@ -417,7 +420,7 @@ export function KaraokeLyrics({
 
   return (
     <div
-      className={`mx-auto flex w-full max-w-5xl flex-col items-center justify-end px-4 select-none ${className}`}
+      className={`mx-auto flex w-full max-w-5xl flex-col items-center justify-end px-4 select-none ${fontClass} ${className}`}
     >
       {/* Countdown dots (~3s before first line or after >6s instrumental break) */}
       {showCountdown && timeUntilNext !== null ? (

@@ -55,7 +55,7 @@ export function BottomNav({ queueCount }: BottomNavProps) {
   return (
     <nav
       aria-label="Mobile navigation"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#080d18]/90 backdrop-blur-xl"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-slate-950"
       style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
     >
       <div className="mx-auto flex h-16 max-w-lg items-center justify-around px-2">
@@ -66,7 +66,7 @@ export function BottomNav({ queueCount }: BottomNavProps) {
             className={({ isActive }) =>
               `relative flex min-w-[68px] flex-col items-center justify-center gap-1 rounded-xl px-3 py-1.5 text-[11px] font-medium transition-all ${
                 isActive
-                  ? "bg-sky-400/15 text-[#38bdf8] shadow-[0_0_20px_rgba(56,189,248,0.18)]"
+                  ? "bg-accent/15 text-accent "
                   : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
               }`
             }
@@ -76,11 +76,11 @@ export function BottomNav({ queueCount }: BottomNavProps) {
                 <div className="relative">
                   <Icon
                     className={`h-5 w-5 transition-transform ${
-                      isActive ? "scale-110 text-[#38bdf8]" : ""
+                      isActive ? "scale-110 text-accent" : ""
                     }`}
                   />
                   {badge !== undefined && (
-                    <span className="absolute -right-2.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#facc15] px-1 text-[10px] font-bold leading-none text-slate-950 shadow">
+                    <span className="absolute -right-2.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold leading-none text-slate-950 shadow">
                       {badge > 99 ? "99+" : badge}
                     </span>
                   )}

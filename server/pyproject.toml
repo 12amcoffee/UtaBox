@@ -16,6 +16,10 @@ dependencies = [
     "pykakasi>=2.3.0",
     "pypinyin>=0.53.0",
     "zeroconf>=0.135.0",
+    "numpy>=1.26.0",
+    "soundfile>=0.12.1",
+    "faster-whisper>=1.0.3",
+    "demucs>=4.0.1",
 ]
 
 [dependency-groups]

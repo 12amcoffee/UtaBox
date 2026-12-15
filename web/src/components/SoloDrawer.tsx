@@ -200,7 +200,7 @@ export function SoloDrawer({
         {/* Header */}
         <div className="flex items-center justify-between border-b border-white/10 px-4 py-3.5">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-yellow-400/20 to-sky-400/20 text-sky-300 ring-1 ring-white/15">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent text-accent ring-1 ring-white/15">
               <Music2 className="h-4 w-4" />
             </div>
             <div>
@@ -228,7 +228,7 @@ export function SoloDrawer({
             onClick={() => setSection("search")}
             className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition ${
               section === "search"
-                ? "bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/40"
+                ? "bg-accent/20 text-accent ring-1 ring-accent/40"
                 : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
             }`}
           >
@@ -240,7 +240,7 @@ export function SoloDrawer({
             onClick={() => setSection("controls")}
             className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition ${
               section === "controls"
-                ? "bg-yellow-400/20 text-yellow-300 ring-1 ring-yellow-400/40"
+                ? "bg-accent/20 text-accent ring-1 ring-accent/40"
                 : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
             }`}
           >
@@ -252,7 +252,7 @@ export function SoloDrawer({
             onClick={() => setSection("queue")}
             className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition ${
               section === "queue"
-                ? "bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/40"
+                ? "bg-accent/20 text-accent ring-1 ring-accent/40"
                 : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
             }`}
           >
@@ -263,7 +263,7 @@ export function SoloDrawer({
 
         {/* Toast banner */}
         {toast ? (
-          <div className="mx-4 mt-3 rounded-xl border border-sky-400/30 bg-sky-500/15 px-3 py-2 text-xs font-medium text-sky-200">
+          <div className="mx-4 mt-3 rounded-xl border border-accent/30 bg-accent/15 px-3 py-2 text-xs font-medium text-accent">
             {toast}
           </div>
         ) : null}
@@ -280,13 +280,13 @@ export function SoloDrawer({
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Song, artist, or paste YouTube/Nico URL..."
-                    className="w-full rounded-xl border border-white/15 bg-slate-900/90 py-2 pl-9 pr-3 text-sm text-white placeholder:text-slate-500 focus:border-sky-400/60 focus:outline-none"
+                    className="w-full rounded-xl border border-white/15 bg-slate-900/90 py-2 pl-9 pr-3 text-sm text-white placeholder:text-slate-500 focus:border-accent/60 focus:outline-none"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={searching || !query.trim()}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-yellow-400 to-sky-400 px-3.5 py-2 text-xs font-bold text-slate-950 transition hover:brightness-110 disabled:opacity-50"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-xs font-bold text-slate-950 transition hover:brightness-110 disabled:opacity-50"
                 >
                   {searching ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -366,11 +366,11 @@ export function SoloDrawer({
 
                         <div className="mt-2 flex flex-wrap items-center gap-1.5">
                           {item.vocal_type === "off_vocal" ? (
-                            <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold uppercase text-emerald-300">
+                            <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
                               OFF VOCAL
                             </span>
                           ) : item.vocal_type === "on_vocal" ? (
-                            <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-300">
+                            <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
                               ON VOCAL
                             </span>
                           ) : null}
@@ -379,7 +379,7 @@ export function SoloDrawer({
                             type="button"
                             disabled={isBusy}
                             onClick={() => void handleEnqueue(item, false)}
-                            className="ml-auto inline-flex items-center gap-1 rounded-lg bg-sky-500/20 px-2.5 py-1 text-[11px] font-semibold text-sky-300 transition hover:bg-sky-500/30 disabled:opacity-50"
+                            className="ml-auto inline-flex items-center gap-1 rounded-lg bg-accent/20 px-2.5 py-1 text-[11px] font-semibold text-accent transition hover:bg-accent/30 disabled:opacity-50"
                           >
                             <Plus className="h-3 w-3" />
                             Queue
@@ -388,7 +388,7 @@ export function SoloDrawer({
                             type="button"
                             disabled={isBusy}
                             onClick={() => void handleEnqueue(item, true)}
-                            className="inline-flex items-center gap-1 rounded-lg bg-yellow-400/20 px-2.5 py-1 text-[11px] font-semibold text-yellow-300 transition hover:bg-yellow-400/30 disabled:opacity-50"
+                            className="inline-flex items-center gap-1 rounded-lg bg-accent/20 px-2.5 py-1 text-[11px] font-semibold text-accent transition hover:bg-accent/30 disabled:opacity-50"
                           >
                             Play Next
                           </button>
@@ -406,11 +406,11 @@ export function SoloDrawer({
               {/* Transport */}
               <div className="rounded-2xl border border-white/10 bg-slate-900/75 p-3.5">
                 <div className="mb-2.5 flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  <span className="text-xs font-semibold text-slate-400">
                     Transport
                   </span>
                   {nowPlaying ? (
-                    <span className="max-w-[200px] truncate text-xs font-medium text-sky-300">
+                    <span className="max-w-[200px] truncate text-xs font-medium text-accent">
                       {nowPlaying.title}
                     </span>
                   ) : null}
@@ -455,11 +455,11 @@ export function SoloDrawer({
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-2xl border border-white/10 bg-slate-900/75 p-3">
                   <div className="flex items-center justify-between text-xs text-slate-400">
-                    <span className="font-semibold uppercase tracking-wider">Key</span>
+                    <span className="font-semibold ">Key</span>
                     <button
                       type="button"
                       onClick={() => onSendPlaybackPatch({ key_shift: 0 })}
-                      className="text-[11px] text-sky-400 hover:underline"
+                      className="text-[11px] text-accent hover:underline"
                     >
                       Reset
                     </button>
@@ -474,7 +474,7 @@ export function SoloDrawer({
                     >
                       <Minus className="h-4 w-4" />
                     </button>
-                    <span className="font-mono text-base font-bold text-yellow-300">
+                    <span className="font-mono text-base font-bold text-accent">
                       {playback.key_shift > 0 ? `+${playback.key_shift}` : playback.key_shift}
                     </span>
                     <button
@@ -491,11 +491,11 @@ export function SoloDrawer({
 
                 <div className="rounded-2xl border border-white/10 bg-slate-900/75 p-3">
                   <div className="flex items-center justify-between text-xs text-slate-400">
-                    <span className="font-semibold uppercase tracking-wider">Tempo</span>
+                    <span className="font-semibold ">Tempo</span>
                     <button
                       type="button"
                       onClick={() => onSendPlaybackPatch({ tempo: 1.0 })}
-                      className="text-[11px] text-sky-400 hover:underline"
+                      className="text-[11px] text-accent hover:underline"
                     >
                       1.0x
                     </button>
@@ -512,7 +512,7 @@ export function SoloDrawer({
                     >
                       <Minus className="h-4 w-4" />
                     </button>
-                    <span className="font-mono text-base font-bold text-sky-300">
+                    <span className="font-mono text-base font-bold text-accent">
                       {playback.tempo.toFixed(2)}x
                     </span>
                     <button
@@ -533,8 +533,8 @@ export function SoloDrawer({
               {/* Guide Vocal */}
               <div className="rounded-2xl border border-white/10 bg-slate-900/75 p-3.5">
                 <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
-                    <Volume2 className="h-3.5 w-3.5 text-sky-400" />
+                  <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-400">
+                    <Volume2 className="h-3.5 w-3.5 text-accent" />
                     Guide Vocal
                   </span>
                   <span className="font-mono text-xs font-bold text-white">
@@ -551,7 +551,7 @@ export function SoloDrawer({
                   onChange={(e) =>
                     onSendPlaybackPatch({ guide_vocal: Number(e.target.value) / 100 })
                   }
-                  className="mt-3 w-full accent-sky-400 disabled:opacity-40"
+                  className="mt-3 w-full accent-accent disabled:opacity-40"
                 />
                 <div className="mt-2 flex justify-between gap-2">
                   {[
@@ -575,11 +575,11 @@ export function SoloDrawer({
               {/* Lyric Offset */}
               <div className="rounded-2xl border border-white/10 bg-slate-900/75 p-3.5">
                 <div className="flex items-center justify-between text-xs text-slate-400">
-                  <span className="font-semibold uppercase tracking-wider">Lyric Sync Offset</span>
+                  <span className="font-semibold ">Lyric Sync Offset</span>
                   <button
                     type="button"
                     onClick={() => void handleOffsetAdjust(0)}
-                    className="text-[11px] text-sky-400 hover:underline"
+                    className="text-[11px] text-accent hover:underline"
                   >
                     Reset 0ms
                   </button>
@@ -592,7 +592,7 @@ export function SoloDrawer({
                   >
                     -50 ms
                   </button>
-                  <span className="min-w-[84px] text-center font-mono text-sm font-bold text-yellow-300">
+                  <span className="min-w-[84px] text-center font-mono text-sm font-bold text-accent">
                     {lyricOffsetMs > 0 ? `+${lyricOffsetMs}` : lyricOffsetMs} ms
                   </span>
                   <button
@@ -612,7 +612,7 @@ export function SoloDrawer({
                   onClick={() => onSendPlaybackPatch({ show_roman: !playback.show_roman })}
                   className={`flex items-center justify-center gap-2 rounded-2xl border py-3 text-xs font-semibold transition ${
                     playback.show_roman
-                      ? "border-sky-400/50 bg-sky-500/20 text-sky-200"
+                      ? "border-accent/50 bg-accent/20 text-accent"
                       : "border-white/10 bg-slate-900/75 text-slate-300 hover:bg-white/10"
                   }`}
                 >
@@ -625,7 +625,7 @@ export function SoloDrawer({
                   onClick={() => onSendPlaybackPatch({ hide_overlay: !playback.hide_overlay })}
                   className={`flex items-center justify-center gap-2 rounded-2xl border py-3 text-xs font-semibold transition ${
                     playback.hide_overlay
-                      ? "border-yellow-400/50 bg-yellow-400/20 text-yellow-200"
+                      ? "border-accent/50 bg-accent/20 text-accent"
                       : "border-white/10 bg-slate-900/75 text-slate-300 hover:bg-white/10"
                   }`}
                 >
@@ -675,7 +675,7 @@ export function SoloDrawer({
                       <div className="mt-0.5 flex items-center gap-2 text-[11px] text-slate-400">
                         <span className="truncate">{item.requested_by}</span>
                         <span>·</span>
-                        <span className="text-sky-300">
+                        <span className="text-accent">
                           {item.stage === "stage1_ready" || item.stage === "hd_ready"
                             ? "Ready"
                             : item.stage === "error"

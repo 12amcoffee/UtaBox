@@ -10,6 +10,67 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
+function applyPreservesPitch(
+  el: HTMLMediaElement,
+  playbackRate: number,
+): void {
+  const media = el as HTMLMediaElement & {
+    preservesPitch?: boolean;
+    mozPreservesPitch?: boolean;
+    webkitPreservesPitch?: boolean;
+  };
+  media.preservesPitch = true;
+  media.mozPreservesPitch = true;
+  media.webkitPreservesPitch = true;
+  if (Math.abs(el.playbackRate - playbackRate) > 0.001) {
+    el.playbackRate = playbackRate;
+  }
+}
+
+function loadDualAudioElement(
+  url: string,
+  playbackRate: number,
+): Promise<HTMLAudioElement> {
+  return new Promise((resolve, reject) => {
+    const audio = document.createElement("audio");
+    audio.crossOrigin = "anonymous";
+    audio.preload = "auto";
+    applyPreservesPitch(audio, playbackRate);
+
+    let settled = false;
+    const cleanupListeners = () => {
+      audio.removeEventListener("loadedmetadata", onReady);
+      audio.removeEventListener("canplay", onReady);
+      audio.removeEventListener("error", onError);
+    };
+
+    const onReady = () => {
+      if (settled) return;
+      settled = true;
+      cleanupListeners();
+      resolve(audio);
+    };
+
+    const onError = () => {
+      if (settled) return;
+      settled = true;
+      cleanupListeners();
+      reject(new Error(`Failed to load audio stem: ${url}`));
+    };
+
+    audio.addEventListener("loadedmetadata", onReady);
+    audio.addEventListener("canplay", onReady);
+    audio.addEventListener("error", onError);
+
+    audio.src = url;
+    audio.load();
+
+    if (audio.readyState >= 1) {
+      onReady();
+    }
+  });
+}
+
 export class KaraokeAudioEngine {
   private ctx: AudioContext | null = null;
   private source: MediaElementAudioSourceNode | null = null;
@@ -22,6 +83,16 @@ export class KaraokeAudioEngine {
   private masterGain: GainNode | null = null;
   private auxNodes: AudioNode[] = [];
 
+  // Phase 3 HD Dual-Stem state
+  private instAudio: HTMLAudioElement | null = null;
+  private vocAudio: HTMLAudioElement | null = null;
+  private instSource: MediaElementAudioSourceNode | null = null;
+  private vocSource: MediaElementAudioSourceNode | null = null;
+  private instGain: GainNode | null = null;
+  private vocGain: GainNode | null = null;
+  private dualStemActive = false;
+  private dualStemEpoch = 0;
+
   private currentGuideVocal = 0.0;
   private currentBypassVocalReduction = false;
   private currentKeyShift = 0;
@@ -29,6 +100,10 @@ export class KaraokeAudioEngine {
 
   get isUnlocked(): boolean {
     return this.ctx !== null && this.ctx.state === "running";
+  }
+
+  get isDualStemActive(): boolean {
+    return this.dualStemActive;
   }
 
   async unlock(): Promise<void> {
@@ -47,6 +122,7 @@ export class KaraokeAudioEngine {
     }
 
     // Clean up any previous graph owned by this engine instance
+    this.cleanupDualStemNodes();
     this.disconnectGraph();
 
     let cached = elementAudioMap.get(video);
@@ -69,28 +145,39 @@ export class KaraokeAudioEngine {
     // 1. Dry stereo path -> dryGain
     const dryGain = ctx.createGain();
 
-    // 2. Mid-Side (L - R) vocal-removal path + 180Hz lowpass bass-retention sum -> karaokeGain
+    // 2. Phase-coherent 3-band Mid-Side vocal-removal path -> karaokeGain:
+    //    - In-phase Side (L - R) highpassed at 150Hz sent equally to L and R (avoids 180-deg speaker cancellation of mids)
+    //    - Balanced Mid (0.5*(L + R)) low-bass (<150Hz) and high-air (>5500Hz) bands only (cuts vocal fundamental/formant core)
     const splitter = ctx.createChannelSplitter(2);
     const merger = ctx.createChannelMerger(2);
 
-    // L - R for Left channel, R - L for Right channel (preserves stereo image while removing center vocals)
-    const lPlusToLeft = ctx.createGain();
-    lPlusToLeft.gain.value = 0.707;
-    const rMinusToLeft = ctx.createGain();
-    rMinusToLeft.gain.value = -0.707;
+    const lSide = ctx.createGain();
+    lSide.gain.value = 0.707;
+    const rSide = ctx.createGain();
+    rSide.gain.value = -0.707;
+    const sideBus = ctx.createGain();
+    sideBus.gain.value = 1.0;
+    const sideHighpass = ctx.createBiquadFilter();
+    sideHighpass.type = "highpass";
+    sideHighpass.frequency.value = 150;
+    sideHighpass.Q.value = 0.707;
 
-    const rPlusToRight = ctx.createGain();
-    rPlusToRight.gain.value = 0.707;
-    const lMinusToRight = ctx.createGain();
-    lMinusToRight.gain.value = -0.707;
+    const monoMid = ctx.createGain();
+    monoMid.gain.value = 0.5;
 
-    // 180Hz lowpass bass retention from mono sum 0.5 * (L + R)
-    const monoBassSum = ctx.createGain();
-    monoBassSum.gain.value = 0.5;
     const bassLowpass = ctx.createBiquadFilter();
     bassLowpass.type = "lowpass";
-    bassLowpass.frequency.value = 180;
+    bassLowpass.frequency.value = 150;
     bassLowpass.Q.value = 0.707;
+    const bassGain = ctx.createGain();
+    bassGain.gain.value = 0.55;
+
+    const airHighpass = ctx.createBiquadFilter();
+    airHighpass.type = "highpass";
+    airHighpass.frequency.value = 5500;
+    airHighpass.Q.value = 0.707;
+    const airGain = ctx.createGain();
+    airGain.gain.value = 0.55;
 
     const karaokeGain = ctx.createGain();
     const crossfadeBus = ctx.createGain();
@@ -101,24 +188,29 @@ export class KaraokeAudioEngine {
     source.connect(dryGain);
     dryGain.connect(crossfadeBus);
 
-    // Wire source -> splitter -> Mid-Side + Bass -> merger -> karaokeGain -> crossfadeBus
+    // Wire source -> splitter -> phase-coherent 3-band Mid-Side -> merger -> karaokeGain -> crossfadeBus
     source.connect(splitter);
 
-    splitter.connect(lPlusToLeft, 0);
-    splitter.connect(rMinusToLeft, 1);
-    lPlusToLeft.connect(merger, 0, 0);
-    rMinusToLeft.connect(merger, 0, 0);
+    splitter.connect(lSide, 0);
+    splitter.connect(rSide, 1);
+    lSide.connect(sideBus);
+    rSide.connect(sideBus);
+    sideBus.connect(sideHighpass);
+    sideHighpass.connect(merger, 0, 0);
+    sideHighpass.connect(merger, 0, 1);
 
-    splitter.connect(rPlusToRight, 1);
-    splitter.connect(lMinusToRight, 0);
-    rPlusToRight.connect(merger, 0, 1);
-    lMinusToRight.connect(merger, 0, 1);
+    splitter.connect(monoMid, 0);
+    splitter.connect(monoMid, 1);
 
-    splitter.connect(monoBassSum, 0);
-    splitter.connect(monoBassSum, 1);
-    monoBassSum.connect(bassLowpass);
-    bassLowpass.connect(merger, 0, 0);
-    bassLowpass.connect(merger, 0, 1);
+    monoMid.connect(bassLowpass);
+    bassLowpass.connect(bassGain);
+    bassGain.connect(merger, 0, 0);
+    bassGain.connect(merger, 0, 1);
+
+    monoMid.connect(airHighpass);
+    airHighpass.connect(airGain);
+    airGain.connect(merger, 0, 0);
+    airGain.connect(merger, 0, 1);
 
     merger.connect(karaokeGain);
     karaokeGain.connect(crossfadeBus);
@@ -130,12 +222,15 @@ export class KaraokeAudioEngine {
     this.auxNodes = [
       splitter,
       merger,
-      lPlusToLeft,
-      rMinusToLeft,
-      rPlusToRight,
-      lMinusToRight,
-      monoBassSum,
+      lSide,
+      rSide,
+      sideBus,
+      sideHighpass,
+      monoMid,
       bassLowpass,
+      bassGain,
+      airHighpass,
+      airGain,
     ];
 
     // Load PitchShift AudioWorkletNode if supported
@@ -177,6 +272,140 @@ export class KaraokeAudioEngine {
     await this.unlock();
   }
 
+  async enableDualStems(
+    instrumentalUrl: string,
+    vocalsUrl: string,
+    video: HTMLVideoElement,
+  ): Promise<void> {
+    if (!this.ctx || !this.crossfadeBus || this.attachedVideo !== video) {
+      await this.attach(video);
+    }
+    const ctx = this.ctx;
+    const crossfadeBus = this.crossfadeBus;
+    if (!ctx || !crossfadeBus) {
+      throw new Error("AudioContext not initialized");
+    }
+
+    const epoch = ++this.dualStemEpoch;
+    const rate = clamp(Number.isFinite(video.playbackRate) ? video.playbackRate : 1.0, 0.75, 1.25);
+
+    const [instAudio, vocAudio] = await Promise.all([
+      loadDualAudioElement(instrumentalUrl, rate),
+      loadDualAudioElement(vocalsUrl, rate),
+    ]);
+
+    if (epoch !== this.dualStemEpoch || this.ctx !== ctx || this.crossfadeBus !== crossfadeBus) {
+      instAudio.pause();
+      instAudio.src = "";
+      vocAudio.pause();
+      vocAudio.src = "";
+      return;
+    }
+
+    this.cleanupDualStemNodes();
+
+    const instSource = ctx.createMediaElementSource(instAudio);
+    const vocSource = ctx.createMediaElementSource(vocAudio);
+    const instGain = ctx.createGain();
+    const vocGain = ctx.createGain();
+
+    instGain.gain.value = 1.0;
+    vocGain.gain.value = this.currentBypassVocalReduction ? 0.0 : this.currentGuideVocal;
+
+    instSource.connect(instGain);
+    instGain.connect(crossfadeBus);
+
+    vocSource.connect(vocGain);
+    vocGain.connect(crossfadeBus);
+
+    this.instAudio = instAudio;
+    this.vocAudio = vocAudio;
+    this.instSource = instSource;
+    this.vocSource = vocSource;
+    this.instGain = instGain;
+    this.vocGain = vocGain;
+    this.dualStemActive = true;
+
+    // Silence Stage 1 video audio cleanly
+    video.muted = true;
+    this.applyGuideVocal();
+
+    const targetTime = Number.isFinite(video.currentTime) ? video.currentTime : 0;
+    instAudio.currentTime = targetTime;
+    vocAudio.currentTime = targetTime;
+
+    await this.unlock();
+    if (!video.paused) {
+      await Promise.allSettled([instAudio.play(), vocAudio.play()]);
+    }
+  }
+
+  syncDualStems(video: HTMLVideoElement): void {
+    if (!this.dualStemActive || !this.instAudio || !this.vocAudio) {
+      return;
+    }
+
+    const targetRate = clamp(
+      Number.isFinite(video.playbackRate) ? video.playbackRate : 1.0,
+      0.75,
+      1.25,
+    );
+    const targetTime = Number.isFinite(video.currentTime) ? video.currentTime : 0;
+
+    for (const audio of [this.instAudio, this.vocAudio]) {
+      applyPreservesPitch(audio, targetRate);
+
+      if (audio.readyState >= 1 && Math.abs(audio.currentTime - targetTime) > 0.045) {
+        audio.currentTime = targetTime;
+      }
+
+      if (video.paused) {
+        if (!audio.paused) {
+          audio.pause();
+        }
+      } else if (audio.paused) {
+        void audio.play().catch(() => {});
+      }
+    }
+  }
+
+  disableDualStems(video: HTMLVideoElement): void {
+    this.dualStemEpoch += 1;
+    this.dualStemActive = false;
+    this.cleanupDualStemNodes();
+    video.muted = false;
+    this.applyGuideVocal();
+  }
+
+  private cleanupDualStemNodes(): void {
+    for (const audio of [this.instAudio, this.vocAudio]) {
+      if (audio) {
+        try {
+          audio.pause();
+          audio.removeAttribute("src");
+          audio.load();
+        } catch {
+          // Ignore cleanup errors
+        }
+      }
+    }
+    for (const node of [this.instSource, this.vocSource, this.instGain, this.vocGain]) {
+      if (node) {
+        try {
+          node.disconnect();
+        } catch {
+          // Ignore already disconnected nodes
+        }
+      }
+    }
+    this.instAudio = null;
+    this.vocAudio = null;
+    this.instSource = null;
+    this.vocSource = null;
+    this.instGain = null;
+    this.vocGain = null;
+  }
+
   setGuideVocal(level: number, bypassVocalReduction = false): void {
     this.currentGuideVocal = clamp(Number.isFinite(level) ? level : 0, 0, 1);
     this.currentBypassVocalReduction = Boolean(bypassVocalReduction);
@@ -184,10 +413,27 @@ export class KaraokeAudioEngine {
   }
 
   private applyGuideVocal(): void {
-    if (!this.ctx || !this.dryGain || !this.karaokeGain) {
+    if (!this.ctx) {
       return;
     }
     const now = this.ctx.currentTime;
+
+    if (this.dualStemActive && this.instGain && this.vocGain) {
+      // Keep Stage 1 paths zeroed in HD dual-stem mode
+      if (this.dryGain) this.dryGain.gain.setTargetAtTime(0.0, now, 0.015);
+      if (this.karaokeGain) this.karaokeGain.gain.setTargetAtTime(0.0, now, 0.015);
+      this.instGain.gain.setTargetAtTime(1.0, now, 0.015);
+      this.vocGain.gain.setTargetAtTime(
+        this.currentBypassVocalReduction ? 0.0 : this.currentGuideVocal,
+        now,
+        0.015,
+      );
+      return;
+    }
+
+    if (!this.dryGain || !this.karaokeGain) {
+      return;
+    }
     if (this.currentBypassVocalReduction) {
       this.dryGain.gain.setTargetAtTime(1.0, now, 0.015);
       this.karaokeGain.gain.setTargetAtTime(0.0, now, 0.015);
@@ -216,16 +462,9 @@ export class KaraokeAudioEngine {
 
   setTempo(video: HTMLVideoElement, tempo: number): void {
     const clamped = clamp(Number.isFinite(tempo) ? tempo : 1.0, 0.75, 1.25);
-    const v = video as HTMLVideoElement & {
-      preservesPitch?: boolean;
-      mozPreservesPitch?: boolean;
-      webkitPreservesPitch?: boolean;
-    };
-    v.preservesPitch = true;
-    v.mozPreservesPitch = true;
-    v.webkitPreservesPitch = true;
-    if (Math.abs(video.playbackRate - clamped) > 0.001) {
-      video.playbackRate = clamped;
+    applyPreservesPitch(video, clamped);
+    if (this.dualStemActive) {
+      this.syncDualStems(video);
     }
   }
 
@@ -279,6 +518,12 @@ export class KaraokeAudioEngine {
   }
 
   dispose(): void {
+    if (this.attachedVideo) {
+      this.attachedVideo.muted = false;
+    }
+    this.dualStemEpoch += 1;
+    this.dualStemActive = false;
+    this.cleanupDualStemNodes();
     this.disconnectGraph();
     this.attachedVideo = null;
     this.source = null;

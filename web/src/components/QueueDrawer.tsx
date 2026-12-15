@@ -26,7 +26,7 @@ function StageBadge({ item }: { item: QueueItem }) {
   if (item.stage === "preparing" || item.stage === "stage2_processing") {
     return (
       <div className="mt-1.5">
-        <div className="flex items-center justify-between text-[10px] text-sky-300">
+        <div className="flex items-center justify-between text-[10px] text-accent">
           <span className="inline-flex items-center gap-1 truncate">
             <Loader2 className="h-3 w-3 shrink-0 animate-spin" />
             {item.status_message || "Preparing media..."}
@@ -37,7 +37,7 @@ function StageBadge({ item }: { item: QueueItem }) {
         </div>
         <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-white/10">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-[#facc15] to-[#38bdf8] transition-all duration-300"
+            className="h-full rounded-full bg-accent transition-all duration-300"
             style={{ width: `${Math.min(100, Math.max(4, item.progress_pct))}%` }}
           />
         </div>
@@ -135,7 +135,7 @@ export function QueueDrawer({
         className="fixed inset-x-0 bottom-16 z-30 mx-auto max-w-lg px-3 pb-2"
         style={{ marginBottom: "env(safe-area-inset-bottom, 0px)" }}
       >
-        <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#0f172a]/90 shadow-[0_-8px_32px_rgba(0,0,0,0.55)] backdrop-blur-xl">
+        <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#151517]/90 shadow-[0_-8px_32px_rgba(0,0,0,0.55)] backdrop-blur-xl">
           {/* Drawer handle / collapsed preview bar */}
           <button
             type="button"
@@ -143,15 +143,15 @@ export function QueueDrawer({
             className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-white/[0.04]"
           >
             <div className="flex min-w-0 items-center gap-2.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#38bdf8]/15 text-[#38bdf8]">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
                 <ListMusic className="h-4 w-4" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-white">
+                  <span className="text-xs font-bold text-white">
                     Up Next
                   </span>
-                  <span className="rounded-full bg-[#38bdf8]/20 px-2 py-0.5 text-[11px] font-bold text-[#38bdf8]">
+                  <span className="rounded-full bg-accent/20 px-2 py-0.5 text-[11px] font-bold text-accent">
                     {queue.length}
                   </span>
                 </div>
@@ -193,9 +193,9 @@ export function QueueDrawer({
                     return (
                       <li
                         key={item.queue_id}
-                        className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-[#080d18]/80 p-2.5"
+                        className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-[#0b0b0c]/80 p-2.5"
                       >
-                        <span className="w-5 shrink-0 text-center font-mono text-xs font-bold text-[#facc15]">
+                        <span className="w-5 shrink-0 text-center font-mono text-xs font-bold text-accent">
                           #{idx + 1}
                         </span>
 

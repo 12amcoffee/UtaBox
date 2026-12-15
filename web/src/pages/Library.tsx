@@ -75,7 +75,7 @@ function StagePill({ song }: { song: SongRecord }) {
   }
   if (song.stage === "stage1_ready") {
     return (
-      <span className="rounded-full border border-[#38bdf8]/30 bg-[#38bdf8]/15 px-2 py-0.5 text-[10px] font-bold text-[#38bdf8]">
+      <span className="rounded-full border border-accent/30 bg-accent/15 px-2 py-0.5 text-[10px] font-bold text-accent">
         Cached
       </span>
     );
@@ -273,12 +273,12 @@ export function Library() {
   }
 
   return (
-    <div className="min-h-screen bg-[#080d18] text-slate-100">
+    <div className="min-h-screen bg-[#0b0b0c] text-slate-100">
       <div className="pointer-events-none fixed inset-x-0 top-0 h-56 bg-[radial-gradient(ellipse_at_top,_rgba(56,189,248,0.12),_transparent_70%)]" />
 
       {toast && (
         <div className="fixed inset-x-0 top-3 z-50 mx-auto flex max-w-md justify-center px-4">
-          <div className="flex items-center gap-2 rounded-full border border-[#38bdf8]/40 bg-[#0f172a]/95 px-4 py-2 text-xs font-semibold text-[#38bdf8] shadow-xl backdrop-blur-xl">
+          <div className="flex items-center gap-2 rounded-full border border-accent/40 bg-[#151517]/95 px-4 py-2 text-xs font-semibold text-accent shadow-xl backdrop-blur-xl">
             <Check className="h-3.5 w-3.5" />
             <span>{toast}</span>
           </div>
@@ -296,7 +296,7 @@ export function Library() {
         </header>
 
         {/* Search + Filter Pills */}
-        <section className="mb-4 space-y-2.5 rounded-2xl border border-white/10 bg-[#0f172a]/75 p-3 backdrop-blur-xl">
+        <section className="mb-4 space-y-2.5 rounded-2xl border border-white/10 bg-[#151517]/75 p-3 backdrop-blur-xl">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
@@ -304,7 +304,7 @@ export function Library() {
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               placeholder="Filter library by title or artist..."
-              className="w-full rounded-xl border border-white/10 bg-[#080d18]/90 py-2 pl-9 pr-8 text-sm text-white placeholder-slate-500 outline-none focus:border-[#38bdf8]/60"
+              className="w-full rounded-xl border border-white/10 bg-[#0b0b0c]/90 py-2 pl-9 pr-8 text-sm text-white placeholder-slate-500 outline-none focus:border-accent/60"
             />
             {searchText && (
               <button
@@ -318,7 +318,7 @@ export function Library() {
             )}
           </div>
 
-          <div className="grid grid-cols-4 gap-1.5 rounded-xl bg-[#080d18]/80 p-1">
+          <div className="grid grid-cols-4 gap-1.5 rounded-xl bg-[#0b0b0c]/80 p-1">
             {FILTERS.map((f) => (
               <button
                 key={f.id}
@@ -326,7 +326,7 @@ export function Library() {
                 onClick={() => setFilter(f.id)}
                 className={`rounded-lg px-1.5 py-1.5 text-[11px] font-semibold transition ${
                   filter === f.id
-                    ? "bg-[#38bdf8] text-slate-950 shadow"
+                    ? "bg-accent text-slate-950 shadow"
                     : "text-slate-400 hover:text-white"
                 }`}
               >
@@ -344,12 +344,12 @@ export function Library() {
 
         {loading ? (
           <div className="flex items-center justify-center gap-2 py-14 text-xs text-slate-400">
-            <Loader2 className="h-5 w-5 animate-spin text-[#38bdf8]" />
+            <Loader2 className="h-5 w-5 animate-spin text-accent" />
             <span>Loading library...</span>
           </div>
         ) : filter === "all" || filter === "favorites" ? (
           songs.length === 0 ? (
-            <div className="rounded-2xl border border-white/10 bg-[#0f172a]/50 py-12 text-center">
+            <div className="rounded-2xl border border-white/10 bg-[#151517]/50 py-12 text-center">
               <Music2 className="mx-auto mb-2 h-8 w-8 text-slate-500" />
               <p className="text-sm font-medium text-slate-300">
                 {filter === "favorites"
@@ -368,7 +368,7 @@ export function Library() {
                 return (
                   <article
                     key={song.id}
-                    className="rounded-2xl border border-white/10 bg-[#0f172a]/80 p-3 backdrop-blur-md"
+                    className="rounded-2xl border border-white/10 bg-[#151517]/80 p-3 backdrop-blur-md"
                   >
                     <div className="flex items-start gap-3">
                       <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-slate-900">
@@ -424,13 +424,13 @@ export function Library() {
                             {formatMb(song.size_bytes)}
                           </span>
                           {song.high_score != null && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-[#facc15]/30 bg-[#facc15]/10 px-2 py-0.5 font-mono text-[10px] font-bold text-[#facc15]">
+                            <span className="inline-flex items-center gap-1 rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 font-mono text-[10px] font-bold text-accent">
                               <Trophy className="h-2.5 w-2.5" />
                               {song.high_score.toFixed(1)}
                             </span>
                           )}
                           {song.lyric_offset_ms !== 0 && (
-                            <span className="rounded-full border border-sky-400/25 bg-sky-400/10 px-2 py-0.5 font-mono text-[10px] text-sky-300">
+                            <span className="rounded-full border border-accent/25 bg-accent/10 px-2 py-0.5 font-mono text-[10px] text-accent">
                               Offset{" "}
                               {song.lyric_offset_ms > 0
                                 ? `+${song.lyric_offset_ms}`
@@ -458,7 +458,7 @@ export function Library() {
                       <button
                         type="button"
                         onClick={() => void handleQueueSong(song)}
-                        className="inline-flex items-center gap-1 rounded-xl bg-[#38bdf8] px-3.5 py-1.5 text-[11px] font-bold text-slate-950 transition hover:brightness-110 active:scale-95"
+                        className="inline-flex items-center gap-1 rounded-xl bg-accent px-3.5 py-1.5 text-[11px] font-bold text-slate-950 transition hover:brightness-110 active:scale-95"
                       >
                         {queuedIds[song.id] ? (
                           <>
@@ -480,7 +480,7 @@ export function Library() {
           )
         ) : filter === "history" ? (
           filteredHistory.length === 0 ? (
-            <div className="rounded-2xl border border-white/10 bg-[#0f172a]/50 py-12 text-center">
+            <div className="rounded-2xl border border-white/10 bg-[#151517]/50 py-12 text-center">
               <History className="mx-auto mb-2 h-8 w-8 text-slate-500" />
               <p className="text-sm font-medium text-slate-300">
                 No play history yet
@@ -491,7 +491,7 @@ export function Library() {
               {filteredHistory.map((entry, idx) => (
                 <div
                   key={`${entry.song_id}-${entry.id ?? idx}`}
-                  className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#0f172a]/80 p-3"
+                  className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#151517]/80 p-3"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-white">
@@ -504,7 +504,7 @@ export function Library() {
                         {formatDate(entry.played_at)}
                       </span>
                       {entry.score != null && (
-                        <span className="rounded-full bg-[#facc15]/15 px-2 py-0.5 font-mono text-[10px] font-bold text-[#facc15]">
+                        <span className="rounded-full bg-accent/15 px-2 py-0.5 font-mono text-[10px] font-bold text-accent">
                           {Number(entry.score).toFixed(1)} pts
                         </span>
                       )}
@@ -513,7 +513,7 @@ export function Library() {
                   <button
                     type="button"
                     onClick={() => void handleQueueById(entry.song_id)}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#38bdf8] px-3 py-1.5 text-[11px] font-bold text-slate-950"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-accent px-3 py-1.5 text-[11px] font-bold text-slate-950"
                   >
                     {queuedIds[entry.song_id] ? (
                       <Check className="h-3.5 w-3.5" />
@@ -527,7 +527,7 @@ export function Library() {
             </div>
           )
         ) : filteredScores.length === 0 ? (
-          <div className="rounded-2xl border border-white/10 bg-[#0f172a]/50 py-12 text-center">
+          <div className="rounded-2xl border border-white/10 bg-[#151517]/50 py-12 text-center">
             <Trophy className="mx-auto mb-2 h-8 w-8 text-slate-500" />
             <p className="text-sm font-medium text-slate-300">
               No high scores recorded yet
@@ -538,12 +538,12 @@ export function Library() {
             {filteredScores.map((entry, idx) => (
               <div
                 key={`${entry.song_id}-${entry.id ?? idx}`}
-                className="flex items-center gap-3 rounded-2xl border border-white/10 bg-[#0f172a]/80 p-3"
+                className="flex items-center gap-3 rounded-2xl border border-white/10 bg-[#151517]/80 p-3"
               >
                 <div
                   className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-mono text-sm font-bold ${
                     idx === 0
-                      ? "bg-[#facc15]/20 text-[#facc15] ring-1 ring-[#facc15]/40"
+                      ? "bg-accent/20 text-accent ring-1 ring-accent/40"
                       : idx === 1
                       ? "bg-slate-300/15 text-slate-200"
                       : idx === 2
@@ -565,13 +565,13 @@ export function Library() {
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  <span className="rounded-xl border border-[#facc15]/30 bg-[#facc15]/10 px-2.5 py-1 font-mono text-xs font-bold text-[#facc15]">
+                  <span className="rounded-xl border border-accent/30 bg-accent/10 px-2.5 py-1 font-mono text-xs font-bold text-accent">
                     {entry.score.toFixed(1)}
                   </span>
                   <button
                     type="button"
                     onClick={() => void handleQueueById(entry.song_id)}
-                    className="rounded-xl bg-[#38bdf8] p-2 text-slate-950"
+                    className="rounded-xl bg-accent p-2 text-slate-950"
                     aria-label={`Queue ${entry.title ?? entry.song_id}`}
                   >
                     {queuedIds[entry.song_id] ? (

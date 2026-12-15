@@ -123,6 +123,16 @@ async def retry_now_playing(request: Request) -> RoomState:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
+@router.post("/api/room/songs/{song_id}/upgrade-hd")
+async def upgrade_song_hd(request: Request, song_id: str) -> dict[str, Any]:
+    room_manager = request.app.state.room_manager
+    try:
+        queued = await room_manager.trigger_hd_upgrade(song_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return {"queued": bool(queued), "song_id": song_id}
+
+
 @router.patch("/api/room/playback", response_model=PlaybackState)
 async def update_playback(request: Request, patch: dict[str, Any] = Body(...)) -> PlaybackState:
     room_manager = request.app.state.room_manager
@@ -148,6 +158,16 @@ async def switch_song_video(
         )
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.post("/api/room/songs/{song_id}/upgrade-hd")
+async def upgrade_song_hd(request: Request, song_id: str) -> dict[str, Any]:
+    room_manager = request.app.state.room_manager
+    try:
+        queued = await room_manager.trigger_hd_upgrade(song_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return {"queued": bool(queued), "song_id": song_id}
 
 
 @router.websocket("/ws/room")

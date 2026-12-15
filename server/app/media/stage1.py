@@ -35,6 +35,7 @@ class Stage1Preparer:
         search_service: Any,
         settings_manager: Any,
         on_progress: Optional[ProgressCallback] = None,
+        stage2_worker: Any = None,
     ) -> None:
         self.db = db
         self.cache_manager = cache_manager
@@ -42,6 +43,7 @@ class Stage1Preparer:
         self.search_service = search_service
         self.settings_manager = settings_manager
         self.on_progress = on_progress
+        self.stage2_worker = stage2_worker
         self._inflight: dict[str, asyncio.Task[SongRecord]] = {}
 
     async def _emit_progress(self, song_id: str, pct: int, message: str) -> None:
@@ -56,7 +58,10 @@ class Stage1Preparer:
             logger.exception("Progress callback failed for song_id=%s", song_id)
 
     async def enqueue_stage2_hd(self, song_id: str) -> None:
-        """Instance hook delegating to module-level Phase 3 Stage 2 stub."""
+        """Enqueue background Stage 2 HD processing if a Stage2Worker is attached."""
+        if self.stage2_worker is not None:
+            await self.stage2_worker.enqueue(song_id)
+            return
         await enqueue_stage2_hd(song_id)
 
     async def prepare_song(
@@ -95,9 +100,11 @@ class Stage1Preparer:
         lyrics_path = song_dir / "lyrics.json"
 
         # Fast-path: already ready and files exist on disk
-        if not force_redownload and current.stage in ("stage1_ready", "hd_ready"):
+        if not force_redownload and current.stage in ("stage1_ready", "stage2_processing", "hd_ready"):
             existing_video = Path(current.video_path) if current.video_path else video_path
             if existing_video.is_file() and existing_video.stat().st_size > 0:
+                if current.stage == "stage1_ready":
+                    await self.enqueue_stage2_hd(current.id)
                 await self._emit_progress(current.id, 100, "Ready to sing!")
                 return current
 

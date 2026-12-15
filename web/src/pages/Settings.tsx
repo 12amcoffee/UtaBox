@@ -16,7 +16,45 @@ import {
 } from "lucide-react";
 import { BottomNav } from "../components/BottomNav";
 import { api } from "../lib/api";
-import type { MicMode, PublicSettings, StorageStats, SystemInfo } from "../types";
+import type {
+  LyricFont,
+  MicMode,
+  PublicSettings,
+  StorageStats,
+  SystemInfo,
+} from "../types";
+
+const LYRIC_FONT_PRESETS: {
+  id: LyricFont;
+  name: string;
+  style: string;
+  desc: string;
+}[] = [
+  {
+    id: "noto_sans",
+    name: "Noto Sans CJK / Source Han Sans",
+    style: "Clean Gothic",
+    desc: "Crisp modern readability across JP / CN / EN",
+  },
+  {
+    id: "noto_serif",
+    name: "Noto Serif CJK / Source Han Serif",
+    style: "Classic Mincho",
+    desc: "Traditional LIVE DAM karaoke look",
+  },
+  {
+    id: "zen_maru",
+    name: "Zen Maru Gothic / Kosugi Maru",
+    style: "Rounded Gothic",
+    desc: "Soft J-Pop & anime styling",
+  },
+  {
+    id: "m_plus_rounded",
+    name: "M PLUS Rounded 1c",
+    style: "Pop Rounded",
+    desc: "Friendly pop look with Chinese fallback",
+  },
+];
 
 const QUOTA_PRESETS: { label: string; gb: number }[] = [
   { label: "2 GB", gb: 2 },
@@ -100,6 +138,7 @@ export function Settings() {
   const [videoMaxHeight, setVideoMaxHeight] = useState<number>(1080);
   const [defaultMicMode, setDefaultMicMode] = useState<MicMode>("direct");
   const [defaultMicLatency, setDefaultMicLatency] = useState<number>(0);
+  const [lyricFont, setLyricFont] = useState<LyricFont>("noto_sans");
 
   const [toast, setToast] = useState<{
     message: string;
@@ -137,6 +176,7 @@ export function Settings() {
     setVideoMaxHeight(s.video_max_height);
     setDefaultMicMode(s.default_mic_mode);
     setDefaultMicLatency(s.default_mic_latency_ms);
+    setLyricFont(s.lyric_font ?? "noto_sans");
   }, []);
 
   const loadAll = useCallback(async () => {
@@ -290,6 +330,7 @@ export function Settings() {
         video_max_height: videoMaxHeight,
         default_mic_mode: defaultMicMode,
         default_mic_latency_ms: defaultMicLatency,
+        lyric_font: lyricFont,
       });
 
       applyPublicSettings(updated);
@@ -325,7 +366,7 @@ export function Settings() {
     : 0;
 
   return (
-    <div className="min-h-screen bg-[#080d18] text-slate-100">
+    <div className="min-h-screen bg-[#0b0b0c] text-slate-100">
       <div className="pointer-events-none fixed inset-x-0 top-0 h-56 bg-[radial-gradient(ellipse_at_top,_rgba(56,189,248,0.12),_transparent_70%)]" />
 
       {toast && (
@@ -334,7 +375,7 @@ export function Settings() {
             className={`flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold shadow-xl backdrop-blur-xl ${
               toast.kind === "error"
                 ? "border-rose-400/40 bg-rose-950/90 text-rose-200"
-                : "border-[#38bdf8]/40 bg-[#0f172a]/95 text-[#38bdf8]"
+                : "border-accent/40 bg-[#151517]/95 text-accent"
             }`}
           >
             {toast.kind === "success" && <Check className="h-3.5 w-3.5" />}
@@ -355,7 +396,7 @@ export function Settings() {
           </div>
           {sysInfo && (
             <div className="text-right text-[10px] text-slate-400">
-              <p className="font-mono text-[#38bdf8]">{sysInfo.remote_url}</p>
+              <p className="font-mono text-accent">{sysInfo.remote_url}</p>
               <p>
                 ffmpeg: {sysInfo.ffmpeg_available ? "OK" : "Missing"} · yt-dlp:{" "}
                 {sysInfo.yt_dlp_available ? "OK" : "Missing"}
@@ -373,15 +414,15 @@ export function Settings() {
 
         {loading ? (
           <div className="flex items-center justify-center gap-2 py-16 text-xs text-slate-400">
-            <Loader2 className="h-5 w-5 animate-spin text-[#38bdf8]" />
+            <Loader2 className="h-5 w-5 animate-spin text-accent" />
             <span>Loading studio settings...</span>
           </div>
         ) : (
           <>
             {/* 1. Storage & Smart Cache */}
-            <section className="space-y-3 rounded-3xl border border-white/10 bg-[#0f172a]/80 p-4 backdrop-blur-xl">
+            <section className="space-y-3 rounded-3xl border border-white/10 bg-[#151517]/80 p-4 backdrop-blur-xl">
               <div className="flex items-center gap-2">
-                <HardDrive className="h-4 w-4 text-[#38bdf8]" />
+                <HardDrive className="h-4 w-4 text-accent" />
                 <h2 className="text-sm font-bold text-white">
                   Storage & Smart Cache
                 </h2>
@@ -395,7 +436,7 @@ export function Settings() {
                   type="text"
                   value={cacheDir}
                   onChange={(e) => setCacheDir(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-[#080d18]/90 px-3 py-2 font-mono text-xs text-white outline-none focus:border-[#38bdf8]/60"
+                  className="w-full rounded-xl border border-white/10 bg-[#0b0b0c]/90 px-3 py-2 font-mono text-xs text-white outline-none focus:border-accent/60"
                 />
               </div>
 
@@ -413,7 +454,7 @@ export function Settings() {
                         onClick={() => setMaxCacheGb(preset.gb)}
                         className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
                           active
-                            ? "bg-[#38bdf8] text-slate-950 shadow"
+                            ? "bg-accent text-slate-950 shadow"
                             : "border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10"
                         }`}
                       >
@@ -425,7 +466,7 @@ export function Settings() {
               </div>
 
               {stats && (
-                <div className="rounded-2xl border border-white/10 bg-[#080d18]/75 p-3">
+                <div className="rounded-2xl border border-white/10 bg-[#0b0b0c]/75 p-3">
                   <div className="mb-2 flex items-center justify-between text-xs">
                     <span className="font-semibold text-slate-200">
                       Used: {formatBytes(stats.used_bytes)}
@@ -441,12 +482,12 @@ export function Settings() {
                   {/* Segmented disk usage bar */}
                   <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-white/10">
                     <div
-                      className="h-full bg-[#facc15] transition-all"
+                      className="h-full bg-accent transition-all"
                       style={{ width: `${pinnedPct}%` }}
                       title="Pinned favorites"
                     />
                     <div
-                      className="h-full bg-[#38bdf8] transition-all"
+                      className="h-full bg-accent transition-all"
                       style={{ width: `${evictablePct}%` }}
                       title="Evictable cache"
                     />
@@ -455,12 +496,12 @@ export function Settings() {
                   <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
                     <div className="flex items-center gap-3">
                       <span className="inline-flex items-center gap-1">
-                        <span className="h-2 w-2 rounded-full bg-[#facc15]" />
+                        <span className="h-2 w-2 rounded-full bg-accent" />
                         Pinned favorites: {formatBytes(stats.pinned_bytes)} (
                         {stats.pinned_count})
                       </span>
                       <span className="inline-flex items-center gap-1">
-                        <span className="h-2 w-2 rounded-full bg-[#38bdf8]" />
+                        <span className="h-2 w-2 rounded-full bg-accent" />
                         Evictable: {formatBytes(stats.evictable_bytes)}
                       </span>
                     </div>
@@ -484,10 +525,10 @@ export function Settings() {
             </section>
 
             {/* 2. Pluggable Hybrid AI Providers */}
-            <section className="space-y-3 rounded-3xl border border-white/10 bg-[#0f172a]/80 p-4 backdrop-blur-xl">
+            <section className="space-y-3 rounded-3xl border border-white/10 bg-[#151517]/80 p-4 backdrop-blur-xl">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-[#facc15]" />
+                  <Sparkles className="h-4 w-4 text-accent" />
                   <h2 className="text-sm font-bold text-white">
                     Pluggable Hybrid AI Providers
                   </h2>
@@ -495,14 +536,14 @@ export function Settings() {
                 <button
                   type="button"
                   onClick={handleApplyOpenCodeGoPreset}
-                  className="rounded-xl border border-[#38bdf8]/40 bg-[#38bdf8]/15 px-2.5 py-1 text-[11px] font-semibold text-[#38bdf8] transition hover:bg-[#38bdf8]/25"
+                  className="rounded-xl border border-accent/40 bg-accent/15 px-2.5 py-1 text-[11px] font-semibold text-accent transition hover:bg-accent/25"
                 >
                   Apply OpenCode Go Preset
                 </button>
               </div>
 
               {/* One-Key Quick Setup */}
-              <div className="space-y-2.5 rounded-2xl border border-[#38bdf8]/25 bg-[#080d18]/85 p-3">
+              <div className="space-y-2.5 rounded-2xl border border-accent/25 bg-[#0b0b0c]/85 p-3">
                 <label className="flex cursor-pointer items-center justify-between gap-3">
                   <div>
                     <p className="text-xs font-bold text-white">
@@ -516,7 +557,7 @@ export function Settings() {
                     type="checkbox"
                     checked={useSharedKey}
                     onChange={(e) => setUseSharedKey(e.target.checked)}
-                    className="h-4 w-4 rounded accent-[#38bdf8]"
+                    className="h-4 w-4 rounded accent-accent"
                   />
                 </label>
 
@@ -533,7 +574,7 @@ export function Settings() {
                             : "Paste your OpenCode Go (oc_sk_...) or shared API key..."
                         }
                         autoComplete="off"
-                        className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#0f172a] px-3 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-[#38bdf8]/60"
+                        className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#151517] px-3 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-accent/60"
                       />
                       {publicSettings?.ai.has_shared_key && (
                         <span className="shrink-0 rounded-full border border-emerald-400/30 bg-emerald-400/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
@@ -545,7 +586,7 @@ export function Settings() {
                 )}
 
                 <p className="rounded-xl border border-white/5 bg-white/[0.03] px-2.5 py-2 text-[11px] leading-relaxed text-slate-300">
-                  <strong className="text-[#facc15]">OpenCode Go</strong> is a
+                  <strong className="text-accent">OpenCode Go</strong> is a
                   text-LLM service (great for{" "}
                   <strong className="text-white">Smart Furigana</strong> &amp;
                   poetic kanji readings). Vocal Stem Separation and Whisper Word
@@ -559,7 +600,7 @@ export function Settings() {
               <ProviderCard
                 title="Stem Separation"
                 subtitle="Phase 3 vocal/instrumental isolation"
-                icon={<Cpu className="h-3.5 w-3.5 text-[#38bdf8]" />}
+                icon={<Cpu className="h-3.5 w-3.5 text-accent" />}
                 options={[
                   { value: "local", label: "Local" },
                   { value: "replicate", label: "Replicate" },
@@ -595,7 +636,7 @@ export function Settings() {
               <ProviderCard
                 title="Word Timing ASR"
                 subtitle="Forced alignment & syllable sweep"
-                icon={<Mic className="h-3.5 w-3.5 text-[#38bdf8]" />}
+                icon={<Mic className="h-3.5 w-3.5 text-accent" />}
                 options={[
                   { value: "local", label: "Local" },
                   { value: "groq", label: "Groq" },
@@ -634,7 +675,7 @@ export function Settings() {
               <ProviderCard
                 title="Smart Furigana LLM"
                 subtitle="Context-aware ruby & romaji"
-                icon={<KeyRound className="h-3.5 w-3.5 text-[#38bdf8]" />}
+                icon={<KeyRound className="h-3.5 w-3.5 text-accent" />}
                 options={[
                   { value: "local", label: "Local" },
                   { value: "opencode_go", label: "OpenCode Go" },
@@ -704,9 +745,9 @@ export function Settings() {
             </section>
 
             {/* 2.5 Network Proxy (YouTube & Cloud AI) */}
-            <section className="space-y-3 rounded-3xl border border-white/10 bg-[#0f172a]/80 p-4 backdrop-blur-xl">
+            <section className="space-y-3 rounded-3xl border border-white/10 bg-[#151517]/80 p-4 backdrop-blur-xl">
               <div className="flex items-center gap-2">
-                <Globe className="h-4 w-4 text-[#38bdf8]" />
+                <Globe className="h-4 w-4 text-accent" />
                 <h2 className="text-sm font-bold text-white">
                   Network Proxy (YouTube &amp; Cloud AI)
                 </h2>
@@ -724,7 +765,7 @@ export function Settings() {
                   value={networkProxy}
                   onChange={(e) => setNetworkProxy(e.target.value)}
                   placeholder="http://127.0.0.1:7890 (leave blank for direct)"
-                  className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#080d18]/90 px-3 py-2 font-mono text-xs text-white placeholder-slate-500 outline-none focus:border-[#38bdf8]/60"
+                  className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#0b0b0c]/90 px-3 py-2 font-mono text-xs text-white placeholder-slate-500 outline-none focus:border-accent/60"
                 />
                 <button
                   type="button"
@@ -775,7 +816,7 @@ export function Settings() {
                       }}
                       className={`rounded-xl px-2.5 py-1 text-[11px] font-semibold transition ${
                         active
-                          ? "bg-[#38bdf8] text-slate-950"
+                          ? "bg-accent text-slate-950"
                           : "border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10"
                       }`}
                     >
@@ -804,12 +845,61 @@ export function Settings() {
             </section>
 
             {/* 3. Video & Mic Defaults */}
-            <section className="space-y-3 rounded-3xl border border-white/10 bg-[#0f172a]/80 p-4 backdrop-blur-xl">
+            <section className="space-y-3 rounded-3xl border border-white/10 bg-[#151517]/80 p-4 backdrop-blur-xl">
               <div className="flex items-center gap-2">
-                <Video className="h-4 w-4 text-[#38bdf8]" />
+                <Video className="h-4 w-4 text-accent" />
                 <h2 className="text-sm font-bold text-white">
                   Video & Mic Defaults
                 </h2>
+              </div>
+
+              <div>
+                <span className="mb-1.5 block text-xs font-medium text-slate-300">
+                  Karaoke Lyric Font
+                </span>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {LYRIC_FONT_PRESETS.map((preset) => {
+                    const active = lyricFont === preset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => setLyricFont(preset.id)}
+                        className={`karaoke-font-${preset.id} rounded-2xl border p-2.5 text-left transition ${
+                          active
+                            ? "border-accent bg-accent/15 text-white shadow"
+                            : "border-white/10 bg-[#0b0b0c]/75 text-slate-300 hover:bg-white/5"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-white">
+                            {preset.name}
+                          </span>
+                          <span
+                            className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                              active
+                                ? "bg-accent text-slate-950"
+                                : "bg-white/10 text-slate-300"
+                            }`}
+                          >
+                            {preset.style}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-[11px] text-slate-400">
+                          {preset.desc}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div
+                  className={`karaoke-font-${lyricFont} mt-2.5 rounded-2xl border border-white/10 bg-[#0b0b0c] px-3 py-3 text-center`}
+                >
+                  <p className="karaoke-stroke text-lg font-extrabold tracking-wide text-white">
+                    <span className="text-accent">沈むように</span>{" "}
+                    <span className="text-accent">溶けて</span>ゆく · 晴天 · Live
+                  </p>
+                </div>
               </div>
 
               <div>
@@ -824,7 +914,7 @@ export function Settings() {
                       onClick={() => setVideoMaxHeight(height)}
                       className={`rounded-xl py-2 text-xs font-semibold transition ${
                         videoMaxHeight === height
-                          ? "bg-[#38bdf8] text-slate-950 shadow"
+                          ? "bg-accent text-slate-950 shadow"
                           : "border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10"
                       }`}
                     >
@@ -849,7 +939,7 @@ export function Settings() {
                       onClick={() => setDefaultMicMode(item.mode)}
                       className={`rounded-xl py-2 text-xs font-semibold transition ${
                         defaultMicMode === item.mode
-                          ? "bg-[#38bdf8] text-slate-950 shadow"
+                          ? "bg-accent text-slate-950 shadow"
                           : "border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10"
                       }`}
                     >
@@ -864,7 +954,7 @@ export function Settings() {
                   <span className="font-medium text-slate-300">
                     Default Mic Latency Compensation
                   </span>
-                  <span className="font-mono font-bold text-[#facc15]">
+                  <span className="font-mono font-bold text-accent">
                     {defaultMicLatency} ms
                   </span>
                 </div>
@@ -875,7 +965,7 @@ export function Settings() {
                   step={5}
                   value={defaultMicLatency}
                   onChange={(e) => setDefaultMicLatency(Number(e.target.value))}
-                  className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-slate-800 accent-[#38bdf8]"
+                  className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-slate-800 accent-accent"
                   aria-label="Default Mic Latency"
                 />
                 <div className="mt-1 flex justify-between font-mono text-[10px] text-slate-500">
@@ -891,7 +981,7 @@ export function Settings() {
               type="button"
               onClick={() => void handleSave()}
               disabled={saving}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#38bdf8] to-sky-400 py-3.5 text-sm font-bold text-slate-950 shadow-[0_0_24px_rgba(56,189,248,0.3)] transition hover:brightness-110 active:scale-[0.99] disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-accent py-3.5 text-sm font-bold text-slate-950  transition hover:brightness-110 active:scale-[0.99] disabled:opacity-50"
             >
               {saving ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -957,7 +1047,7 @@ function ProviderCard({
   onTest,
 }: ProviderCardProps) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-[#080d18]/75 p-3">
+    <div className="rounded-2xl border border-white/10 bg-[#0b0b0c]/75 p-3">
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2">
           {icon}
@@ -986,7 +1076,7 @@ function ProviderCard({
             onClick={() => onSelect(opt.value)}
             className={`min-w-[84px] flex-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition ${
               selected === opt.value
-                ? "bg-[#38bdf8] text-slate-950"
+                ? "bg-accent text-slate-950"
                 : "border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10"
             }`}
           >
@@ -1002,7 +1092,7 @@ function ProviderCard({
             value={baseUrl ?? ""}
             onChange={(e) => onBaseUrlChange?.(e.target.value)}
             placeholder={baseUrlPlaceholder ?? "https://api.example.com/v1"}
-            className="w-full rounded-xl border border-white/10 bg-[#0f172a] px-3 py-1.5 font-mono text-[11px] text-white placeholder-slate-500 outline-none focus:border-[#38bdf8]/60"
+            className="w-full rounded-xl border border-white/10 bg-[#151517] px-3 py-1.5 font-mono text-[11px] text-white placeholder-slate-500 outline-none focus:border-accent/60"
             aria-label={`${title} Base URL`}
           />
           <input
@@ -1010,7 +1100,7 @@ function ProviderCard({
             value={modelName ?? ""}
             onChange={(e) => onModelNameChange?.(e.target.value)}
             placeholder={modelPlaceholder ?? "Model ID"}
-            className="w-full rounded-xl border border-white/10 bg-[#0f172a] px-3 py-1.5 font-mono text-[11px] text-white placeholder-slate-500 outline-none focus:border-[#38bdf8]/60"
+            className="w-full rounded-xl border border-white/10 bg-[#151517] px-3 py-1.5 font-mono text-[11px] text-white placeholder-slate-500 outline-none focus:border-accent/60"
             aria-label={`${title} Model ID`}
           />
         </div>
@@ -1031,7 +1121,7 @@ function ProviderCard({
               : "Paste API key..."
           }
           autoComplete="off"
-          className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#0f172a] px-3 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-[#38bdf8]/60"
+          className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#151517] px-3 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-accent/60"
         />
         <button
           type="button"

@@ -116,6 +116,7 @@ class SettingsManager:
             "video_max_height",
             "default_mic_mode",
             "default_mic_latency_ms",
+            "lyric_font",
         ):
             if top_field in patch and patch[top_field] is not None:
                 val = patch[top_field]

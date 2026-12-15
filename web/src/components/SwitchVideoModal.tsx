@@ -108,7 +108,7 @@ export function SwitchVideoModal({
       aria-labelledby="switch-video-title"
     >
       <div
-        className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-white/15 bg-[#0f172a]/95 shadow-2xl backdrop-blur-xl sm:rounded-3xl"
+        className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-white/15 bg-[#151517]/95 shadow-2xl backdrop-blur-xl sm:rounded-3xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -160,7 +160,7 @@ export function SwitchVideoModal({
 
           {loading ? (
             <div className="flex flex-col items-center justify-center gap-3 py-12 text-slate-400">
-              <Loader2 className="h-7 w-7 animate-spin text-[#38bdf8]" />
+              <Loader2 className="h-7 w-7 animate-spin text-accent" />
               <p className="text-sm">Searching alternative MVs & off-vocals...</p>
             </div>
           ) : results.length === 0 ? (
@@ -190,8 +190,8 @@ export function SwitchVideoModal({
                     onClick={() => void handleSelect(item)}
                     className={`group flex w-full items-center gap-3 rounded-2xl border p-2.5 text-left transition-all ${
                       isCurrent
-                        ? "border-[#38bdf8]/50 bg-[#38bdf8]/10"
-                        : "border-white/10 bg-white/[0.03] hover:border-[#38bdf8]/40 hover:bg-white/[0.07]"
+                        ? "border-accent/50 bg-accent/10"
+                        : "border-white/10 bg-white/[0.03] hover:border-accent/40 hover:bg-white/[0.07]"
                     } disabled:cursor-not-allowed disabled:opacity-60`}
                   >
                     <div className="relative h-16 w-28 shrink-0 overflow-hidden rounded-xl bg-slate-900">
@@ -203,7 +203,7 @@ export function SwitchVideoModal({
                           loading="lazy"
                         />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-slate-800 to-slate-900">
+                        <div className="flex h-full w-full items-center justify-center bg-slate-900">
                           <Music2 className="h-5 w-5 text-slate-500" />
                         </div>
                       )}
@@ -231,7 +231,7 @@ export function SwitchVideoModal({
                           </span>
                         )}
                         {isCurrent && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#38bdf8]/20 px-1.5 py-0.5 text-[10px] font-semibold text-[#38bdf8]">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-accent/20 px-1.5 py-0.5 text-[10px] font-semibold text-accent">
                             <CheckCircle2 className="h-3 w-3" />
                             Current
                           </span>
@@ -240,7 +240,7 @@ export function SwitchVideoModal({
                     </div>
 
                     {isSwitching && (
-                      <Loader2 className="h-5 w-5 shrink-0 animate-spin text-[#38bdf8]" />
+                      <Loader2 className="h-5 w-5 shrink-0 animate-spin text-accent" />
                     )}
                   </button>
                 );

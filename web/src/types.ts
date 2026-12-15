@@ -4,6 +4,8 @@ export type VocalType = "full" | "off_vocal" | "on_vocal";
 
 export type MicMode = "direct" | "mixer";
 
+export type LyricFont = "noto_sans" | "noto_serif" | "zen_maru" | "m_plus_rounded";
+
 export type MediaStage =
   | "none"
   | "preparing"
@@ -51,6 +53,19 @@ export interface LyricsDocument {
   lines: LyricLine[];
 }
 
+export interface PitchNote {
+  start: number;
+  end: number;
+  midi: number;
+}
+
+export interface PitchGuideDocument {
+  song_id: string;
+  min_midi: number;
+  max_midi: number;
+  notes: PitchNote[];
+}
+
 export interface SongRecord {
   id: string;
   title: string;
@@ -72,7 +87,12 @@ export interface SongRecord {
   created_at: string | null;
   video_path: string | null;
   lyrics_path: string | null;
+  instrumental_path?: string | null;
+  vocals_path?: string | null;
+  pitch_guide_path?: string | null;
   stems_ready: boolean;
+  has_pitch_guide: boolean;
+  has_word_timing: boolean;
   error_message: string | null;
 }
 
@@ -90,6 +110,8 @@ export interface QueueItem {
   stage: MediaStage;
   progress_pct: number;
   status_message: string;
+  stems_ready: boolean;
+  has_pitch_guide: boolean;
 }
 
 export interface PlaybackState {
@@ -103,6 +125,7 @@ export interface PlaybackState {
   show_roman: boolean;
   mic_mode: MicMode;
   mic_latency_ms: number;
+  lyric_font?: LyricFont;
   updated_at: number;
 }
 
@@ -140,6 +163,7 @@ export interface PublicSettings {
   video_max_height: number;
   default_mic_mode: MicMode;
   default_mic_latency_ms: number;
+  lyric_font?: LyricFont;
 }
 
 export interface StorageStats {
@@ -161,6 +185,9 @@ export interface SystemInfo {
   yt_dlp_available: boolean;
   ffmpeg_path: string | null;
   yt_dlp_path: string | null;
+  demucs_available: boolean;
+  faster_whisper_available: boolean;
+  mps_available: boolean;
 }
 
 export interface HistoryEntry {

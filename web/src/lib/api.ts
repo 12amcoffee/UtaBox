@@ -2,6 +2,7 @@ import type {
   HighScoreEntry,
   HistoryEntry,
   LyricsDocument,
+  PitchGuideDocument,
   PlaybackState,
   PublicSettings,
   QueueItem,
@@ -233,6 +234,29 @@ export const api = {
 
   getVideoUrl(songId: string): string {
     return `/api/media/${encodeURIComponent(songId)}/video`;
+  },
+
+  getInstrumentalUrl(songId: string): string {
+    return `/api/media/${encodeURIComponent(songId)}/instrumental`;
+  },
+
+  getVocalsUrl(songId: string): string {
+    return `/api/media/${encodeURIComponent(songId)}/vocals`;
+  },
+
+  getPitchGuide(songId: string): Promise<PitchGuideDocument> {
+    return request<PitchGuideDocument>(
+      `/api/media/${encodeURIComponent(songId)}/pitch-guide`,
+    );
+  },
+
+  triggerHdUpgrade(songId: string): Promise<{ queued: boolean; song_id: string }> {
+    return request<{ queued: boolean; song_id: string }>(
+      `/api/room/songs/${encodeURIComponent(songId)}/upgrade-hd`,
+      {
+        method: "POST",
+      },
+    );
   },
 
   getSettings(): Promise<PublicSettings> {

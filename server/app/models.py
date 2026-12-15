@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 SearchTab = Literal["songs", "youtube", "nicokara"]
 VocalType = Literal["full", "off_vocal", "on_vocal"]
 MicMode = Literal["direct", "mixer"]
+LyricFont = Literal["noto_sans", "noto_serif", "zen_maru", "m_plus_rounded"]
 MediaStage = Literal[
     "none",
     "preparing",
@@ -56,6 +57,19 @@ class LyricsDocument(BaseModel):
     lines: list[LyricLine] = Field(default_factory=list)
 
 
+class PitchNote(BaseModel):
+    start: float
+    end: float
+    midi: float
+
+
+class PitchGuideDocument(BaseModel):
+    song_id: str
+    min_midi: int = 48
+    max_midi: int = 76
+    notes: list[PitchNote] = Field(default_factory=list)
+
+
 class SongRecord(BaseModel):
     id: str
     title: str
@@ -77,7 +91,12 @@ class SongRecord(BaseModel):
     created_at: Optional[str] = None
     video_path: Optional[str] = None
     lyrics_path: Optional[str] = None
+    instrumental_path: Optional[str] = None
+    vocals_path: Optional[str] = None
+    pitch_guide_path: Optional[str] = None
     stems_ready: bool = False
+    has_pitch_guide: bool = False
+    has_word_timing: bool = False
     error_message: Optional[str] = None
 
 
@@ -95,6 +114,8 @@ class QueueItem(BaseModel):
     stage: MediaStage = "none"
     progress_pct: int = 0
     status_message: str = ""
+    stems_ready: bool = False
+    has_pitch_guide: bool = False
 
 
 class PlaybackState(BaseModel):
@@ -108,6 +129,7 @@ class PlaybackState(BaseModel):
     show_roman: bool = False
     mic_mode: MicMode = "direct"
     mic_latency_ms: int = 0
+    lyric_font: LyricFont = "noto_sans"
     updated_at: float = 0.0
 
 
@@ -145,6 +167,7 @@ class AppSettings(BaseModel):
     video_max_height: int = 1080
     default_mic_mode: MicMode = "direct"
     default_mic_latency_ms: int = 0
+    lyric_font: LyricFont = "noto_sans"
 
 
 class StorageStats(BaseModel):

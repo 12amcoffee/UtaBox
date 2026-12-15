@@ -14,6 +14,7 @@ def _utc_now() -> str:
 
 
 def _row_to_song(row: aiosqlite.Row) -> SongRecord:
+    keys = set(row.keys())
     return SongRecord(
         id=row["id"],
         title=row["title"],
@@ -35,7 +36,12 @@ def _row_to_song(row: aiosqlite.Row) -> SongRecord:
         created_at=row["created_at"],
         video_path=row["video_path"],
         lyrics_path=row["lyrics_path"],
+        instrumental_path=row["instrumental_path"] if "instrumental_path" in keys else None,
+        vocals_path=row["vocals_path"] if "vocals_path" in keys else None,
+        pitch_guide_path=row["pitch_guide_path"] if "pitch_guide_path" in keys else None,
         stems_ready=bool(row["stems_ready"]),
+        has_pitch_guide=bool(row["has_pitch_guide"]) if "has_pitch_guide" in keys else False,
+        has_word_timing=bool(row["has_word_timing"]) if "has_word_timing" in keys else False,
         error_message=row["error_message"],
     )
 
@@ -74,7 +80,12 @@ class Database:
                 created_at TEXT NOT NULL,
                 video_path TEXT,
                 lyrics_path TEXT,
+                instrumental_path TEXT,
+                vocals_path TEXT,
+                pitch_guide_path TEXT,
                 stems_ready INTEGER NOT NULL DEFAULT 0,
+                has_pitch_guide INTEGER NOT NULL DEFAULT 0,
+                has_word_timing INTEGER NOT NULL DEFAULT 0,
                 error_message TEXT
             );
 
@@ -102,6 +113,22 @@ class Database:
                 ON high_scores(song_id, score DESC);
             """
         )
+        async with self._conn.execute("PRAGMA table_info(songs)") as cursor:
+            existing_cols = {row["name"] for row in await cursor.fetchall()}
+
+        migrations = [
+            ("instrumental_path", "TEXT"),
+            ("vocals_path", "TEXT"),
+            ("pitch_guide_path", "TEXT"),
+            ("has_pitch_guide", "INTEGER NOT NULL DEFAULT 0"),
+            ("has_word_timing", "INTEGER NOT NULL DEFAULT 0"),
+        ]
+        for col_name, col_def in migrations:
+            if col_name not in existing_cols:
+                await self._conn.execute(
+                    f"ALTER TABLE songs ADD COLUMN {col_name} {col_def}"
+                )
+
         await self._conn.commit()
 
     async def close(self) -> None:
@@ -128,8 +155,9 @@ class Database:
                     vocal_type, default_hide_overlay, language, stage, is_favorite,
                     lyric_offset_ms, high_score, play_count, size_bytes,
                     last_played_at, created_at, video_path, lyrics_path,
-                    stems_ready, error_message
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    instrumental_path, vocals_path, pitch_guide_path,
+                    stems_ready, has_pitch_guide, has_word_timing, error_message
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     song.id,
@@ -152,7 +180,12 @@ class Database:
                     created_at,
                     song.video_path,
                     song.lyrics_path,
+                    song.instrumental_path,
+                    song.vocals_path,
+                    song.pitch_guide_path,
                     int(song.stems_ready),
+                    int(song.has_pitch_guide),
+                    int(song.has_word_timing),
                     song.error_message,
                 ),
             )
@@ -165,8 +198,21 @@ class Database:
         stage = song.stage if song.stage != "none" else existing.stage
         video_path = song.video_path if song.video_path is not None else existing.video_path
         lyrics_path = song.lyrics_path if song.lyrics_path is not None else existing.lyrics_path
+        instrumental_path = (
+            song.instrumental_path
+            if song.instrumental_path is not None
+            else existing.instrumental_path
+        )
+        vocals_path = song.vocals_path if song.vocals_path is not None else existing.vocals_path
+        pitch_guide_path = (
+            song.pitch_guide_path
+            if song.pitch_guide_path is not None
+            else existing.pitch_guide_path
+        )
         size_bytes = song.size_bytes if song.size_bytes > 0 else existing.size_bytes
         stems_ready = song.stems_ready or existing.stems_ready
+        has_pitch_guide = song.has_pitch_guide or existing.has_pitch_guide
+        has_word_timing = song.has_word_timing or existing.has_word_timing
         is_favorite = song.is_favorite or existing.is_favorite
         lyric_offset_ms = (
             song.lyric_offset_ms
@@ -212,7 +258,12 @@ class Database:
                 last_played_at = ?,
                 video_path = ?,
                 lyrics_path = ?,
+                instrumental_path = ?,
+                vocals_path = ?,
+                pitch_guide_path = ?,
                 stems_ready = ?,
+                has_pitch_guide = ?,
+                has_word_timing = ?,
                 error_message = ?
             WHERE id = ?
             """,
@@ -235,7 +286,12 @@ class Database:
                 last_played_at,
                 video_path,
                 lyrics_path,
+                instrumental_path,
+                vocals_path,
+                pitch_guide_path,
                 int(stems_ready),
+                int(has_pitch_guide),
+                int(has_word_timing),
                 error_message,
                 song.id,
             ),
@@ -326,6 +382,60 @@ class Database:
         if duration_sec is not None:
             sets.append("duration_sec = ?")
             params.append(duration_sec)
+        if language is not None:
+            sets.append("language = ?")
+            params.append(language)
+
+        params.append(song_id)
+        await self.conn.execute(
+            f"UPDATE songs SET {', '.join(sets)} WHERE id = ?",
+            tuple(params),
+        )
+        await self.conn.commit()
+        return await self.get_song(song_id)
+
+    async def update_song_hd(
+        self,
+        song_id: str,
+        stage: MediaStage = "hd_ready",
+        instrumental_path: Optional[str] = None,
+        vocals_path: Optional[str] = None,
+        pitch_guide_path: Optional[str] = None,
+        lyrics_path: Optional[str] = None,
+        stems_ready: Optional[bool] = None,
+        has_pitch_guide: Optional[bool] = None,
+        has_word_timing: Optional[bool] = None,
+        size_bytes: Optional[int] = None,
+        language: Optional[str] = None,
+        error_message: Optional[str] = None,
+    ) -> Optional[SongRecord]:
+        sets = ["stage = ?", "error_message = ?"]
+        params: list[Any] = [stage, error_message]
+
+        if instrumental_path is not None:
+            sets.append("instrumental_path = ?")
+            params.append(instrumental_path)
+        if vocals_path is not None:
+            sets.append("vocals_path = ?")
+            params.append(vocals_path)
+        if pitch_guide_path is not None:
+            sets.append("pitch_guide_path = ?")
+            params.append(pitch_guide_path)
+        if lyrics_path is not None:
+            sets.append("lyrics_path = ?")
+            params.append(lyrics_path)
+        if stems_ready is not None:
+            sets.append("stems_ready = ?")
+            params.append(int(stems_ready))
+        if has_pitch_guide is not None:
+            sets.append("has_pitch_guide = ?")
+            params.append(int(has_pitch_guide))
+        if has_word_timing is not None:
+            sets.append("has_word_timing = ?")
+            params.append(int(has_word_timing))
+        if size_bytes is not None:
+            sets.append("size_bytes = ?")
+            params.append(size_bytes)
         if language is not None:
             sets.append("language = ?")
             params.append(language)
@@ -454,8 +564,13 @@ class Database:
             SET stage = 'none',
                 video_path = NULL,
                 lyrics_path = NULL,
+                instrumental_path = NULL,
+                vocals_path = NULL,
+                pitch_guide_path = NULL,
                 size_bytes = 0,
                 stems_ready = 0,
+                has_pitch_guide = 0,
+                has_word_timing = 0,
                 error_message = NULL
             WHERE id = ?
             """,

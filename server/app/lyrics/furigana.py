@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import re
+import unicodedata
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Optional
@@ -292,6 +293,7 @@ def annotate_line_tokens(text: str, start: float, end: float, lang: str) -> list
     """Tokenize and annotate a lyric line with furigana/pinyin and smooth timing."""
     if not text:
         return []
+    text = unicodedata.normalize("NFKC", text)
 
     resolved_lang = lang if lang in ("ja", "zh", "ko", "en", "mixed") else detect_language(text)
     if resolved_lang == "mixed":

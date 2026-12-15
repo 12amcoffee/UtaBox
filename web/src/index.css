@@ -1,5 +1,21 @@
 @import "tailwindcss";
 
+/* Design tokens: neutral ground, one red accent (taken from the music.apple.com extraction in ~/.designlang) */
+@theme {
+  --color-accent: #fa3b4f;
+  --color-slate-50: #fafafa;
+  --color-slate-100: #f4f4f5;
+  --color-slate-200: #e4e4e7;
+  --color-slate-300: #d4d4d8;
+  --color-slate-400: #a1a1aa;
+  --color-slate-500: #8a8a93;
+  --color-slate-600: #52525b;
+  --color-slate-700: #3f3f46;
+  --color-slate-800: #27272a;
+  --color-slate-900: #18181b;
+  --color-slate-950: #0b0b0c;
+}
+
 @layer base {
   :root {
     color-scheme: dark;
@@ -20,8 +36,27 @@
   body,
   #root {
     min-height: 100%;
-    background-color: #070b14;
-    color: #f1f5f9;
+    background-color: #0b0b0c;
+    color: #f4f4f5;
+  }
+
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid #fa3b4f;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
   }
 }
 
@@ -56,6 +91,48 @@
   line-height: 1.15;
   padding-bottom: 0.12em;
   user-select: none;
+}
+
+/* Karaoke Lyric Font Stacks (Sans, Classic LiveDAM Serif, Zen Maru, M PLUS Rounded) */
+.karaoke-font-noto_sans {
+  font-family:
+    "Noto Sans JP",
+    "Noto Sans SC",
+    "Noto Sans TC",
+    "Source Han Sans",
+    "Hiragino Kaku Gothic ProN",
+    "PingFang SC",
+    sans-serif;
+}
+
+.karaoke-font-noto_serif {
+  font-family:
+    "Noto Serif JP",
+    "Noto Serif SC",
+    "Noto Serif TC",
+    "Source Han Serif",
+    "Hiragino Mincho ProN",
+    "Songti SC",
+    serif;
+}
+
+.karaoke-font-zen_maru {
+  font-family:
+    "Zen Maru Gothic",
+    "Kosugi Maru",
+    "Noto Sans SC",
+    "Hiragino Maru Gothic ProN",
+    "PingFang SC",
+    sans-serif;
+}
+
+.karaoke-font-m_plus_rounded {
+  font-family:
+    "M PLUS Rounded 1c",
+    "Noto Sans SC",
+    "Hiragino Maru Gothic ProN",
+    "PingFang SC",
+    sans-serif;
 }
 
 /* Custom dark scrollbars */

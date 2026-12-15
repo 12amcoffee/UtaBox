@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { RoomSocketClient, type RoomClientType, type ServerWsMessage } from "../lib/ws";
-import type { PlaybackState, QueueItem, RoomState, SongRecord } from "../types";
+import type { MediaStage, PlaybackState, QueueItem, RoomState, SongRecord } from "../types";
 
 interface SongProgressPayload {
   song_id: string;
@@ -12,6 +12,20 @@ interface SongProgressPayload {
 interface SongReadyPayload {
   song_id: string;
   song?: SongRecord;
+}
+
+export interface Stage2ProgressPayload {
+  song_id: string;
+  stage: MediaStage;
+  progress_pct: number;
+  message: string;
+}
+
+interface SongHdReadyPayload {
+  song_id: string;
+  stems_ready: boolean;
+  has_pitch_guide: boolean;
+  has_word_timing: boolean;
 }
 
 function updateItemProgress(
@@ -39,16 +53,53 @@ function updateItemProgress(
   };
 }
 
+function updateItemStage2Progress(
+  item: QueueItem,
+  payload: Stage2ProgressPayload,
+): QueueItem {
+  if (item.song_id !== payload.song_id) {
+    return item;
+  }
+  const clampedPct = Math.max(0, Math.min(100, Math.round(payload.progress_pct)));
+  return {
+    ...item,
+    stage: payload.stage ?? item.stage,
+    progress_pct: clampedPct,
+    status_message: payload.message ?? item.status_message,
+  };
+}
+
+function updateItemHdReady(
+  item: QueueItem,
+  payload: SongHdReadyPayload,
+): QueueItem {
+  if (item.song_id !== payload.song_id) {
+    return item;
+  }
+  return {
+    ...item,
+    stage: "hd_ready",
+    progress_pct: 100,
+    status_message: "HD Karaoke Ready!",
+    stems_ready: Boolean(payload.stems_ready),
+    has_pitch_guide: Boolean(payload.has_pitch_guide),
+  };
+}
+
 export function useRoom(clientType: RoomClientType): {
   room: RoomState | null;
   connected: boolean;
   lastSongReadyId: string | null;
+  lastHdReadyId: string | null;
+  stage2Progress: Stage2ProgressPayload | null;
   sendPlaybackPatch: (patch: Partial<PlaybackState>) => void;
   refreshRoom: () => Promise<void>;
 } {
   const [room, setRoom] = useState<RoomState | null>(null);
   const [connected, setConnected] = useState(false);
   const [lastSongReadyId, setLastSongReadyId] = useState<string | null>(null);
+  const [lastHdReadyId, setLastHdReadyId] = useState<string | null>(null);
+  const [stage2Progress, setStage2Progress] = useState<Stage2ProgressPayload | null>(null);
   const socketRef = useRef<RoomSocketClient | null>(null);
 
   const refreshRoom = useCallback(async () => {
@@ -121,6 +172,53 @@ export function useRoom(clientType: RoomClientType): {
           void refreshRoom();
           break;
         }
+        case "song:stage2_progress": {
+          const payload = msg.payload as Stage2ProgressPayload;
+          if (!payload || typeof payload.song_id !== "string") break;
+          const normalized: Stage2ProgressPayload = {
+            song_id: payload.song_id,
+            stage: payload.stage ?? "stage2_processing",
+            progress_pct: typeof payload.progress_pct === "number" ? payload.progress_pct : 0,
+            message: typeof payload.message === "string" ? payload.message : "",
+          };
+          setStage2Progress(normalized);
+          setRoom((prev) => {
+            if (!prev) return prev;
+            const nowPlaying = prev.now_playing
+              ? updateItemStage2Progress(prev.now_playing, normalized)
+              : null;
+            const queue = prev.queue.map((q) => updateItemStage2Progress(q, normalized));
+            return {
+              ...prev,
+              now_playing: nowPlaying,
+              queue,
+            };
+          });
+          break;
+        }
+        case "song:hd_ready": {
+          const payload = msg.payload as SongHdReadyPayload;
+          if (payload && typeof payload.song_id === "string") {
+            setLastHdReadyId(payload.song_id);
+            setStage2Progress((prev) =>
+              prev && prev.song_id === payload.song_id ? null : prev,
+            );
+            setRoom((prev) => {
+              if (!prev) return prev;
+              const nowPlaying = prev.now_playing
+                ? updateItemHdReady(prev.now_playing, payload)
+                : null;
+              const queue = prev.queue.map((q) => updateItemHdReady(q, payload));
+              return {
+                ...prev,
+                now_playing: nowPlaying,
+                queue,
+              };
+            });
+          }
+          void refreshRoom();
+          break;
+        }
         default:
           break;
       }
@@ -175,6 +273,8 @@ export function useRoom(clientType: RoomClientType): {
     room,
     connected,
     lastSongReadyId,
+    lastHdReadyId,
+    stage2Progress,
     sendPlaybackPatch,
     refreshRoom,
   };

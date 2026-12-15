@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from app.ai import FuriganaPolisher, StemSeparator, WordTimingAligner
 from app.api import (
     library_router,
     media_router,
@@ -24,6 +25,7 @@ from app.config import SettingsManager
 from app.db import Database
 from app.lyrics.fetcher import LyricsService
 from app.media.stage1 import Stage1Preparer
+from app.pipeline import Stage2Worker
 from app.room.manager import RoomManager
 from app.room.ws import ConnectionManager
 from app.search.service import SearchService
@@ -87,12 +89,24 @@ def create_app(
     lyrics_service = LyricsService(proxy_getter=settings_manager.get_effective_proxy)
     ws_manager = ConnectionManager()
 
+    stem_separator = StemSeparator(settings_manager)
+    word_aligner = WordTimingAligner(settings_manager)
+    furigana_polisher = FuriganaPolisher(settings_manager)
+    stage2_worker = Stage2Worker(
+        db=db,
+        cache_manager=cache_manager,
+        settings_manager=settings_manager,
+        stem_separator=stem_separator,
+        word_aligner=word_aligner,
+        furigana_polisher=furigana_polisher,
+    )
     stage1_preparer = Stage1Preparer(
         db=db,
         cache_manager=cache_manager,
         lyrics_service=lyrics_service,
         search_service=search_service,
         settings_manager=settings_manager,
+        stage2_worker=stage2_worker,
     )
     room_manager = RoomManager(
         db=db,
@@ -100,11 +114,13 @@ def create_app(
         stage1_preparer=stage1_preparer,
         settings_manager=settings_manager,
         on_broadcast=ws_manager.broadcast,
+        stage2_worker=stage2_worker,
     )
 
     @asynccontextmanager
     async def lifespan(app_instance: FastAPI):
         await db.init()
+        await stage2_worker.start()
         azc = None
         mdns_info = None
         if enable_mdns:
@@ -116,6 +132,7 @@ def create_app(
             yield
         finally:
             await room_manager.shutdown()
+            await stage2_worker.stop()
             await _stop_mdns(azc, mdns_info)
             await db.close()
 
@@ -140,6 +157,7 @@ def create_app(
     app_instance.state.search_service = search_service
     app_instance.state.lyrics_service = lyrics_service
     app_instance.state.stage1_preparer = stage1_preparer
+    app_instance.state.stage2_worker = stage2_worker
     app_instance.state.room_manager = room_manager
     app_instance.state.ws_manager = ws_manager
 

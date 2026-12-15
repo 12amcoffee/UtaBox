@@ -97,6 +97,18 @@ async def get_system_info(request: Request) -> dict[str, Any]:
     ffmpeg_path = shutil.which("ffmpeg")
     yt_dlp_bin = shutil.which("yt-dlp")
     yt_dlp_mod = importlib.util.find_spec("yt_dlp") is not None
+    demucs_available = importlib.util.find_spec("demucs") is not None
+    faster_whisper_available = importlib.util.find_spec("faster_whisper") is not None
+    mps_available = False
+    if importlib.util.find_spec("torch") is not None:
+        try:
+            import torch
+
+            mps_available = bool(
+                hasattr(torch.backends, "mps") and torch.backends.mps.is_available()
+            )
+        except Exception:
+            mps_available = False
 
     return {
         "lan_ip": lan_ip,
@@ -106,4 +118,7 @@ async def get_system_info(request: Request) -> dict[str, Any]:
         "yt_dlp_available": yt_dlp_bin is not None or yt_dlp_mod,
         "ffmpeg_path": ffmpeg_path,
         "yt_dlp_path": yt_dlp_bin,
+        "demucs_available": demucs_available,
+        "faster_whisper_available": faster_whisper_available,
+        "mps_available": mps_available,
     }

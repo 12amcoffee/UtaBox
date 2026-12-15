@@ -6,7 +6,7 @@ from typing import Any, Callable, Optional
 
 import httpx
 
-from app.lyrics.furigana import annotate_line_tokens, detect_language
+from app.lyrics.furigana import _has_kana, _has_kanji, annotate_line_tokens, detect_language
 from app.lyrics.parser import parse_lrc
 from app.models import LyricLine, LyricToken, LyricsDocument
 
@@ -51,6 +51,16 @@ def clean_title_and_artist(title: str, artist: str = "") -> tuple[str, str]:
         clean_title = clean_title[1:-1].strip()
 
     # Handle "Artist - Song Title" when artist is not yet known
+    if clean_artist and " - " in clean_title:
+        left, right = clean_title.split(" - ", 1)
+        if (
+            left.strip()
+            and right.strip().isascii()
+            and any(ord(ch) > 0x2E80 for ch in left)
+        ):
+            # "忘れっぽいんだ - Wasureppoinda": keep the native-script title
+            clean_title = left.strip()
+
     if not clean_artist and " - " in clean_title:
         left, right = clean_title.split(" - ", 1)
         if left.strip() and right.strip():
@@ -58,6 +68,63 @@ def clean_title_and_artist(title: str, artist: str = "") -> tuple[str, str]:
             clean_title = right.strip()
 
     return clean_title, clean_artist
+
+
+def _is_native_script(text: str) -> bool:
+    return _has_kana(text) or _has_kanji(text)
+
+
+ITUNES_URL = "https://itunes.apple.com/search"
+
+
+async def lookup_native_title(
+    title: str,
+    artist: str,
+    duration_sec: Optional[float],
+    timeout_sec: float = 8.0,
+    proxy: Optional[str] = None,
+) -> Optional[tuple[str, str]]:
+    """Resolve a romanised title (e.g. 'odoriko') to its Japanese title ('踊り子') via iTunes JP."""
+    if _is_native_script(title) and _is_native_script(artist or title):
+        return None
+    kwargs: dict[str, Any] = {"timeout": timeout_sec}
+    if proxy:
+        kwargs["proxy"] = proxy
+    params = {
+        "term": f"{artist} {title}".strip(),
+        "media": "music",
+        "entity": "song",
+        "country": "jp",
+        "lang": "ja_jp",
+        "limit": "8",
+    }
+    try:
+        async with httpx.AsyncClient(**kwargs) as client:
+            resp = await client.get(ITUNES_URL, params=params)
+            resp.raise_for_status()
+            items = resp.json().get("results") or []
+    except Exception as exc:
+        logger.debug("iTunes JP native-title lookup failed: %s", exc)
+        return None
+
+    art_l = (artist or "").lower()
+    best: Optional[tuple[float, str, str]] = None
+    for it in items:
+        t = str(it.get("trackName") or "").strip()
+        a = str(it.get("artistName") or "").strip()
+        if not t or not _is_native_script(t):
+            continue
+        if art_l and art_l not in a.lower() and a.lower() not in art_l:
+            continue
+        millis = it.get("trackTimeMillis")
+        dur_pen = 0.0
+        if duration_sec and isinstance(millis, (int, float)) and millis > 0:
+            dur_pen = abs(millis / 1000.0 - duration_sec)
+        if best is None or dur_pen < best[0]:
+            best = (dur_pen, t, a)
+    if best is None:
+        return None
+    return best[1], best[2]
 
 
 def _pick_best_search_match(
@@ -282,11 +349,31 @@ class LyricsService:
                 lines=[],
             )
 
-        try:
-            record = await self._fetch_lrclib_record(clean_title, clean_artist, duration_sec)
-        except Exception as exc:
-            logger.warning("Lyrics fetch failed for %s (%r): %s", song_id, clean_title, exc)
-            record = None
+        record: Optional[dict[str, Any]] = None
+
+        # Romanised metadata (common on YouTube Music) -> prefer the native Japanese lyrics.
+        native = await lookup_native_title(
+            clean_title, clean_artist, duration_sec, proxy=self._get_proxy()
+        )
+        if native is not None:
+            try:
+                native_record = await self._fetch_lrclib_record(
+                    native[0], clean_artist or native[1], duration_sec
+                )
+            except Exception as exc:
+                logger.debug("Native-title lyrics fetch failed: %s", exc)
+                native_record = None
+            if native_record and _is_native_script(
+                (native_record.get("syncedLyrics") or native_record.get("plainLyrics") or "")
+            ):
+                record = native_record
+
+        if record is None:
+            try:
+                record = await self._fetch_lrclib_record(clean_title, clean_artist, duration_sec)
+            except Exception as exc:
+                logger.warning("Lyrics fetch failed for %s (%r): %s", song_id, clean_title, exc)
+                record = None
 
         if not record:
             return LyricsDocument(

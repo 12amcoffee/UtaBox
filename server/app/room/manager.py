@@ -8,6 +8,7 @@ import uuid
 from typing import Any, Callable, Optional
 
 from app.models import (
+    MediaStage,
     PlaybackState,
     QueueItem,
     RoomState,
@@ -34,26 +35,35 @@ class RoomManager:
         stage1_preparer: Any,
         settings_manager: Any = None,
         on_broadcast: Optional[BroadcastCallback] = None,
+        stage2_worker: Any = None,
     ) -> None:
         self.db = db
         self.cache_manager = cache_manager
         self.stage1_preparer = stage1_preparer
         self.settings_manager = settings_manager
+        self.stage2_worker = stage2_worker
         self._broadcasters: list[BroadcastCallback] = []
         if on_broadcast is not None:
             self._broadcasters.append(on_broadcast)
 
-        # Wire Stage 1 progress callbacks if none attached yet
+        # Wire Stage 1 & Stage 2 progress callbacks if none attached yet
         if getattr(self.stage1_preparer, "on_progress", None) is None:
             self.stage1_preparer.on_progress = self.handle_stage1_progress
+        if self.stage2_worker is not None:
+            if getattr(self.stage2_worker, "on_progress", None) is None:
+                self.stage2_worker.on_progress = self.handle_stage2_progress
+            if getattr(self.stage2_worker, "on_hd_ready", None) is None:
+                self.stage2_worker.on_hd_ready = self.handle_hd_ready
 
         default_mic_mode = "direct"
         default_mic_latency = 0
+        default_lyric_font = "noto_sans"
         if settings_manager is not None:
             try:
                 settings = settings_manager.get_settings()
                 default_mic_mode = settings.default_mic_mode
                 default_mic_latency = int(_clamp(settings.default_mic_latency_ms, 0, 500))
+                default_lyric_font = getattr(settings, "lyric_font", "noto_sans")
             except Exception:
                 pass
 
@@ -62,6 +72,7 @@ class RoomManager:
         self._playback = PlaybackState(
             mic_mode=default_mic_mode,
             mic_latency_ms=default_mic_latency,
+            lyric_font=default_lyric_font,
             updated_at=time.time(),
         )
         self._connected_clients: int = 0
@@ -100,7 +111,12 @@ class RoomManager:
         for item in self._iter_matching_items(song_id):
             item.progress_pct = max(0, min(100, int(pct)))
             item.status_message = message
-            if pct < 100 and item.stage not in ("stage1_ready", "hd_ready", "error"):
+            if pct < 100 and item.stage not in (
+                "stage1_ready",
+                "stage2_processing",
+                "hd_ready",
+                "error",
+            ):
                 item.stage = "preparing"
             changed = True
 
@@ -114,6 +130,50 @@ class RoomManager:
         )
         if changed and pct in (0, 5, 100):
             await self._broadcast_room_state()
+
+    async def handle_stage2_progress(
+        self, song_id: str, stage: MediaStage, pct: int, message: str
+    ) -> None:
+        clamped_pct = max(0, min(100, int(pct)))
+        for item in self._iter_matching_items(song_id):
+            item.stage = stage
+            item.progress_pct = clamped_pct
+            item.status_message = message
+
+        await self._broadcast(
+            "song:stage2_progress",
+            {
+                "song_id": song_id,
+                "stage": stage,
+                "progress_pct": clamped_pct,
+                "message": message,
+            },
+        )
+
+    async def handle_hd_ready(
+        self,
+        song_id: str,
+        stems_ready: bool,
+        has_pitch_guide: bool,
+        has_word_timing: bool,
+    ) -> None:
+        for item in self._iter_matching_items(song_id):
+            item.stage = "hd_ready"
+            item.progress_pct = 100
+            item.status_message = "HD Karaoke Ready!"
+            item.stems_ready = bool(stems_ready)
+            item.has_pitch_guide = bool(has_pitch_guide)
+
+        await self._broadcast(
+            "song:hd_ready",
+            {
+                "song_id": song_id,
+                "stems_ready": bool(stems_ready),
+                "has_pitch_guide": bool(has_pitch_guide),
+                "has_word_timing": bool(has_word_timing),
+            },
+        )
+        await self._broadcast_room_state()
 
     def _iter_matching_items(self, song_id: str) -> list[QueueItem]:
         items: list[QueueItem] = []
@@ -157,7 +217,7 @@ class RoomManager:
 
     @staticmethod
     def _song_to_queue_item(song: SongRecord, requested_by: str) -> QueueItem:
-        is_ready = song.stage in ("stage1_ready", "hd_ready")
+        is_ready = song.stage in ("stage1_ready", "stage2_processing", "hd_ready")
         return QueueItem(
             queue_id=uuid.uuid4().hex[:12],
             song_id=song.id,
@@ -172,6 +232,8 @@ class RoomManager:
             stage=song.stage,
             progress_pct=100 if is_ready else 0,
             status_message="Ready to sing!" if is_ready else "",
+            stems_ready=song.stems_ready,
+            has_pitch_guide=song.has_pitch_guide,
         )
 
     def _schedule_prep(
@@ -206,6 +268,8 @@ class RoomManager:
                     item.status_message = "Ready to sing!"
                     item.video_url = prepared.video_url
                     item.thumbnail_url = prepared.thumbnail_url or item.thumbnail_url
+                    item.stems_ready = prepared.stems_ready
+                    item.has_pitch_guide = prepared.has_pitch_guide
 
                 if self._now_playing is not None and self._now_playing.song_id == song_id:
                     if prepared.duration_sec:
@@ -247,7 +311,7 @@ class RoomManager:
         if not self._queue:
             return
         next_item = self._queue[0]
-        if next_item.stage not in ("stage1_ready", "hd_ready"):
+        if next_item.stage not in ("stage1_ready", "stage2_processing", "hd_ready"):
             self._schedule_prep(next_item.song_id, auto_play_when_ready=False)
 
     async def enqueue(
@@ -261,7 +325,7 @@ class RoomManager:
 
         if self._now_playing is None:
             self._now_playing = item
-            is_ready = song.stage in ("stage1_ready", "hd_ready")
+            is_ready = song.stage in ("stage1_ready", "stage2_processing", "hd_ready")
             self._playback = self._playback.model_copy(
                 update={
                     "is_playing": is_ready,
@@ -312,10 +376,12 @@ class RoomManager:
             song = await self.db.get_song(next_item.song_id)
             if song is not None:
                 next_item.stage = song.stage
-                if song.stage in ("stage1_ready", "hd_ready"):
+                next_item.stems_ready = song.stems_ready
+                next_item.has_pitch_guide = song.has_pitch_guide
+                if song.stage in ("stage1_ready", "stage2_processing", "hd_ready"):
                     next_item.progress_pct = 100
                     next_item.status_message = "Ready to sing!"
-            is_ready = next_item.stage in ("stage1_ready", "hd_ready")
+            is_ready = next_item.stage in ("stage1_ready", "stage2_processing", "hd_ready")
             self._playback = self._playback.model_copy(
                 update={
                     "is_playing": is_ready,
@@ -368,6 +434,11 @@ class RoomManager:
             updates["mic_mode"] = mode
         if "mic_latency_ms" in patch and patch["mic_latency_ms"] is not None:
             updates["mic_latency_ms"] = int(_clamp(round(float(patch["mic_latency_ms"])), 0, 500))
+        if "lyric_font" in patch and patch["lyric_font"] is not None:
+            font = str(patch["lyric_font"])
+            if font not in ("noto_sans", "noto_serif", "zen_maru", "m_plus_rounded"):
+                raise ValueError(f"Invalid lyric_font: {font!r}")
+            updates["lyric_font"] = font
 
         updates["updated_at"] = time.time()
         self._playback = self._playback.model_copy(update=updates)
@@ -415,6 +486,14 @@ class RoomManager:
         await self._broadcast_room_state()
         return self.get_state()
 
+    async def trigger_hd_upgrade(self, song_id: str) -> bool:
+        song = await self.db.get_song(song_id)
+        if song is None:
+            raise KeyError(f"Song not found: {song_id}")
+        if self.stage2_worker is None:
+            return False
+        return bool(await self.stage2_worker.enqueue(song_id))
+
     async def shutdown(self) -> None:
         tasks = list(self._prep_tasks.values())
         for task in tasks:
@@ -422,3 +501,5 @@ class RoomManager:
         if tasks:
             await asyncio.gather(*tasks, return_exceptions=True)
         self._prep_tasks.clear()
+        if self.stage2_worker is not None and hasattr(self.stage2_worker, "stop"):
+            await self.stage2_worker.stop()

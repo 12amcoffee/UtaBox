@@ -32,7 +32,14 @@ import { QueueDrawer } from "../components/QueueDrawer";
 import { SwitchVideoModal } from "../components/SwitchVideoModal";
 import { useRoom } from "../hooks/useRoom";
 import { api } from "../lib/api";
-import type { SearchResult, SearchTab, SongRecord } from "../types";
+import type { LyricFont, MicMode, SearchResult, SearchTab, SongRecord } from "../types";
+
+const LYRIC_FONT_OPTIONS: { id: LyricFont; label: string; sub: string }[] = [
+  { id: "noto_sans", label: "Sans", sub: "Noto Sans" },
+  { id: "noto_serif", label: "Serif", sub: "LIVE DAM" },
+  { id: "zen_maru", label: "Zen Maru", sub: "Rounded" },
+  { id: "m_plus_rounded", label: "M PLUS", sub: "Pop" },
+];
 
 const SEARCH_TABS: { id: SearchTab; label: string }[] = [
   { id: "songs", label: "Songs" },
@@ -61,7 +68,14 @@ function isUrlInput(value: string): boolean {
 }
 
 export function Remote() {
-  const { room, connected, sendPlaybackPatch, refreshRoom } = useRoom("remote");
+  const {
+    room,
+    connected,
+    lastHdReadyId,
+    stage2Progress,
+    sendPlaybackPatch,
+    refreshRoom,
+  } = useRoom("remote");
 
   // Search state
   const [query, setQuery] = useState("");
@@ -83,6 +97,7 @@ export function Remote() {
   const [offsetPending, setOffsetPending] = useState(false);
   const [skipPending, setSkipPending] = useState(false);
   const [retryPending, setRetryPending] = useState(false);
+  const [upgradePending, setUpgradePending] = useState(false);
 
   // Smooth local guide vocal slider state
   const [guideSlider, setGuideSlider] = useState<number>(0);
@@ -126,7 +141,7 @@ export function Remote() {
     setGuideSlider(Math.round(playback.guide_vocal * 100));
   }, [playback?.guide_vocal, playback]);
 
-  // Fetch full SongRecord whenever nowPlaying.song_id changes (for favorite & lyric_offset_ms)
+  // Fetch full SongRecord whenever nowPlaying.song_id changes or HD finishes
   useEffect(() => {
     const songId = nowPlaying?.song_id;
     if (!songId) {
@@ -145,7 +160,7 @@ export function Remote() {
     return () => {
       active = false;
     };
-  }, [nowPlaying?.song_id]);
+  }, [nowPlaying?.song_id, lastHdReadyId]);
 
   const trimmedQuery = query.trim();
   const urlMode = isUrlInput(trimmedQuery);
@@ -309,10 +324,30 @@ export function Remote() {
     }
   }
 
+  async function handleUpgradeHd() {
+    if (!nowPlaying || upgradePending) return;
+    setUpgradePending(true);
+    try {
+      await api.triggerHdUpgrade(nowPlaying.song_id);
+      notify("Queued HD AI stem & pitch extraction!");
+      await refreshRoom();
+    } catch (err) {
+      notify(
+        err instanceof Error ? err.message : "Could not queue HD upgrade",
+        "error"
+      );
+    } finally {
+      setUpgradePending(false);
+    }
+  }
+
   const keyShift = playback?.key_shift ?? 0;
   const tempo = playback?.tempo ?? 1.0;
   const showRoman = playback?.show_roman ?? false;
   const hideOverlay = playback?.hide_overlay ?? false;
+  const micMode: MicMode = playback?.mic_mode ?? "direct";
+  const micLatencyMs = playback?.mic_latency_ms ?? 0;
+  const lyricFont: LyricFont = playback?.lyric_font ?? "noto_sans";
   const isPlaying = playback?.is_playing ?? false;
   const positionSec = playback?.position_sec ?? 0;
   const durationSec = playback?.duration_sec ?? 0;
@@ -321,9 +356,19 @@ export function Remote() {
       ? Math.min(100, Math.max(0, (positionSec / durationSec) * 100))
       : 0;
   const lyricOffsetMs = currentSongMeta?.lyric_offset_ms ?? 0;
+  const isHdReady = Boolean(
+    nowPlaying &&
+      (nowPlaying.stage === "hd_ready" ||
+        nowPlaying.stems_ready ||
+        currentSongMeta?.stems_ready)
+  );
+  const activeStage2 =
+    nowPlaying && stage2Progress && stage2Progress.song_id === nowPlaying.song_id
+      ? stage2Progress
+      : null;
 
   return (
-    <div className="min-h-screen bg-[#080d18] text-slate-100">
+    <div className="min-h-screen bg-[#0b0b0c] text-slate-100">
       {/* Ambient top glow */}
       <div className="pointer-events-none fixed inset-x-0 top-0 h-64 bg-[radial-gradient(ellipse_at_top,_rgba(56,189,248,0.16),_transparent_70%)]" />
 
@@ -334,7 +379,7 @@ export function Remote() {
             className={`flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold shadow-xl backdrop-blur-xl ${
               toast.kind === "error"
                 ? "border-rose-400/40 bg-rose-950/90 text-rose-200"
-                : "border-[#38bdf8]/40 bg-[#0f172a]/95 text-[#38bdf8]"
+                : "border-accent/40 bg-[#151517]/95 text-accent"
             }`}
           >
             {toast.kind === "success" && <Check className="h-3.5 w-3.5" />}
@@ -347,7 +392,7 @@ export function Remote() {
         {/* Top Bar */}
         <header className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#38bdf8] to-sky-600 text-slate-950 shadow-[0_0_16px_rgba(56,189,248,0.35)]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent text-slate-950 ">
               <Sparkles className="h-4 w-4" />
             </div>
             <div>
@@ -377,7 +422,7 @@ export function Remote() {
         </header>
 
         {/* Search + URL Resolver */}
-        <section className="mb-4 rounded-2xl border border-white/10 bg-[#0f172a]/75 p-3 shadow-lg backdrop-blur-xl">
+        <section className="mb-4 rounded-2xl border border-white/10 bg-[#151517]/75 p-3 shadow-lg backdrop-blur-xl">
           <form onSubmit={handleFormSubmit} className="flex items-center gap-2">
             <div className="relative flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -386,7 +431,7 @@ export function Remote() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search songs, artists, or paste URL..."
-                className="w-full rounded-xl border border-white/10 bg-[#080d18]/90 py-2.5 pl-9 pr-8 text-sm text-white placeholder-slate-500 outline-none transition focus:border-[#38bdf8]/60 focus:ring-2 focus:ring-[#38bdf8]/20"
+                className="w-full rounded-xl border border-white/10 bg-[#0b0b0c]/90 py-2.5 pl-9 pr-8 text-sm text-white placeholder-slate-500 outline-none transition focus:border-accent/60 focus:ring-2 focus:ring-accent/20"
               />
               {query && (
                 <button
@@ -409,7 +454,7 @@ export function Remote() {
               <button
                 type="submit"
                 disabled={resolving}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#facc15] to-amber-400 px-3.5 py-2.5 text-xs font-bold text-slate-950 shadow-md transition hover:brightness-105 disabled:opacity-50"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2.5 text-xs font-bold text-slate-950 shadow-md transition hover:brightness-105 disabled:opacity-50"
               >
                 {resolving ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -422,7 +467,7 @@ export function Remote() {
               <button
                 type="submit"
                 disabled={searching || !trimmedQuery}
-                className="inline-flex shrink-0 items-center justify-center rounded-xl bg-[#38bdf8] px-3.5 py-2.5 text-xs font-bold text-slate-950 transition hover:brightness-110 disabled:opacity-40"
+                className="inline-flex shrink-0 items-center justify-center rounded-xl bg-accent px-3.5 py-2.5 text-xs font-bold text-slate-950 transition hover:brightness-110 disabled:opacity-40"
               >
                 {searching ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -434,7 +479,7 @@ export function Remote() {
           </form>
 
           {/* 3 Pill Tabs */}
-          <div className="mt-2.5 grid grid-cols-3 gap-1.5 rounded-xl bg-[#080d18]/80 p-1">
+          <div className="mt-2.5 grid grid-cols-3 gap-1.5 rounded-xl bg-[#0b0b0c]/80 p-1">
             {SEARCH_TABS.map((tab) => {
               const active = activeTab === tab.id;
               return (
@@ -444,7 +489,7 @@ export function Remote() {
                   onClick={() => handleTabChange(tab.id)}
                   className={`rounded-lg py-1.5 text-xs font-semibold transition-all ${
                     active
-                      ? "bg-[#38bdf8] text-slate-950 shadow-[0_0_14px_rgba(56,189,248,0.35)]"
+                      ? "bg-accent text-slate-950 "
                       : "text-slate-400 hover:text-white"
                   }`}
                 >
@@ -465,8 +510,8 @@ export function Remote() {
             )}
 
             {searching || resolving ? (
-              <div className="flex items-center justify-center gap-2.5 rounded-2xl border border-white/10 bg-[#0f172a]/60 py-8 text-xs text-slate-300">
-                <Loader2 className="h-4 w-4 animate-spin text-[#38bdf8]" />
+              <div className="flex items-center justify-center gap-2.5 rounded-2xl border border-white/10 bg-[#151517]/60 py-8 text-xs text-slate-300">
+                <Loader2 className="h-4 w-4 animate-spin text-accent" />
                 <span>
                   {resolving
                     ? "Resolving video link..."
@@ -474,7 +519,7 @@ export function Remote() {
                 </span>
               </div>
             ) : results.length === 0 && hasSearched && !searchError ? (
-              <div className="rounded-2xl border border-white/10 bg-[#0f172a]/50 py-6 text-center text-xs text-slate-400">
+              <div className="rounded-2xl border border-white/10 bg-[#151517]/50 py-6 text-center text-xs text-slate-400">
                 No tracks found. Try another tab or paste a direct YouTube /
                 Niconico URL.
               </div>
@@ -485,7 +530,7 @@ export function Remote() {
                 return (
                   <div
                     key={item.id}
-                    className="flex items-center gap-3 rounded-2xl border border-white/10 bg-[#0f172a]/80 p-2.5 backdrop-blur-md transition hover:border-white/20"
+                    className="flex items-center gap-3 rounded-2xl border border-white/10 bg-[#151517]/80 p-2.5 backdrop-blur-md transition hover:border-white/20"
                   >
                     <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-xl bg-slate-900">
                       {item.thumbnail_url ? (
@@ -496,7 +541,7 @@ export function Remote() {
                           loading="lazy"
                         />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-slate-800 to-slate-900">
+                        <div className="flex h-full w-full items-center justify-center bg-slate-900">
                           <Music2 className="h-5 w-5 text-slate-500" />
                         </div>
                       )}
@@ -530,7 +575,7 @@ export function Remote() {
                             ON VOCAL
                           </span>
                         )}
-                        <span className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] uppercase text-slate-400">
+                        <span className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] text-slate-400">
                           {item.source}
                         </span>
                       </div>
@@ -540,7 +585,7 @@ export function Remote() {
                       <button
                         type="button"
                         onClick={() => void handleEnqueue(item, false)}
-                        className="inline-flex items-center justify-center gap-1 rounded-xl bg-[#38bdf8] px-2.5 py-1.5 text-[11px] font-bold text-slate-950 transition hover:brightness-110 active:scale-95"
+                        className="inline-flex items-center justify-center gap-1 rounded-xl bg-accent px-2.5 py-1.5 text-[11px] font-bold text-slate-950 transition hover:brightness-110 active:scale-95"
                       >
                         {feedback === "queue" ? (
                           <>
@@ -557,7 +602,7 @@ export function Remote() {
                       <button
                         type="button"
                         onClick={() => void handleEnqueue(item, true)}
-                        className="inline-flex items-center justify-center gap-1 rounded-xl border border-[#facc15]/40 bg-[#facc15]/10 px-2.5 py-1.5 text-[11px] font-semibold text-[#facc15] transition hover:bg-[#facc15]/20 active:scale-95"
+                        className="inline-flex items-center justify-center gap-1 rounded-xl border border-accent/40 bg-accent/10 px-2.5 py-1.5 text-[11px] font-semibold text-accent transition hover:bg-accent/20 active:scale-95"
                       >
                         {feedback === "next" ? (
                           <>
@@ -580,14 +625,34 @@ export function Remote() {
         )}
 
         {/* Now Playing Control Card */}
-        <section className="rounded-3xl border border-white/15 bg-gradient-to-b from-[#0f172a]/95 to-[#080d18]/95 p-4 shadow-2xl backdrop-blur-xl">
+        <section className="rounded-3xl border border-white/15 bg-slate-900 p-4 shadow-2xl backdrop-blur-xl">
           <div className="mb-3 flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-[#38bdf8]">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-accent">
               <Mic className="h-3.5 w-3.5" />
               Now Playing
             </span>
             {nowPlaying && (
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center justify-end gap-1.5">
+                {isHdReady ? (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-accent px-2 py-0.5 text-[10px] font-bold text-accent">
+                    <Sparkles className="h-2.5 w-2.5" />
+                    HD AI
+                  </span>
+                ) : nowPlaying.stage === "stage1_ready" && !activeStage2 ? (
+                  <button
+                    type="button"
+                    disabled={upgradePending}
+                    onClick={() => void handleUpgradeHd()}
+                    className="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-accent/15 px-2.5 py-1 text-[11px] font-bold text-accent transition hover:bg-accent/25 disabled:opacity-50"
+                  >
+                    {upgradePending ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <Sparkles className="h-3 w-3" />
+                    )}
+                    <span>Upgrade HD</span>
+                  </button>
+                ) : null}
                 {nowPlaying.vocal_type === "off_vocal" && (
                   <span className="rounded-full border border-emerald-400/30 bg-emerald-400/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
                     OFF VOCAL
@@ -601,7 +666,7 @@ export function Remote() {
                 <button
                   type="button"
                   onClick={() => setSwitchModalOpen(true)}
-                  className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-slate-200 transition hover:border-[#38bdf8]/40 hover:text-[#38bdf8]"
+                  className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-slate-200 transition hover:border-accent/40 hover:text-accent"
                 >
                   <Video className="h-3 w-3" />
                   <span>Switch Video</span>
@@ -648,23 +713,24 @@ export function Remote() {
                     {nowPlaying.requested_by}
                   </p>
                   {(nowPlaying.stage === "preparing" ||
-                    nowPlaying.stage === "stage2_processing") && (
+                    nowPlaying.stage === "stage2_processing" ||
+                    activeStage2 !== null) && (
                     <div className="mt-1.5">
-                      <div className="flex items-center justify-between text-[10px] text-sky-300">
+                      <div className="flex items-center justify-between text-[10px] text-accent">
                         <span className="truncate">
-                          {nowPlaying.status_message || "Preparing..."}
+                          {activeStage2?.message || nowPlaying.status_message || "Preparing..."}
                         </span>
                         <span className="font-mono font-bold">
-                          {nowPlaying.progress_pct}%
+                          {activeStage2?.progress_pct ?? nowPlaying.progress_pct}%
                         </span>
                       </div>
                       <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-white/10">
                         <div
-                          className="h-full rounded-full bg-gradient-to-r from-[#facc15] to-[#38bdf8] transition-all"
+                          className="h-full rounded-full bg-accent transition-all"
                           style={{
                             width: `${Math.min(
                               100,
-                              Math.max(5, nowPlaying.progress_pct)
+                              Math.max(5, activeStage2?.progress_pct ?? nowPlaying.progress_pct)
                             )}%`,
                           }}
                         />
@@ -735,7 +801,7 @@ export function Remote() {
               <div className="mt-4">
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#facc15] to-[#38bdf8] transition-all duration-300"
+                    className="h-full rounded-full bg-accent transition-all duration-300"
                     style={{ width: `${progressPct}%` }}
                   />
                 </div>
@@ -762,7 +828,7 @@ export function Remote() {
                     onClick={() =>
                       sendPlaybackPatch({ is_playing: !isPlaying })
                     }
-                    className="flex h-12 flex-1 max-w-[160px] items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#38bdf8] to-sky-400 text-sm font-bold text-slate-950 shadow-[0_0_24px_rgba(56,189,248,0.35)] transition hover:brightness-110 active:scale-95"
+                    className="flex h-12 flex-1 max-w-[160px] items-center justify-center gap-2 rounded-2xl bg-accent text-sm font-bold text-slate-950  transition hover:brightness-110 active:scale-95"
                     aria-label={isPlaying ? "Pause" : "Play"}
                   >
                     {isPlaying ? (
@@ -798,7 +864,7 @@ export function Remote() {
               {/* Key Shift & Tempo Steppers */}
               <div className="mt-4 grid grid-cols-2 gap-2.5">
                 {/* Key Shift */}
-                <div className="rounded-2xl border border-white/10 bg-[#080d18]/75 p-2.5">
+                <div className="rounded-2xl border border-white/10 bg-[#0b0b0c]/75 p-2.5">
                   <div className="mb-1.5 flex items-center justify-between text-[11px]">
                     <span className="font-semibold text-slate-300">
                       Key Shift
@@ -806,7 +872,7 @@ export function Remote() {
                     <button
                       type="button"
                       onClick={() => sendPlaybackPatch({ key_shift: 0 })}
-                      className="text-[10px] font-medium text-[#38bdf8] hover:underline"
+                      className="text-[10px] font-medium text-accent hover:underline"
                     >
                       Reset 0
                     </button>
@@ -827,7 +893,7 @@ export function Remote() {
                     </button>
                     <span
                       className={`font-mono text-sm font-bold ${
-                        keyShift === 0 ? "text-slate-200" : "text-[#facc15]"
+                        keyShift === 0 ? "text-slate-200" : "text-accent"
                       }`}
                     >
                       {keyShift > 0 ? `+${keyShift}` : keyShift}
@@ -849,13 +915,13 @@ export function Remote() {
                 </div>
 
                 {/* Tempo */}
-                <div className="rounded-2xl border border-white/10 bg-[#080d18]/75 p-2.5">
+                <div className="rounded-2xl border border-white/10 bg-[#0b0b0c]/75 p-2.5">
                   <div className="mb-1.5 flex items-center justify-between text-[11px]">
                     <span className="font-semibold text-slate-300">Tempo</span>
                     <button
                       type="button"
                       onClick={() => sendPlaybackPatch({ tempo: 1.0 })}
-                      className="text-[10px] font-medium text-[#38bdf8] hover:underline"
+                      className="text-[10px] font-medium text-accent hover:underline"
                     >
                       1.00x
                     </button>
@@ -878,7 +944,7 @@ export function Remote() {
                       className={`font-mono text-sm font-bold ${
                         Math.abs(tempo - 1) < 0.01
                           ? "text-slate-200"
-                          : "text-[#38bdf8]"
+                          : "text-accent"
                       }`}
                     >
                       {tempo.toFixed(2)}x
@@ -901,13 +967,13 @@ export function Remote() {
               </div>
 
               {/* Vocal Guide Slider */}
-              <div className="mt-3 rounded-2xl border border-white/10 bg-[#080d18]/75 p-3">
+              <div className="mt-3 rounded-2xl border border-white/10 bg-[#0b0b0c]/75 p-3">
                 <div className="mb-2 flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200">
-                    <Volume2 className="h-3.5 w-3.5 text-[#38bdf8]" />
+                    <Volume2 className="h-3.5 w-3.5 text-accent" />
                     Vocal Guide
                   </span>
-                  <span className="font-mono text-xs font-bold text-[#38bdf8]">
+                  <span className="font-mono text-xs font-bold text-accent">
                     {guideSlider}%{" "}
                     <span className="font-sans font-normal text-slate-400">
                       {guideSlider <= 5
@@ -936,7 +1002,7 @@ export function Remote() {
                     setGuideSlider(val);
                     sendPlaybackPatch({ guide_vocal: Number((val / 100).toFixed(2)) });
                   }}
-                  className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-slate-800 accent-[#38bdf8]"
+                  className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-slate-800 accent-accent"
                   aria-label="Vocal Guide level"
                 />
 
@@ -955,7 +1021,7 @@ export function Remote() {
                       }}
                       className={`rounded-lg py-1 text-[11px] font-semibold transition ${
                         Math.abs(guideSlider - preset.val) <= 3
-                          ? "bg-[#38bdf8]/20 text-[#38bdf8] ring-1 ring-[#38bdf8]/40"
+                          ? "bg-accent/20 text-accent ring-1 ring-accent/40"
                           : "bg-white/5 text-slate-400 hover:text-white"
                       }`}
                     >
@@ -974,7 +1040,7 @@ export function Remote() {
                   }
                   className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
                     showRoman
-                      ? "border-[#38bdf8]/50 bg-[#38bdf8]/15 text-[#38bdf8]"
+                      ? "border-accent/50 bg-accent/15 text-accent"
                       : "border-white/10 bg-white/5 text-slate-300 hover:bg-white/10"
                   }`}
                 >
@@ -989,7 +1055,7 @@ export function Remote() {
                   }
                   className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
                     hideOverlay
-                      ? "border-[#facc15]/50 bg-[#facc15]/15 text-[#facc15]"
+                      ? "border-accent/50 bg-accent/15 text-accent"
                       : "border-white/10 bg-white/5 text-slate-300 hover:bg-white/10"
                   }`}
                 >
@@ -1003,9 +1069,9 @@ export function Remote() {
               </div>
 
               {/* Lyric Offset Stepper */}
-              <div className="mt-2.5 flex items-center justify-between rounded-2xl border border-white/10 bg-[#080d18]/75 px-3 py-2">
+              <div className="mt-2.5 flex items-center justify-between rounded-2xl border border-white/10 bg-[#0b0b0c]/75 px-3 py-2">
                 <div className="flex items-center gap-1.5">
-                  <Sliders className="h-3.5 w-3.5 text-[#facc15]" />
+                  <Sliders className="h-3.5 w-3.5 text-accent" />
                   <div>
                     <p className="text-[11px] font-semibold text-slate-200">
                       Lyric Offset
@@ -1044,6 +1110,122 @@ export function Remote() {
                   >
                     +50ms
                   </button>
+                </div>
+              </div>
+
+              {/* Mic Mode & Pitch Latency Controls */}
+              <div className="mt-2.5 rounded-2xl border border-white/10 bg-[#0b0b0c]/75 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <Mic className="h-3.5 w-3.5 text-accent" />
+                    <span className="text-[11px] font-semibold text-slate-200">
+                      TV Mic Mode
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-900 p-0.5">
+                    {(["direct", "mixer"] as MicMode[]).map((mode) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => sendPlaybackPatch({ mic_mode: mode })}
+                        className={`rounded-lg px-2.5 py-1 text-[11px] font-bold capitalize transition ${
+                          micMode === mode
+                            ? "bg-accent text-slate-950"
+                            : "text-slate-400 hover:text-white"
+                        }`}
+                      >
+                        {mode}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="mt-2.5 flex items-center justify-between border-t border-white/10 pt-2.5">
+                  <div>
+                    <p className="text-[11px] font-semibold text-slate-200">
+                      Mic Pitch Latency
+                    </p>
+                    <p className="font-mono text-[10px] text-slate-400">
+                      {micLatencyMs > 0 ? `+${micLatencyMs}` : micLatencyMs} ms
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        sendPlaybackPatch({
+                          mic_latency_ms: Math.max(-200, micLatencyMs - 10),
+                        })
+                      }
+                      className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-semibold text-slate-200 transition hover:bg-white/10"
+                    >
+                      -10ms
+                    </button>
+                    <button
+                      type="button"
+                      disabled={micLatencyMs === 0}
+                      onClick={() => sendPlaybackPatch({ mic_latency_ms: 0 })}
+                      className="rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-xs font-semibold text-slate-300 transition hover:bg-white/10 disabled:opacity-40"
+                    >
+                      0
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        sendPlaybackPatch({
+                          mic_latency_ms: Math.min(300, micLatencyMs + 10),
+                        })
+                      }
+                      className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-semibold text-slate-200 transition hover:bg-white/10"
+                    >
+                      +10ms
+                    </button>
+                  </div>
+                </div>
+
+                {/* Live Karaoke Lyric Font Switcher */}
+                <div className="mt-2.5 border-t border-white/10 pt-2.5">
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <span className="text-[11px] font-semibold text-slate-200">
+                      Lyric Font
+                    </span>
+                    <span className="text-[10px] text-slate-400">
+                      Live TV update
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {LYRIC_FONT_OPTIONS.map((font) => {
+                      const active = lyricFont === font.id;
+                      return (
+                        <button
+                          key={font.id}
+                          type="button"
+                          onClick={() => {
+                            sendPlaybackPatch({ lyric_font: font.id });
+                            void api
+                              .updateSettings({ lyric_font: font.id })
+                              .catch(() => {});
+                          }}
+                          className={`karaoke-font-${font.id} flex flex-col items-center rounded-xl border px-1.5 py-1.5 text-center transition ${
+                            active
+                              ? "border-accent/60 bg-accent text-slate-950 shadow"
+                              : "border-white/10 bg-white/5 text-slate-200 hover:bg-white/10"
+                          }`}
+                        >
+                          <span className="text-[11px] font-bold leading-tight">
+                            {font.label}
+                          </span>
+                          <span
+                            className={`text-[9px] leading-tight ${
+                              active ? "text-slate-800" : "text-slate-400"
+                            }`}
+                          >
+                            {font.sub}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             </>
