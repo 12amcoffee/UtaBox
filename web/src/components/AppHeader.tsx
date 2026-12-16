@@ -1,24 +1,21 @@
-import { Link, NavLink } from "react-router-dom";
-import { Mic2 } from "lucide-react";
-
-const NAV_ITEMS = [
-  { to: "/remote", label: "Remote" },
-  { to: "/library", label: "Library" },
-  { to: "/settings", label: "Settings" },
-  { to: "/tv", label: "TV player" },
-];
+import { Link } from "react-router-dom";
+import { Moon, Sun } from "lucide-react";
+import { useTheme } from "../lib/theme";
 
 interface AppHeaderProps {
   /** Match the page content width so the wordmark and page line stay on one edge. */
   maxWidth?: string;
-  /** Hide the top navigation links (e.g. on mobile-first pages using BottomNav at all widths). */
+  /** Deprecated: top navigation links are now always omitted in favor of BottomNav. */
   hideNav?: boolean;
 }
 
 /** Shared masthead for the four pages that sit outside the TV stage. */
-export function AppHeader({ maxWidth = "max-w-5xl", hideNav = false }: AppHeaderProps) {
+export function AppHeader({ maxWidth = "max-w-5xl" }: AppHeaderProps) {
+  const { theme, toggleTheme } = useTheme();
+  const isDark = theme === "dark";
+
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-paper">
+    <header className="glass-bar sticky top-0 z-30">
       <a href="#main-content" className="skip-link">
         Skip to content
       </a>
@@ -30,33 +27,31 @@ export function AppHeader({ maxWidth = "max-w-5xl", hideNav = false }: AppHeader
           aria-label="UtaBox home"
           className="flex shrink-0 items-center gap-2.5 rounded-control"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-control bg-accent text-white">
-            <Mic2 className="h-4 w-4" aria-hidden="true" />
-          </span>
+          <img
+            src="/logo.svg"
+            alt=""
+            className="h-8 w-8 shrink-0 rounded-control object-cover shadow-soft"
+          />
           <span className="text-[17px] font-semibold tracking-[-0.02em] text-ink">
             UtaBox
           </span>
         </Link>
 
-        {!hideNav && (
-          <nav aria-label="Primary" className="hidden items-center gap-0.5 sm:flex">
-            {NAV_ITEMS.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={({ isActive }) =>
-                  `rounded-pill px-3 py-2 text-[14px] transition-colors duration-200 ${
-                    isActive
-                      ? "bg-accent-wash font-semibold text-accent"
-                      : "font-medium text-ink-3 hover:bg-paper-2 hover:text-ink"
-                  }`
-                }
-              >
-                {item.label}
-              </NavLink>
-            ))}
-          </nav>
-        )}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+            title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line bg-paper-2/80 text-ink-2 transition duration-200 ease-brand hover:border-line-strong hover:text-ink active:scale-95"
+          >
+            {isDark ? (
+              <Sun className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Moon className="h-4 w-4" aria-hidden="true" />
+            )}
+          </button>
+        </div>
       </div>
     </header>
   );

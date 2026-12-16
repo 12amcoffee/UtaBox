@@ -24,10 +24,9 @@ import {
   Sparkles,
   Video,
   Volume2,
-  Wifi,
-  WifiOff,
   X,
 } from "lucide-react";
+import { AmbientBackdrop } from "../components/AmbientBackdrop";
 import { AppHeader } from "../components/AppHeader";
 import { BottomNav } from "../components/BottomNav";
 import { QueueDrawer } from "../components/QueueDrawer";
@@ -393,7 +392,8 @@ export function Remote() {
   const connectedClientCount = room?.connected_clients ?? 1;
 
   return (
-    <div className="min-h-screen bg-paper text-ink">
+    <div className="relative z-0 min-h-screen bg-transparent text-ink">
+      <AmbientBackdrop imageUrl={nowPlaying?.thumbnail_url || "/studio-art.svg"} />
       <AppHeader maxWidth="max-w-3xl" hideNav />
 
       {/* Toast banner */}
@@ -423,43 +423,36 @@ export function Remote() {
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 12rem)" }}
       >
         {/* Page header */}
-        <header className="mb-6 flex items-center justify-between gap-2 sm:mb-8 sm:gap-3">
+        <header className="mb-6 flex items-baseline justify-between gap-2 sm:mb-8 sm:gap-3">
           <div className="min-w-0">
-            <h1 className="text-[28px] font-bold leading-[1.15] tracking-[-0.02em] text-ink sm:text-[34px]">
-              Denmoku remote
+            <h1 className="text-[32px] font-bold leading-[1.1] tracking-[-0.025em] text-ink sm:text-[38px]">
+              Remote
             </h1>
-            <p className="mt-0.5 text-[12px] text-ink-3">
+            <p className="mt-1 text-[13px] text-ink-3">
               {connectedClientCount}{" "}
               {connectedClientCount === 1 ? "device" : "devices"} connected
             </p>
           </div>
 
-          <div
+          <span
             className={cx(
-              "inline-flex w-fit shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill border px-2 py-1.5 text-[12px] font-semibold sm:px-3",
-              connected
-                ? "border-sage bg-sage text-ink"
-                : "border-warn/30 bg-warn-wash text-warn"
+              "shrink-0 text-[12px] font-semibold",
+              connected ? "text-ink-3" : "text-warn"
             )}
           >
-            {connected ? (
-              <Wifi className="h-3.5 w-3.5" aria-hidden="true" />
-            ) : (
-              <WifiOff className="h-3.5 w-3.5 animate-pulse" aria-hidden="true" />
-            )}
-            <span>{connected ? "Live" : "Reconnecting"}</span>
-          </div>
+            {connected ? "Room live" : "Reconnecting…"}
+          </span>
         </header>
 
-        {/* Search + URL resolver */}
-        <section className="mb-5 rounded-card border border-line bg-paper-2 p-4 shadow-soft sm:p-5">
+        {/* Sticky Liquid Glass Search + URL resolver */}
+        <section className="glass-light sticky top-[4.5rem] z-20 mb-6 rounded-card p-3 sm:p-4">
           <form
             onSubmit={handleFormSubmit}
             className="flex flex-col gap-2 sm:flex-row sm:items-center"
           >
             <div className="relative flex-1">
               <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3"
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3"
                 aria-hidden="true"
               />
               <input
@@ -468,7 +461,7 @@ export function Remote() {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search songs, artists, or paste a link"
                 aria-label="Search songs, artists, or paste a link"
-                className="min-h-11 w-full rounded-control border border-line-strong bg-paper py-2.5 pl-10 pr-12 text-[14px] leading-5 text-ink outline-none transition duration-200 placeholder:text-ink-4 focus:border-accent focus:ring-2 focus:ring-accent/20"
+                className="min-h-11 w-full rounded-pill border border-line-strong bg-paper/90 py-2 pl-10 pr-11 text-[14px] leading-5 text-ink outline-none transition duration-200 placeholder:text-ink-4 focus:border-accent focus:bg-paper focus:ring-2 focus:ring-accent/20"
               />
               {query && (
                 <button
@@ -491,7 +484,7 @@ export function Remote() {
               <button
                 type="submit"
                 disabled={resolving}
-                className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-control bg-accent px-4 text-[13px] font-semibold text-white transition duration-200 hover:bg-accent-strong active:scale-[0.98] disabled:opacity-50 sm:w-auto"
+                className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-pill bg-accent px-5 text-[13px] font-semibold text-white transition duration-200 hover:bg-accent-strong active:scale-[0.98] disabled:opacity-50 sm:w-auto"
               >
                 {resolving ? (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -504,7 +497,7 @@ export function Remote() {
               <button
                 type="submit"
                 disabled={searching || !trimmedQuery}
-                className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-control bg-accent px-5 text-[13px] font-semibold text-white transition duration-200 hover:bg-accent-strong active:scale-[0.98] disabled:opacity-40 sm:w-auto"
+                className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-pill bg-accent px-6 text-[13px] font-semibold text-white transition duration-200 hover:bg-accent-strong active:scale-[0.98] disabled:opacity-40 sm:w-auto"
               >
                 {searching ? (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -516,7 +509,7 @@ export function Remote() {
           </form>
 
           {/* Search source tabs */}
-          <div className="mt-3 grid w-full grid-cols-3 gap-1 rounded-pill border border-line bg-paper p-1 sm:max-w-sm">
+          <div className="mt-2.5 grid w-full grid-cols-3 gap-1 rounded-pill bg-paper-2/90 p-1 sm:max-w-sm">
             {SEARCH_TABS.map((tab) => {
               const active = activeTab === tab.id;
               return (
@@ -526,10 +519,10 @@ export function Remote() {
                   onClick={() => handleTabChange(tab.id)}
                   aria-pressed={active}
                   className={cx(
-                    "flex min-h-11 items-center justify-center rounded-pill border px-3 py-1.5 text-[12px] font-semibold transition duration-200 sm:min-h-0",
+                    "flex min-h-9 items-center justify-center rounded-pill px-3 py-1.5 text-[12px] font-semibold transition duration-200 ease-brand",
                     active
-                      ? "border-accent/30 bg-accent-wash text-accent"
-                      : "border-transparent text-ink-3 hover:bg-paper-2 hover:text-ink"
+                      ? "bg-paper text-accent shadow-soft"
+                      : "text-ink-3 hover:text-ink"
                   )}
                 >
                   {tab.label}
@@ -582,74 +575,84 @@ export function Remote() {
                 </p>
               </div>
             ) : (
-              <div className="grid gap-3 md:grid-cols-2">
+              <ul className="divide-y divide-line border-y border-line bg-paper/75">
                 {results.map((item) => {
                   const feedback = enqueuedFeedback[item.id];
                   const viewsLabel = formatViews(item.view_count);
                   return (
-                    <article
+                    <li
                       key={item.id}
-                      className="flex flex-col gap-3 rounded-card border border-line bg-paper p-3 shadow-soft transition duration-200 ease-out hover:-translate-y-0.5 hover:border-line-strong sm:p-4"
+                      className="flex items-center gap-3.5 py-3 transition-colors duration-150 hover:bg-paper-2/70 sm:px-2 sm:py-3.5"
                     >
-                      <div className="flex min-w-0 items-start gap-3">
-                        <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-control bg-paper-2 sm:h-24 sm:w-32">
-                          {item.thumbnail_url ? (
-                            <img
-                              src={item.thumbnail_url}
-                              alt={item.title}
-                              className="h-full w-full object-cover"
-                              loading="lazy"
-                            />
-                          ) : (
-                            <div className="flex h-full w-full items-center justify-center">
-                              <Music2 className="h-5 w-5 text-ink-3" aria-hidden="true" />
-                            </div>
+                      <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-control bg-paper-2 shadow-soft">
+                        <img
+                          src={item.thumbnail_url || "/studio-art.svg"}
+                          alt={item.title}
+                          className="h-full w-full object-cover"
+                          loading="lazy"
+                        />
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <p className="truncate text-[15px] font-semibold leading-snug tracking-[-0.01em] text-ink">
+                            {item.title}
+                          </p>
+                          {item.vocal_type === "off_vocal" && (
+                            <span className="shrink-0 rounded-chip bg-sage px-1.5 py-0.5 text-[11px] font-semibold leading-none text-ink">
+                              Off vocal
+                            </span>
                           )}
-                          {item.duration_sec != null && (
-                            <span className="absolute bottom-1.5 right-1.5 rounded-chip bg-ink px-1.5 py-0.5 font-mono text-[11px] font-semibold leading-none text-white">
-                              {formatTime(item.duration_sec)}
+                          {item.vocal_type === "on_vocal" && (
+                            <span className="shrink-0 rounded-chip bg-warn-wash px-1.5 py-0.5 text-[11px] font-semibold leading-none text-warn">
+                              On vocal
                             </span>
                           )}
                         </div>
-
-                        <div className="min-w-0 flex-1">
-                          <p className="line-clamp-2 text-[14px] font-semibold leading-snug tracking-[-0.01em] text-ink">
-                            {item.title}
-                          </p>
-                          <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] text-ink-3">
-                            <span className="min-w-0 max-w-full truncate">
-                              {item.artist || item.channel || item.source}
-                            </span>
-                            {viewsLabel && (
-                              <>
-                                <span aria-hidden="true">·</span>
-                                <span>{viewsLabel}</span>
-                              </>
-                            )}
-                          </div>
-                          <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                            {item.vocal_type === "off_vocal" && (
-                              <span className="rounded-pill bg-sage px-2 py-0.5 text-[11px] font-semibold leading-4 text-ink">
-                                Off vocal
+                        <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] text-ink-3">
+                          <span className="truncate">
+                            {item.artist || item.channel || item.source}
+                          </span>
+                          {item.duration_sec != null && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-mono tabular-nums">
+                                {formatTime(item.duration_sec)}
                               </span>
-                            )}
-                            {item.vocal_type === "on_vocal" && (
-                              <span className="rounded-pill bg-warn-wash px-2 py-0.5 text-[11px] font-semibold leading-4 text-warn">
-                                On vocal
-                              </span>
-                            )}
-                            <span className="rounded-pill border border-line bg-paper-2 px-2 py-0.5 text-[11px] leading-4 text-ink-3">
-                              {item.source}
-                            </span>
-                          </div>
+                            </>
+                          )}
+                          {viewsLabel && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span>{viewsLabel}</span>
+                            </>
+                          )}
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => void handleEnqueue(item, true)}
+                          className="inline-flex h-9 items-center justify-center gap-1 rounded-pill border border-line-strong bg-paper px-3 text-[12px] font-semibold text-ink transition duration-200 hover:border-accent hover:text-accent active:scale-[0.98]"
+                          title="Play next"
+                        >
+                          {feedback === "next" ? (
+                            <>
+                              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span className="hidden sm:inline">Next</span>
+                            </>
+                          ) : (
+                            <>
+                              <Flame className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span className="hidden sm:inline">Play next</span>
+                            </>
+                          )}
+                        </button>
                         <button
                           type="button"
                           onClick={() => void handleEnqueue(item, false)}
-                          className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-pill bg-accent px-3 py-2 text-[12px] font-semibold text-white transition duration-200 hover:bg-accent-strong active:scale-[0.98] sm:min-h-0"
+                          className="inline-flex h-9 items-center justify-center gap-1 rounded-pill bg-accent px-3.5 text-[12px] font-semibold text-white transition duration-200 hover:bg-accent-strong active:scale-[0.98]"
                         >
                           {feedback === "queue" ? (
                             <>
@@ -663,28 +666,11 @@ export function Remote() {
                             </>
                           )}
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleEnqueue(item, true)}
-                          className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-pill border border-line-strong bg-paper px-3 py-2 text-[12px] font-semibold text-ink transition duration-200 hover:border-accent hover:text-accent active:scale-[0.98] sm:min-h-0"
-                        >
-                          {feedback === "next" ? (
-                            <>
-                              <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>Next</span>
-                            </>
-                          ) : (
-                            <>
-                              <Flame className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>Play next</span>
-                            </>
-                          )}
-                        </button>
                       </div>
-                    </article>
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
             )}
           </section>
         )}

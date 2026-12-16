@@ -892,7 +892,7 @@ export function TvPlayer() {
         {/* Top-left: Now Playing metadata & DSP badges */}
         <div className="pointer-events-auto flex min-w-0 max-w-md flex-col gap-1.5">
           {nowPlaying ? (
-            <div className="rounded-card border border-white/10 bg-night/70 px-4 py-2.5 shadow-soft backdrop-blur-md">
+            <div className="glass-dark rounded-card px-4 py-2.5">
               <div className="flex items-center gap-2">
                 <span
                   className={`h-2 w-2 shrink-0 rounded-full ${
@@ -953,7 +953,7 @@ export function TvPlayer() {
               </div>
             </div>
           ) : (
-            <div className="inline-flex items-center gap-2.5 rounded-pill border border-white/10 bg-night/70 px-4 py-2 backdrop-blur-md">
+            <div className="glass-dark inline-flex items-center gap-2.5 rounded-pill px-4 py-2">
               <span
                 className={`h-2 w-2 rounded-full ${
                   connected ? "bg-sage" : "bg-accent-bright-2"
@@ -980,7 +980,7 @@ export function TvPlayer() {
           </div>
 
           {/* Volume */}
-          <div className="hidden items-center gap-1.5 rounded-pill border border-white/10 bg-night/70 px-2.5 py-2 backdrop-blur-md md:flex">
+          <div className="glass-dark hidden items-center gap-1.5 rounded-pill px-2.5 py-2 md:flex">
             <button
               type="button"
               onClick={() => setMuted((m) => !m)}
@@ -1038,7 +1038,7 @@ export function TvPlayer() {
             </button>
 
             {micPopoverOpen ? (
-              <div className="absolute right-0 top-12 z-40 w-72 rounded-card border border-white/10 bg-night-2 p-4 text-white shadow-soft">
+              <div className="glass-dark absolute right-0 top-12 z-40 w-72 rounded-card p-4 text-white">
                 <div className="mb-3 flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5 text-xs font-bold text-accent-bright">
                     <Mic className="h-3.5 w-3.5" />
@@ -1177,7 +1177,7 @@ export function TvPlayer() {
                   : "Switch to album cover"
               }
               aria-pressed={Boolean(playback.show_album_cover)}
-              className="inline-flex items-center gap-1.5 rounded-pill border border-white/10 bg-night/75 px-3 py-2.5 text-xs font-semibold text-white backdrop-blur-md transition duration-200 hover:border-accent-bright/50 hover:bg-night-2"
+              className="glass-dark inline-flex items-center gap-1.5 rounded-pill px-3 py-2.5 text-xs font-semibold text-white transition duration-200 hover:border-accent-bright/50"
             >
               {playback.show_album_cover ? (
                 <Disc3 className="h-4 w-4 text-accent-bright" aria-hidden="true" />
@@ -1195,7 +1195,7 @@ export function TvPlayer() {
             onClick={() => setDrawerOpen((prev) => !prev)}
             title="Solo search and controls (hotkey S)"
             aria-expanded={drawerOpen}
-            className="inline-flex items-center gap-1.5 rounded-pill border border-white/10 bg-night/75 px-3.5 py-2.5 text-xs font-semibold text-white backdrop-blur-md transition duration-200 hover:border-accent-bright/50 hover:bg-night-2"
+            className="glass-dark inline-flex items-center gap-1.5 rounded-pill px-3.5 py-2.5 text-xs font-semibold text-white transition duration-200 hover:border-accent-bright/50"
           >
             <SlidersHorizontal className="h-4 w-4 text-accent-bright" />
             <span className="hidden sm:inline">Solo</span>
@@ -1205,7 +1205,7 @@ export function TvPlayer() {
             type="button"
             onClick={() => void toggleFullscreen()}
             title="Toggle fullscreen (hotkey F)"
-            className="rounded-full border border-white/10 bg-night/75 p-2.5 text-white backdrop-blur-md transition duration-200 hover:border-white/20 hover:text-white"
+            className="glass-dark rounded-full p-2.5 text-white transition duration-200 hover:border-white/25"
           >
             {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
           </button>
@@ -1213,7 +1213,7 @@ export function TvPlayer() {
           <Link
             to="/"
             title="Back to home"
-            className="hidden rounded-full border border-white/10 bg-night/75 p-2.5 text-white backdrop-blur-md transition duration-200 hover:border-white/20 hover:text-white sm:inline-flex"
+            className="glass-dark hidden rounded-full p-2.5 text-white transition duration-200 hover:border-white/25 sm:inline-flex"
           >
             <HomeIcon className="h-4 w-4" />
           </Link>
@@ -1291,6 +1291,14 @@ export function TvPlayer() {
           tabIndex={-1}
           className="relative z-10 flex h-full w-full flex-col items-center justify-center px-5 sm:px-8"
         >
+          <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+            <img
+              src="/tv-standby.jpg"
+              alt=""
+              className="h-full w-full object-cover opacity-80"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/55 to-black/45" />
+          </div>
           <div className="flex max-w-4xl flex-col items-center gap-10 md:flex-row md:items-center md:gap-16">
             <div className="flex-1 text-center md:text-left">
               <div className="inline-flex items-center gap-2 rounded-pill border border-accent-bright/30 bg-accent-bright/10 px-3 py-1 text-xs font-semibold text-accent-bright">
@@ -1337,19 +1345,21 @@ export function TvPlayer() {
           tabIndex={-1}
           className="relative z-10 flex h-full w-full flex-col items-center justify-center px-5 sm:px-8"
         >
-          <div className="w-full max-w-md rounded-card border border-white/10 bg-night-2/90 p-6 text-center shadow-soft backdrop-blur-xl sm:p-8">
+          <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+            <img
+              src="/tv-standby.jpg"
+              alt=""
+              className="h-full w-full object-cover opacity-80"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/55 to-black/45" />
+          </div>
+          <div className="glass-dark w-full max-w-md rounded-card p-6 text-center sm:p-8">
             <div className="relative mx-auto h-40 w-64 overflow-hidden rounded-card bg-night-3">
-              {nowPlaying.thumbnail_url ? (
-                <img
-                  src={nowPlaying.thumbnail_url}
-                  alt={nowPlaying.title}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center text-white/70">
-                  <Music2 className="h-12 w-12" />
-                </div>
-              )}
+              <img
+                src={nowPlaying.thumbnail_url || "/studio-art.svg"}
+                alt={nowPlaying.title}
+                className="h-full w-full object-cover"
+              />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
             </div>
 

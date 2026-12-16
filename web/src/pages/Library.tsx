@@ -15,6 +15,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import { AmbientBackdrop } from "../components/AmbientBackdrop";
 import { AppHeader } from "../components/AppHeader";
 import { BottomNav } from "../components/BottomNav";
 import { api } from "../lib/api";
@@ -319,8 +320,12 @@ export function Library() {
       ? `Showing ${filteredHistory.length} ${filteredHistory.length === 1 ? "play" : "plays"}`
       : `Showing ${filteredScores.length} ${filteredScores.length === 1 ? "high score" : "high scores"}`;
 
+  const ambientArt =
+    songs.find((s) => s.thumbnail_url)?.thumbnail_url || "/studio-art.svg";
+
   return (
-    <div className="min-h-screen bg-paper text-ink">
+    <div className="relative z-0 min-h-screen bg-transparent text-ink">
+      <AmbientBackdrop imageUrl={ambientArt} />
       <AppHeader />
 
       {toast && (
@@ -329,7 +334,7 @@ export function Library() {
           aria-live="polite"
           className="pointer-events-none fixed inset-x-0 top-20 z-50 mx-auto flex max-w-md justify-center px-4"
         >
-          <div className="flex items-center gap-2 rounded-pill border border-line bg-paper px-4 py-2 text-[13px] font-semibold text-ink shadow-soft">
+          <div className="glass-pill flex items-center gap-2 rounded-pill px-4 py-2 text-[13px] font-semibold text-ink">
             <Check className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
             <span>{toast}</span>
           </div>
@@ -339,12 +344,12 @@ export function Library() {
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto w-full max-w-5xl px-5 pb-32 pt-8 sm:px-8 sm:pb-16 sm:pt-12"
+        className="mx-auto w-full max-w-5xl px-5 pb-32 pt-8 sm:px-8 sm:pt-12"
       >
         <header className="mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 sm:mb-8">
           <div className="min-w-0">
-            <h1 className="text-[28px] font-bold leading-[1.15] tracking-[-0.02em] text-ink sm:text-[34px]">
-              Your library
+            <h1 className="text-[32px] font-bold leading-[1.1] tracking-[-0.025em] text-ink sm:text-[38px]">
+              Library
             </h1>
             <p className="mt-2 max-w-xl text-[14px] leading-[20px] text-ink-3">
               Cached tracks, pinned favorites, play history and high scores.
@@ -360,10 +365,10 @@ export function Library() {
           )}
         </header>
 
-        <section className="mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div className="relative w-full md:max-w-md">
+        <section className="glass-light sticky top-[4.5rem] z-20 mb-6 flex flex-col gap-2.5 rounded-card p-3 md:flex-row md:items-center md:justify-between md:p-3.5">
+          <div className="relative w-full md:max-w-sm">
             <Search
-              className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3"
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3"
               aria-hidden="true"
             />
             <input
@@ -372,13 +377,13 @@ export function Library() {
               onChange={(e) => setSearchText(e.target.value)}
               placeholder="Filter your library by title or artist…"
               aria-label="Filter library by title or artist"
-              className="field h-12 w-full pl-11! pr-12!"
+              className="min-h-10 w-full rounded-pill border border-line-strong bg-paper/90 py-2 pl-10 pr-10 text-[14px] leading-5 text-ink outline-none transition duration-200 placeholder:text-ink-4 focus:border-accent focus:bg-paper focus:ring-2 focus:ring-accent/20"
             />
             {searchText && (
               <button
                 type="button"
                 onClick={() => setSearchText("")}
-                className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-ink-3 transition duration-200 ease-out hover:bg-paper-3 hover:text-ink"
+                className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-ink-3 transition duration-200 ease-out hover:bg-paper-2 hover:text-ink"
                 aria-label="Clear filter"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -387,7 +392,7 @@ export function Library() {
           </div>
 
           <div
-            className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
+            className="grid grid-cols-4 gap-1 rounded-pill bg-paper-2/90 p-1 sm:flex sm:flex-wrap"
             role="group"
             aria-label="Library filters"
           >
@@ -397,10 +402,10 @@ export function Library() {
                 type="button"
                 onClick={() => setFilter(f.id)}
                 aria-pressed={filter === f.id}
-                className={`inline-flex h-11 items-center justify-center whitespace-nowrap rounded-pill border px-4 text-[13px] font-semibold transition duration-200 ease-out active:scale-[0.98] ${
+                className={`inline-flex h-9 items-center justify-center whitespace-nowrap rounded-pill px-3.5 text-[12px] font-semibold transition duration-200 ease-brand active:scale-[0.98] ${
                   filter === f.id
-                    ? "border-accent/30 bg-accent-wash text-accent"
-                    : "border-line bg-paper-2 text-ink-2 hover:border-line-strong hover:bg-paper-3"
+                    ? "bg-paper text-accent shadow-soft"
+                    : "text-ink-3 hover:text-ink"
                 }`}
               >
                 {f.label}
@@ -439,123 +444,118 @@ export function Library() {
               description="Search and queue songs from Remote to build your library."
             />
           ) : (
-            <div className="grid gap-3 md:grid-cols-2 md:gap-4">
+            <ul className="divide-y divide-line border-y border-line bg-paper/75">
               {songs.map((song) => {
                 const hasCache =
                   song.size_bytes > 0 || Boolean(song.video_path);
                 const duration = formatDuration(song.duration_sec);
                 return (
-                  <article
+                  <li
                     key={song.id}
-                    className="flex min-w-0 flex-col rounded-card border border-line bg-paper-2 p-4 shadow-soft transition duration-200 ease-out hover:border-line-strong motion-safe:hover:-translate-y-0.5"
+                    className="flex items-center gap-3.5 py-3 transition-colors duration-150 hover:bg-paper-2/70 sm:px-2 sm:py-3.5"
                   >
-                    <div className="flex flex-1 items-start gap-4">
-                      <div className="h-20 w-20 shrink-0 overflow-hidden rounded-control bg-paper-3 shadow-soft">
-                        {song.thumbnail_url ? (
-                          <img
-                            src={song.thumbnail_url}
-                            alt={song.title}
-                            className="h-full w-full object-cover"
-                            loading="lazy"
-                          />
-                        ) : (
-                          <div className="flex h-full w-full items-center justify-center">
-                            <Music2 className="h-5 w-5 text-ink-4" aria-hidden="true" />
-                          </div>
+                    <div className="h-14 w-14 shrink-0 overflow-hidden rounded-control bg-paper-2 shadow-soft">
+                      <img
+                        src={song.thumbnail_url || "/studio-art.svg"}
+                        alt={song.title}
+                        className="h-full w-full object-cover"
+                        loading="lazy"
+                      />
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <h2 className="truncate text-[15px] font-semibold leading-snug tracking-[-0.01em] text-ink">
+                          {song.title}
+                        </h2>
+                        <StagePill song={song} />
+                        {song.high_score != null && (
+                          <span className="hidden items-center gap-1 rounded-chip bg-accent-soft px-1.5 py-0.5 text-[11px] font-semibold leading-none text-ink sm:inline-flex">
+                            <Trophy className="h-3 w-3 text-accent" aria-hidden="true" />
+                            <span className="sr-only">High score </span>
+                            {song.high_score.toFixed(1)}
+                          </span>
                         )}
                       </div>
-
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <h2 className="truncate text-[14px] font-semibold leading-[20px] text-ink">
-                              {song.title}
-                            </h2>
-                            <p className="mt-1 truncate text-[12px] leading-[16px] text-ink-3">
-                              {song.artist || "Unknown artist"} · {song.source}
-                              {duration ? ` · ${duration}` : ""}
-                            </p>
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() => void handleToggleFavorite(song)}
-                            disabled={Boolean(busyIds[song.id])}
-                            aria-label={`Toggle favorite for ${song.title}`}
-                            aria-pressed={song.is_favorite}
-                            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition duration-200 ease-out active:scale-95 disabled:opacity-40 ${
-                              song.is_favorite
-                                ? "border-accent bg-accent text-white"
-                                : "border-line-strong bg-paper text-ink-3 hover:border-accent hover:text-accent"
-                            }`}
-                          >
-                            <Heart
-                              className={`h-4 w-4 ${song.is_favorite ? "fill-current" : ""}`}
-                              aria-hidden="true"
-                            />
-                          </button>
-                        </div>
-
-                        <div className="mt-3 flex flex-wrap items-center gap-2">
-                          <StagePill song={song} />
-                          <span className="inline-flex h-6 items-center gap-1 rounded-pill border border-line bg-paper px-2 text-[11px] leading-[16px] text-ink-3">
-                            <HardDrive className="h-3 w-3" aria-hidden="true" />
-                            {formatMb(song.size_bytes)}
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] leading-[16px] text-ink-3">
+                        <span className="truncate">
+                          {song.artist || "Unknown artist"}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>{song.source}</span>
+                        {duration && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="font-mono tabular-nums">{duration}</span>
+                          </>
+                        )}
+                        <span aria-hidden="true" className="hidden sm:inline">·</span>
+                        <span className="hidden items-center gap-1 sm:inline-flex">
+                          <HardDrive className="h-3 w-3" aria-hidden="true" />
+                          {formatMb(song.size_bytes)}
+                        </span>
+                        {song.lyric_offset_ms !== 0 && (
+                          <span className="hidden font-mono text-[11px] sm:inline">
+                            · {song.lyric_offset_ms > 0 ? `+${song.lyric_offset_ms}` : song.lyric_offset_ms}ms
                           </span>
-                          {song.high_score != null && (
-                            <span className="inline-flex h-6 items-center gap-1 rounded-pill bg-accent-soft px-2 text-[11px] font-semibold leading-[16px] text-ink">
-                              <Trophy className="h-3 w-3 text-accent" aria-hidden="true" />
-                              <span className="sr-only">High score </span>
-                              {song.high_score.toFixed(1)}
-                            </span>
-                          )}
-                          {song.lyric_offset_ms !== 0 && (
-                            <span className="rounded-pill border border-line bg-paper px-2 py-1 font-mono text-[11px] leading-[16px] text-ink-3">
-                              Offset{" "}
-                              {song.lyric_offset_ms > 0
-                                ? `+${song.lyric_offset_ms}`
-                                : song.lyric_offset_ms}
-                              ms
-                            </span>
-                          )}
-                        </div>
+                        )}
                       </div>
                     </div>
 
-                    <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3">
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => void handleToggleFavorite(song)}
+                        disabled={Boolean(busyIds[song.id])}
+                        aria-label={`Toggle favorite for ${song.title}`}
+                        aria-pressed={song.is_favorite}
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition duration-200 ease-out active:scale-95 disabled:opacity-40 ${
+                          song.is_favorite
+                            ? "border-accent bg-accent text-white"
+                            : "border-line-strong bg-paper text-ink-3 hover:border-accent hover:text-accent"
+                        }`}
+                      >
+                        <Heart
+                          className={`h-4 w-4 ${song.is_favorite ? "fill-current" : ""}`}
+                          aria-hidden="true"
+                        />
+                      </button>
+
                       {hasCache && (
                         <button
                           type="button"
                           onClick={() => void handleClearCache(song)}
                           disabled={Boolean(busyIds[song.id])}
-                          className="inline-flex h-11 items-center gap-2 rounded-pill border border-line-strong bg-paper px-4 text-[13px] font-semibold text-ink-2 transition duration-200 ease-out hover:border-accent/40 hover:bg-accent-wash hover:text-accent active:scale-[0.98] disabled:opacity-40"
+                          aria-label={`Clear cache for ${song.title}`}
+                          title="Clear cache"
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line-strong bg-paper text-ink-3 transition duration-200 ease-out hover:border-accent/40 hover:bg-accent-wash hover:text-accent active:scale-95 disabled:opacity-40"
                         >
                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Clear cache</span>
                         </button>
                       )}
+
                       <button
                         type="button"
                         onClick={() => void handleQueueSong(song)}
-                        className="inline-flex h-11 items-center gap-2 rounded-pill bg-accent px-4 text-[13px] font-semibold text-white transition duration-200 ease-out hover:bg-accent-strong active:scale-[0.98]"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-pill bg-accent px-3.5 text-[12px] font-semibold text-white transition duration-200 ease-out hover:bg-accent-strong active:scale-[0.98]"
                       >
                         {queuedIds[song.id] ? (
                           <>
-                            <Check className="h-4 w-4" aria-hidden="true" />
+                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>Queued</span>
                           </>
                         ) : (
                           <>
-                            <Plus className="h-4 w-4" aria-hidden="true" />
+                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>Queue</span>
                           </>
                         )}
                       </button>
                     </div>
-                  </article>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           )
         ) : filter === "history" ? (
           filteredHistory.length === 0 ? (

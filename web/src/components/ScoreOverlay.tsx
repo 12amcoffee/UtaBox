@@ -89,7 +89,7 @@ export function ScoreOverlay({
 
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-night/80 px-4 backdrop-blur-xl">
-      <div className="relative w-full max-w-md overflow-hidden rounded-card border border-white/10 bg-night-2 p-6 text-center shadow-soft sm:p-8">
+      <div className="glass-dark relative w-full max-w-md overflow-hidden rounded-card p-6 text-center sm:p-8">
 
         <div className="relative">
           <div className="mx-auto inline-flex items-center gap-2 rounded-pill border border-white/10 bg-white/5 px-3.5 py-1 text-xs font-semibold text-accent-bright">

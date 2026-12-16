@@ -38,9 +38,14 @@ warn, error → accent family.
   `rounded-pill` 50px, `rounded-full`. Replace every `rounded-xl` / `rounded-2xl` /
   `rounded-3xl` with `rounded-card` (containers/avatars) or `rounded-control`
   (buttons/inputs) or `rounded-pill` (chips) or `rounded-full` (dots/pills).
-- Elevation: `shadow-soft` only (the extracted 5-layer xs shadow). Remove
-  `shadow-lg`, `shadow-xl`, `shadow-2xl` from light pages; use `shadow-soft` or
-  only a hairline. No `backdrop-blur` / glass on light pages.
+- Elevation & glass: **Two-layer Liquid Glass model** — floating chrome and overlays
+  (`AppHeader`, `BottomNav`, sticky search/tab pills, `QueueDrawer`/`SoloDrawer`/modals,
+  and `/tv` HUD) use `.glass-bar`, `.glass-pill`, `.glass-light`, or `.glass-dark`
+  (translucent blur + saturation + `1px` specular top-rim highlight + neutral `--shadow-soft`),
+  with automatic fallbacks under `prefers-reduced-transparency`. Content surfaces
+  (song rows, library lists, settings wells) stay flat and crisp on `bg-paper` /
+  `bg-paper-2` with `1px` `border-line` or `shadow-soft`. Never use `shadow-lg`/`xl`/`2xl`
+  or colored glow shadows.
 - Type: page title 28–34px, weight 700, line-height 1.2, tracking tight (use
   `text-[28px] sm:text-[34px] font-bold leading-[1.15] tracking-[-0.02em]`).
   Section heading 17px / 600–700. Body 14px. Labels 13px. Small meta 12px.

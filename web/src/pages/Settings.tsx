@@ -14,6 +14,7 @@ import {
   Trash2,
   Video,
 } from "lucide-react";
+import { AmbientBackdrop } from "../components/AmbientBackdrop";
 import { AppHeader } from "../components/AppHeader";
 import { BottomNav } from "../components/BottomNav";
 import { api } from "../lib/api";
@@ -377,16 +378,17 @@ export function Settings() {
     : 0;
 
   return (
-    <div className="min-h-screen bg-paper text-ink">
+    <div className="relative z-0 min-h-screen bg-transparent text-ink">
+      <AmbientBackdrop />
       <AppHeader maxWidth="max-w-4xl" />
 
       {toast && (
         <div className="pointer-events-none fixed inset-x-0 top-20 z-50 mx-auto flex max-w-md justify-center px-4">
           <div
-            className={`flex items-center gap-2 rounded-pill border px-4 py-2 text-xs font-semibold shadow-soft ${
+            className={`flex items-center gap-2 rounded-pill px-4 py-2 text-xs font-semibold ${
               toast.kind === "error"
-                ? "border-accent/30 bg-accent-wash text-ink"
-                : "border-line bg-paper text-ink"
+                ? "border border-accent/30 bg-accent-wash text-ink shadow-soft"
+                : "glass-pill text-ink"
             }`}
           >
             {toast.kind === "success" && (
@@ -402,11 +404,11 @@ export function Settings() {
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto w-full max-w-4xl px-5 pb-28 pt-6 sm:px-8 sm:pt-10 sm:pb-16"
+        className="mx-auto w-full max-w-4xl px-5 pb-32 pt-6 sm:px-8 sm:pt-10"
       >
         <header className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
-            <h1 className="text-[28px] font-bold leading-[1.15] tracking-[-0.02em] text-ink sm:text-[34px]">
+            <h1 className="text-[32px] font-bold leading-[1.1] tracking-[-0.025em] text-ink sm:text-[38px]">
               Studio settings
             </h1>
             <p className="mt-2 max-w-xl text-sm text-ink-3">
@@ -415,7 +417,7 @@ export function Settings() {
             </p>
           </div>
           {sysInfo && (
-            <div className="flex min-w-0 flex-col gap-1 rounded-card border border-line bg-paper-2 px-3 py-2 text-xs text-ink-3 sm:items-end">
+            <div className="flex min-w-0 flex-col gap-1 rounded-card bg-paper-2/85 px-3.5 py-2.5 text-xs text-ink-3 shadow-soft sm:items-end">
               <p className="max-w-full truncate font-mono text-accent">
                 {sysInfo.remote_url}
               </p>
@@ -440,9 +442,9 @@ export function Settings() {
             <span>Loading studio settings...</span>
           </div>
         ) : (
-          <div className="space-y-5">
+          <div className="space-y-6">
             {/* 1. Storage & smart cache */}
-            <section className="rounded-card border border-line bg-paper-2 p-4 shadow-soft sm:p-5">
+            <section className="rounded-card bg-paper-2/85 p-4 shadow-soft sm:p-6">
               <SectionHeading
                 icon={<HardDrive className="h-4 w-4" aria-hidden="true" />}
                 title="Storage & smart cache"
@@ -490,7 +492,7 @@ export function Settings() {
               </div>
 
               {stats && (
-                <div className="mt-4 rounded-control border border-line bg-white p-4">
+                <div className="mt-4 rounded-control bg-paper p-4">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                     <span className="text-[13px] font-semibold text-ink">
                       Used: {formatBytes(stats.used_bytes)}
@@ -552,7 +554,7 @@ export function Settings() {
             </section>
 
             {/* 2. Hybrid AI providers */}
-            <section className="rounded-card border border-line bg-paper-2 p-4 shadow-soft sm:p-5">
+            <section className="rounded-card bg-paper-2/85 p-4 shadow-soft sm:p-6">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <SectionHeading
                   icon={<Sparkles className="h-4 w-4" aria-hidden="true" />}
@@ -562,14 +564,14 @@ export function Settings() {
                 <button
                   type="button"
                   onClick={handleApplyOpenCodeGoPreset}
-                  className="inline-flex min-h-11 shrink-0 items-center justify-center self-start rounded-pill border border-accent/30 bg-white px-3.5 py-1.5 text-xs font-semibold text-ink transition duration-200 hover:bg-accent-wash active:scale-[0.98]"
+                  className="inline-flex min-h-11 shrink-0 items-center justify-center self-start rounded-pill border border-accent/30 bg-paper px-3.5 py-1.5 text-xs font-semibold text-ink transition duration-200 hover:bg-accent-wash active:scale-[0.98]"
                 >
                   Apply OpenCode Go preset
                 </button>
               </div>
 
               {/* One-key quick setup */}
-              <div className="mt-5 space-y-3 rounded-card border border-line bg-white p-4">
+              <div className="mt-5 space-y-3 rounded-card bg-paper p-4">
                 <label className="flex cursor-pointer items-start justify-between gap-4">
                   <span className="min-w-0">
                     <span className="block text-[13px] font-semibold text-ink">
@@ -773,7 +775,7 @@ export function Settings() {
             </section>
 
             {/* 2.5 Network proxy */}
-            <section className="rounded-card border border-line bg-paper-2 p-4 shadow-soft sm:p-5">
+            <section className="rounded-card bg-paper-2/85 p-4 shadow-soft sm:p-6">
               <SectionHeading
                 icon={<Globe className="h-4 w-4" aria-hidden="true" />}
                 title="Network proxy"
@@ -810,7 +812,7 @@ export function Settings() {
                       )
                       .finally(() => setTestingProxy(false));
                   }}
-                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-pill border border-line-strong bg-white px-4 py-2 text-xs font-semibold text-ink transition duration-200 hover:bg-paper-3 active:scale-[0.98] disabled:opacity-40"
+                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-pill border border-line-strong bg-paper px-4 py-2 text-xs font-semibold text-ink transition duration-200 hover:bg-paper-3 active:scale-[0.98] disabled:opacity-40"
                 >
                   {testingProxy ? (
                     <Loader2
@@ -869,7 +871,7 @@ export function Settings() {
             </section>
 
             {/* 2.6 YouTube cookies */}
-            <section className="rounded-card border border-line bg-paper-2 p-4 shadow-soft sm:p-5">
+            <section className="rounded-card bg-paper-2/85 p-4 shadow-soft sm:p-6">
               <SectionHeading
                 icon={<KeyRound className="h-4 w-4" aria-hidden="true" />}
                 title="YouTube cookies"
@@ -931,7 +933,7 @@ export function Settings() {
             </section>
 
             {/* 3. Video & mic defaults */}
-            <section className="rounded-card border border-line bg-paper-2 p-4 shadow-soft sm:p-5">
+            <section className="rounded-card bg-paper-2/85 p-4 shadow-soft sm:p-6">
               <SectionHeading
                 icon={<Video className="h-4 w-4" aria-hidden="true" />}
                 title="Video & mic defaults"
@@ -939,7 +941,7 @@ export function Settings() {
               />
 
               <div className="mt-5 space-y-5">
-                <div className="rounded-card border border-line bg-white p-4">
+                <div className="rounded-card bg-paper p-4">
                   <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
                       <h3 className="text-[13px] font-semibold text-ink">
@@ -1001,7 +1003,7 @@ export function Settings() {
                           className={`karaoke-font-${preset.id} min-h-11 rounded-card border p-3 text-left transition duration-200 active:scale-[0.99] ${
                             active
                               ? "border-accent/30 bg-accent-wash"
-                              : "border-line bg-white hover:border-line-strong hover:bg-paper-3"
+                              : "border-line bg-paper hover:border-line-strong hover:bg-paper-3"
                           }`}
                         >
                           <div className="flex items-start justify-between gap-2">
@@ -1024,7 +1026,7 @@ export function Settings() {
                     })}
                   </div>
                   <div
-                    className={`karaoke-font-${lyricFont} mt-3 rounded-card border border-line bg-white px-4 py-5 text-center`}
+                    className={`karaoke-font-${lyricFont} mt-3 rounded-card bg-paper px-4 py-5 text-center`}
                   >
                     <p className="text-[11px] font-semibold text-ink-3">
                       Preview
@@ -1107,16 +1109,16 @@ export function Settings() {
               </div>
             </section>
 
-            {/* Save action */}
-            <div className="flex flex-col-reverse gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-xs text-ink-3">
+            {/* Floating Liquid Glass Save action bar */}
+            <div className="glass-light sticky bottom-24 z-20 flex flex-col-reverse gap-3 rounded-card p-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-3.5">
+              <p className="text-xs text-ink-2">
                 Your changes apply to new songs and the TV player.
               </p>
               <button
                 type="button"
                 onClick={() => void handleSave()}
                 disabled={saving}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-pill bg-accent px-6 py-3 text-sm font-semibold text-white transition duration-200 hover:bg-accent-strong active:scale-[0.98] disabled:opacity-50 sm:w-auto"
+                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-pill bg-accent px-5 text-[13px] font-semibold text-white transition duration-200 hover:bg-accent-strong active:scale-[0.98] disabled:opacity-50 sm:w-auto"
               >
                 {saving ? (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -1169,7 +1171,7 @@ function SectionHeading({
   description?: string;
 }) {
   return (
-    <div className="flex min-w-0 flex-1 items-start gap-3">
+    <div className="flex min-w-0 flex-1 items-start gap-3 border-b border-line pb-3.5">
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-accent-wash text-accent">
         {icon}
       </span>
@@ -1189,7 +1191,7 @@ function pillClass(active: boolean): string {
   return `inline-flex min-h-11 items-center justify-center rounded-pill border text-xs font-semibold transition duration-200 active:scale-[0.98] ${
     active
       ? "border-accent/30 bg-accent-wash text-accent"
-      : "border-line-strong bg-white text-ink-2 hover:bg-paper-3 hover:text-ink"
+      : "border-line-strong bg-paper text-ink-2 hover:bg-paper-3 hover:text-ink"
   }`;
 }
 
@@ -1217,7 +1219,7 @@ function ProviderCard({
   onTest,
 }: ProviderCardProps) {
   return (
-    <div className="rounded-card border border-line bg-white p-4">
+    <div className="rounded-card bg-paper p-4">
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <div className="flex min-w-0 items-start gap-2.5">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-control bg-accent-wash text-accent">
@@ -1296,7 +1298,7 @@ function ProviderCard({
           type="button"
           onClick={onTest}
           disabled={testing}
-          className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-pill border border-line-strong bg-white px-3.5 py-2 text-xs font-semibold text-ink transition duration-200 hover:bg-paper-3 active:scale-[0.98] disabled:opacity-40"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-pill border border-line-strong bg-paper px-3.5 py-2 text-xs font-semibold text-ink transition duration-200 hover:bg-paper-3 active:scale-[0.98] disabled:opacity-40"
         >
           {testing ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />

@@ -1,31 +1,36 @@
-import { ArrowRight, Music2, Smartphone } from "lucide-react";
+import { ArrowRight, Check, Music2, Plus, Smartphone, Tv } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { AmbientBackdrop } from "../components/AmbientBackdrop";
 import { AppHeader } from "../components/AppHeader";
 import { BottomNav } from "../components/BottomNav";
 import { QrBadge } from "../components/QrBadge";
 import { useRoom } from "../hooks/useRoom";
 import { api } from "../lib/api";
-import type { SystemInfo } from "../types";
+import type { SearchResult, SongRecord, SystemInfo } from "../types";
 
-function StatusDot({ ok, label, title }: { ok: boolean; label: string; title?: string }) {
-  return (
-    <span
-      title={title}
-      className="inline-flex items-center gap-2 rounded-pill border border-line bg-paper-2 px-3 py-1.5 text-xs font-medium text-ink-2"
-    >
-      <span
-        aria-hidden="true"
-        className={`h-1.5 w-1.5 shrink-0 rounded-full ${ok ? "bg-sage" : "bg-warn"}`}
-      />
-      {label}
-    </span>
-  );
+function songToSearchResult(song: SongRecord): SearchResult {
+  return {
+    id: song.id,
+    source: song.source,
+    title: song.title,
+    artist: song.artist,
+    duration_sec: song.duration_sec,
+    thumbnail_url: song.thumbnail_url,
+    video_url: song.video_url,
+    vocal_type: song.vocal_type,
+    default_hide_overlay: song.default_hide_overlay,
+    language_hint: song.language !== "unknown" ? song.language : null,
+    channel: null,
+    view_count: null,
+  };
 }
 
 export function Home() {
   const { room, connected } = useRoom("remote");
   const [systemInfo, setSystemInfo] = useState<SystemInfo | null>(null);
+  const [recentSongs, setRecentSongs] = useState<SongRecord[]>([]);
+  const [queuedId, setQueuedId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -37,6 +42,14 @@ export function Home() {
       .catch(() => {
         // Ignore transient network errors
       });
+    void api
+      .getSongs({ limit: 6 })
+      .then((songs) => {
+        if (active) setRecentSongs(songs.slice(0, 6));
+      })
+      .catch(() => {
+        // Ignore transient network errors
+      });
     return () => {
       active = false;
     };
@@ -44,79 +57,109 @@ export function Home() {
 
   const nowPlaying = room?.now_playing ?? null;
   const queueCount = room?.queue.length ?? 0;
+  const ambientArt =
+    nowPlaying?.thumbnail_url ||
+    recentSongs.find((s) => s.thumbnail_url)?.thumbnail_url ||
+    "/studio-art.svg";
+
+  const handleQuickQueue = async (song: SongRecord) => {
+    try {
+      await api.enqueue(songToSearchResult(song), "Studio");
+      setQueuedId(song.id);
+      window.setTimeout(() => {
+        setQueuedId((prev) => (prev === song.id ? null : prev));
+      }, 1500);
+    } catch {
+      // Ignore transient queue failures on quick-pick
+    }
+  };
 
   return (
-    <div className="flex min-h-screen flex-col bg-paper text-ink">
+    <div className="relative z-0 flex min-h-screen flex-col bg-transparent text-ink">
+      <AmbientBackdrop imageUrl={ambientArt} />
       <AppHeader />
 
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto w-full max-w-5xl flex-1 px-5 pb-28 pt-10 sm:px-8 sm:pb-16 sm:pt-16"
+        className="mx-auto w-full max-w-5xl flex-1 px-5 pb-10 pt-8 sm:px-8 sm:pt-12"
       >
+        {/* Editorial Studio Header */}
+        <div className="mb-6 flex flex-wrap items-baseline justify-between gap-2">
+          <h1 className="text-[32px] font-bold leading-[1.1] tracking-[-0.025em] text-ink sm:text-[40px]">
+            {nowPlaying ? "Now Playing" : "Studio"}
+          </h1>
+          <span className="text-[13px] font-medium text-ink-3">
+            {connected
+              ? queueCount > 0
+                ? `${queueCount} in queue`
+                : "Room live"
+              : "Connecting…"}
+          </span>
+        </div>
+
+        {/* Media-First Stage + QR Join */}
         <section
-          className="grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-12"
-          aria-labelledby="home-h"
+          className="grid gap-6 lg:grid-cols-12 lg:items-stretch"
+          aria-label="Studio stage"
         >
-          <div className="lg:col-span-7">
-            <div className="flex flex-wrap items-center gap-2">
-              <StatusDot ok={connected} label={connected ? "Room connected" : "Connecting"} />
-              <StatusDot
-                ok={!!systemInfo?.ffmpeg_available}
-                label="ffmpeg"
-                title={systemInfo?.ffmpeg_path ?? undefined}
-              />
-              <StatusDot
-                ok={!!systemInfo?.yt_dlp_available}
-                label="yt-dlp"
-                title={systemInfo?.yt_dlp_path ?? undefined}
-              />
-            </div>
+          <div className="flex flex-col justify-between rounded-card bg-paper-2/85 p-5 shadow-soft sm:p-7 lg:col-span-7">
+            {nowPlaying ? (
+              <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+                <div className="h-24 w-24 shrink-0 overflow-hidden rounded-control bg-paper-3 shadow-soft sm:h-28 sm:w-28">
+                  <img
+                    src={nowPlaying.thumbnail_url || "/studio-art.svg"}
+                    alt={nowPlaying.title}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
 
-            <h1
-              id="home-h"
-              className="mt-6 max-w-2xl text-[28px] font-bold leading-[1.15] tracking-[-0.02em] text-ink sm:text-[34px]"
-            >
-              Karaoke for any song you can search
-            </h1>
+                <div className="min-w-0 flex-1">
+                  <div className="text-[12px] font-semibold uppercase tracking-[0.04em] text-accent">
+                    On TV now
+                  </div>
+                  <h2 className="mt-1 truncate text-[22px] font-bold leading-tight tracking-[-0.02em] text-ink">
+                    {nowPlaying.title}
+                  </h2>
+                  <p className="mt-1 truncate text-[15px] text-ink-2">
+                    {nowPlaying.artist || nowPlaying.source}
+                  </p>
+                  {nowPlaying.requested_by && (
+                    <p className="mt-1 text-[13px] text-ink-3">
+                      Queued by {nowPlaying.requested_by}
+                    </p>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div>
+                <h2 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-ink sm:text-[26px]">
+                  The stage is ready
+                </h2>
+                <p className="mt-2 max-w-md text-[15px] leading-6 text-ink-2">
+                  Launch the TV player on your big screen, then queue songs from any phone on your
+                  Wi-Fi.
+                </p>
+              </div>
+            )}
 
-            <p className="mt-4 max-w-xl text-sm leading-6 text-ink-2">
-              Search a title and get the music video, synced lyrics with furigana and a
-              vocal-free mix in about five seconds. Pick songs from your phone, then sing on
-              the TV.
-            </p>
-
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
               <Link
                 to="/tv"
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-control bg-accent px-5 text-sm font-semibold text-white shadow-soft transition duration-200 ease-brand hover:bg-accent-strong active:scale-[0.98] sm:w-auto"
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-pill bg-accent px-6 text-[14px] font-semibold text-white shadow-soft transition duration-200 ease-brand hover:bg-accent-strong active:scale-[0.98] sm:w-auto"
               >
-                Open the TV player
+                <Tv className="h-4 w-4" aria-hidden="true" />
+                Open TV player
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               <Link
                 to="/remote"
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-control border border-line-strong bg-paper px-5 text-sm font-semibold text-ink transition duration-200 ease-brand hover:bg-paper-2 active:scale-[0.98] sm:w-auto"
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-pill bg-paper px-6 text-[14px] font-semibold text-ink shadow-soft transition duration-200 ease-brand hover:bg-paper-3 active:scale-[0.98] sm:w-auto"
               >
                 <Smartphone className="h-4 w-4" aria-hidden="true" />
-                Open the phone remote
+                {nowPlaying ? "Open phone remote" : "Pick a song"}
               </Link>
             </div>
-
-            {nowPlaying ? (
-              <div className="mt-8 max-w-lg rounded-card border border-line bg-paper-2 p-4 shadow-soft sm:p-5">
-                <div className="flex items-center gap-2 text-xs font-semibold text-ink-3">
-                  <Music2 className="h-4 w-4" aria-hidden="true" />
-                  Now playing{queueCount > 0 ? `, ${queueCount} in the queue` : ""}
-                </div>
-                <div className="mt-1.5 truncate text-[17px] font-semibold text-ink">
-                  {nowPlaying.title}
-                </div>
-                <div className="truncate text-sm text-ink-3">
-                  {nowPlaying.artist || nowPlaying.source}
-                </div>
-              </div>
-            ) : null}
           </div>
 
           <div className="lg:col-span-5">
@@ -124,17 +167,73 @@ export function Home() {
               mode="large"
               systemInfo={systemInfo}
               connectedClients={room?.connected_clients ?? 0}
+              className="h-full justify-center"
             />
           </div>
         </section>
 
+        {/* Jump Back In — Recent Library Artwork Shelf */}
+        {recentSongs.length > 0 && (
+          <section className="mt-10" aria-labelledby="recent-heading">
+            <div className="mb-4 flex items-baseline justify-between gap-3">
+              <h2
+                id="recent-heading"
+                className="text-[20px] font-bold tracking-[-0.02em] text-ink sm:text-[22px]"
+              >
+                Jump back in
+              </h2>
+              <Link
+                to="/library"
+                className="text-[13px] font-semibold text-accent transition-colors hover:text-accent-strong"
+              >
+                See all
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+              {recentSongs.map((song) => {
+                const isQueued = queuedId === song.id;
+                return (
+                  <div key={song.id} className="group flex flex-col">
+                    <div className="relative aspect-square w-full overflow-hidden rounded-control bg-paper-2 shadow-soft">
+                      <img
+                        src={song.thumbnail_url || "/studio-art.svg"}
+                        alt={song.title}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-300 ease-brand group-hover:scale-[1.03]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => void handleQuickQueue(song)}
+                        aria-label={`Queue ${song.title}`}
+                        className="glass-pill absolute bottom-2 right-2 flex h-9 w-9 items-center justify-center rounded-full text-ink transition duration-200 hover:scale-105 active:scale-95"
+                      >
+                        {isQueued ? (
+                          <Check className="h-4 w-4 text-accent" aria-hidden="true" />
+                        ) : (
+                          <Plus className="h-4 w-4" aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
+                    <div className="mt-2 truncate text-[14px] font-semibold leading-snug text-ink">
+                      {song.title}
+                    </div>
+                    <div className="truncate text-[12px] text-ink-3">
+                      {song.artist || song.source}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
       </main>
 
-      <footer className="border-t border-line pb-28 sm:pb-0">
+      <footer className="pb-28">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-5 py-6 text-xs text-ink-3 sm:px-8">
           <span>
             On the TV page, press{" "}
-            <kbd className="rounded-chip border border-line bg-paper-2 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-ink-2">
+            <kbd className="rounded-chip bg-paper-2 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-ink-2">
               S
             </kbd>{" "}
             for solo search.

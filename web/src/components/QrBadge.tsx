@@ -105,14 +105,14 @@ export function QrBadge({
   if (mode === "large") {
     return (
       <div
-        className={`flex flex-col items-center rounded-card border border-line bg-paper-2 p-5 text-center shadow-soft sm:p-6 ${className}`}
+        className={`flex flex-col items-center rounded-card bg-paper-2/85 p-5 text-center shadow-soft sm:p-6 ${className}`}
       >
         <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-accent">
           <Smartphone className="h-4 w-4" aria-hidden="true" />
-          Phone Denmoku remote
+          Join from phone
         </div>
 
-        <div className="flex h-44 w-44 items-center justify-center overflow-hidden rounded-card border border-line bg-white p-2.5 sm:h-48 sm:w-48">
+        <div className="flex h-44 w-44 items-center justify-center overflow-hidden rounded-control bg-white p-2.5 shadow-soft sm:h-48 sm:w-48">
           {svgMarkup ? (
             <div
               className="h-full w-full [&>svg]:h-full [&>svg]:w-full"
@@ -127,7 +127,7 @@ export function QrBadge({
           Scan with your phone camera on the same Wi-Fi
         </p>
 
-        <div className="mt-3 flex max-w-full items-center gap-2 rounded-control border border-line bg-white px-3 py-1.5">
+        <div className="mt-3 flex max-w-full items-center gap-2 rounded-pill bg-paper px-3.5 py-1.5 shadow-soft">
           <a
             href={remoteUrl}
             target="_blank"
@@ -167,9 +167,9 @@ export function QrBadge({
         type="button"
         onClick={() => setModalOpen(true)}
         title="Click to enlarge the remote QR code"
-        className={`group flex items-center gap-2.5 rounded-card border border-line bg-white p-2 pr-3 text-left shadow-soft transition duration-200 ease-brand hover:border-line-strong hover:bg-paper-2 ${className}`}
+        className={`group flex items-center gap-2.5 rounded-card bg-paper-2/90 p-2 pr-3 text-left shadow-soft transition duration-200 ease-brand hover:bg-paper-3 ${className}`}
       >
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-control border border-line bg-white p-1">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-control bg-white p-1">
           {svgMarkup ? (
             <div
               className="h-full w-full [&>svg]:h-full [&>svg]:w-full"
@@ -200,7 +200,7 @@ export function QrBadge({
           onClick={() => setModalOpen(false)}
         >
           <div
-            className="relative max-h-full w-full max-w-sm overflow-y-auto rounded-card border border-line bg-paper p-6 text-center shadow-soft"
+            className="glass-light relative max-h-full w-full max-w-sm overflow-y-auto rounded-card p-6 text-center"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -223,7 +223,7 @@ export function QrBadge({
               Connect your phone to the same Wi-Fi and scan below to search &amp; control playback.
             </p>
 
-            <div className="mx-auto mt-5 flex h-56 w-56 items-center justify-center overflow-hidden rounded-card border border-line bg-white p-3">
+            <div className="mx-auto mt-5 flex h-56 w-56 items-center justify-center overflow-hidden rounded-control bg-white p-3 shadow-soft">
               {svgMarkup ? (
                 <div
                   className="h-full w-full [&>svg]:h-full [&>svg]:w-full"
@@ -234,12 +234,12 @@ export function QrBadge({
               )}
             </div>
 
-            <div className="mt-5 flex items-center justify-center gap-2 rounded-control border border-line bg-paper-2 px-3.5 py-2">
+            <div className="mt-5 flex items-center justify-center gap-2 rounded-pill bg-paper-2 px-3.5 py-2">
               <span className="min-w-0 truncate font-mono text-xs text-accent">{remoteUrl}</span>
               <button
                 type="button"
                 onClick={handleCopy}
-                className="inline-flex shrink-0 items-center gap-1 rounded-control bg-accent px-2.5 py-1.5 text-xs font-semibold text-white transition-colors duration-200 hover:bg-accent-strong"
+                className="inline-flex shrink-0 items-center gap-1 rounded-pill bg-accent px-3 py-1.5 text-xs font-semibold text-white transition-colors duration-200 hover:bg-accent-strong"
               >
                 {copied ? (
                   <>

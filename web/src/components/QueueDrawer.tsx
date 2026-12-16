@@ -140,12 +140,12 @@ export function QueueDrawer({
         } ${aboveBottomNav ? "bottom-[5.25rem]" : "bottom-20 sm:bottom-6"}`}
         style={{ marginBottom: "env(safe-area-inset-bottom, 0px)" }}
       >
-        <div className="pointer-events-auto overflow-hidden rounded-card border border-line bg-paper shadow-soft">
+        <div className="glass-light pointer-events-auto overflow-hidden rounded-card">
           {/* Drawer handle / collapsed preview bar */}
           <button
             type="button"
             onClick={onToggle}
-            className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors duration-200 hover:bg-paper-3"
+            className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors duration-200 hover:bg-paper-2/60"
           >
             <div className="flex min-w-0 items-center gap-2.5">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-accent text-white">

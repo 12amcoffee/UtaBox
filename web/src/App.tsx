@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { LiquidGlassFilters } from "./components/AmbientBackdrop";
 import Home from "./pages/Home";
 import Library from "./pages/Library";
 import Remote from "./pages/Remote";
@@ -8,6 +9,7 @@ import TvPlayer from "./pages/TvPlayer";
 export function App() {
   return (
     <BrowserRouter>
+      <LiquidGlassFilters />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/tv" element={<TvPlayer />} />

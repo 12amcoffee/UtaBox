@@ -1,0 +1,25 @@
+{
+  "name": "UtaBox — Home Studio",
+  "short_name": "UtaBox",
+  "start_url": "/remote",
+  "display": "standalone",
+  "background_color": "#0f0f10",
+  "theme_color": "#a31e11",
+  "icons": [
+    {
+      "src": "/favicon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/logo.png",
+      "sizes": "256x256",
+      "type": "image/png"
+    },
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

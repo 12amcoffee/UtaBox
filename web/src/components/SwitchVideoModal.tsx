@@ -108,7 +108,7 @@ export function SwitchVideoModal({
       aria-labelledby="switch-video-title"
     >
       <div
-        className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-t-card border border-line bg-paper shadow-soft sm:max-w-3xl sm:rounded-card"
+        className="glass-light flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-t-card sm:max-w-3xl sm:rounded-card"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

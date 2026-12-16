@@ -64,11 +64,36 @@
   }
 
   html,
-  body,
+  body {
+    min-height: 100%;
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+  }
+
   #root {
     min-height: 100%;
-    background-color: #ffffff;
-    color: #000000;
+    background-color: transparent;
+    color: var(--color-ink);
+  }
+
+  :root.dark {
+    color-scheme: dark;
+    --color-accent: #fa3b4f;
+    --color-accent-strong: #ff5668;
+    --color-accent-soft: rgba(250, 59, 79, 0.24);
+    --color-accent-wash: rgba(250, 59, 79, 0.16);
+    --color-ink: #ffffff;
+    --color-ink-2: #e5e5e7;
+    --color-ink-3: #98989f;
+    --color-ink-4: #6e6e73;
+    --color-paper: #0f0f10;
+    --color-paper-2: #1c1c1e;
+    --color-paper-3: #2c2c2e;
+    --color-line: rgba(255, 255, 255, 0.1);
+    --color-line-strong: rgba(255, 255, 255, 0.2);
+    --color-sage: #2d6a3e;
+    --color-warn: #ffb340;
+    --color-warn-wash: rgba(255, 179, 64, 0.18);
   }
 
   body {
@@ -88,7 +113,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid #a31e11;
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
 
@@ -112,6 +137,121 @@
   border: 1px solid var(--color-line);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-soft);
+}
+
+/* Liquid Glass primitives (floating chrome & overlays only; content stays flat).
+   Hybrid model:
+   - Sticky headers/search bars (`.glass-bar`, `.glass-light`) stay crisp and undistorted.
+   - Floating pills & HUD (`.glass-pill`, `.glass-dark`) add SVG edge refraction on Chromium
+     plus dynamic specular rim highlights via `--lg-x` / `--lg-y`. */
+.glass-bar {
+  background: rgba(255, 255, 255, 0.52);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  backdrop-filter: blur(24px) saturate(190%);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.glass-light {
+  background: rgba(255, 255, 255, 0.48);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  backdrop-filter: blur(24px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.08),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.85),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.04),
+    var(--shadow-soft),
+    0 10px 28px -8px rgba(0, 0, 0, 0.12);
+}
+
+.glass-pill {
+  position: relative;
+  background:
+    radial-gradient(
+      140px circle at var(--lg-x, 50%) var(--lg-y, 0%),
+      rgba(255, 255, 255, 0.42),
+      transparent 70%
+    ),
+    rgba(255, 255, 255, 0.38);
+  -webkit-backdrop-filter: blur(20px) saturate(195%);
+  backdrop-filter: blur(20px) saturate(195%);
+  backdrop-filter: url(#liquid-glass-lens) blur(18px) saturate(195%);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.08),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.88),
+    inset 0 -1px 0.5px rgba(0, 0, 0, 0.05),
+    0 12px 32px -8px rgba(0, 0, 0, 0.16);
+}
+
+.glass-dark {
+  position: relative;
+  background:
+    radial-gradient(
+      160px circle at var(--lg-x, 50%) var(--lg-y, 0%),
+      rgba(255, 255, 255, 0.14),
+      transparent 70%
+    ),
+    rgba(24, 24, 26, 0.46);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  backdrop-filter: blur(22px) saturate(185%);
+  backdrop-filter: url(#liquid-glass-lens) blur(18px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.3),
+    0 14px 36px -8px rgba(0, 0, 0, 0.48);
+}
+
+.dark .glass-bar {
+  background: rgba(18, 18, 20, 0.52);
+  border-bottom-color: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.dark .glass-light {
+  background: rgba(24, 24, 26, 0.48);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow:
+    0 0 0 0.5px rgba(255, 255, 255, 0.08),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.3),
+    0 12px 32px -8px rgba(0, 0, 0, 0.55);
+}
+
+.dark .glass-pill {
+  background:
+    radial-gradient(
+      140px circle at var(--lg-x, 50%) var(--lg-y, 0%),
+      rgba(255, 255, 255, 0.16),
+      transparent 70%
+    ),
+    rgba(28, 28, 30, 0.44);
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow:
+    0 0 0 0.5px rgba(255, 255, 255, 0.08),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0.5px rgba(0, 0, 0, 0.32),
+    0 14px 36px -8px rgba(0, 0, 0, 0.6);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass-bar,
+  .glass-light,
+  .glass-pill {
+    background: var(--color-paper);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: var(--color-line);
+  }
+
+  .glass-dark {
+    background: var(--color-night);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: rgba(255, 255, 255, 0.15);
+  }
 }
 
 /* Text inputs sit on a white well inside raised surfaces. */
@@ -234,7 +374,8 @@
   background: rgba(0, 0, 0, 0.28);
 }
 
-/* TV surfaces only: deeper scrollbars on the dark stage. */
+/* TV surfaces & dark mode: lighter scrollbars on dark canvas. */
+.dark ::-webkit-scrollbar-thumb,
 .tv-scroll::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.22);
 }

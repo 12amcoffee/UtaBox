@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type PointerEvent } from "react";
 import { NavLink } from "react-router-dom";
 import { Library, Mic2, Settings, Tv } from "lucide-react";
 import { api } from "../lib/api";
@@ -9,7 +9,7 @@ interface BottomNavProps {
   alwaysVisible?: boolean;
 }
 
-export function BottomNav({ queueCount, alwaysVisible = false }: BottomNavProps) {
+export function BottomNav({ queueCount, alwaysVisible = true }: BottomNavProps) {
   const [fetchedCount, setFetchedCount] = useState<number>(0);
 
   useEffect(() => {
@@ -54,6 +54,14 @@ export function BottomNav({ queueCount, alwaysVisible = false }: BottomNavProps)
     },
   ];
 
+  const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / Math.max(rect.width, 1)) * 100;
+    const y = ((e.clientY - rect.top) / Math.max(rect.height, 1)) * 100;
+    e.currentTarget.style.setProperty("--lg-x", `${x.toFixed(1)}%`);
+    e.currentTarget.style.setProperty("--lg-y", `${y.toFixed(1)}%`);
+  };
+
   return (
     <nav
       aria-label="Mobile navigation"
@@ -62,16 +70,19 @@ export function BottomNav({ queueCount, alwaysVisible = false }: BottomNavProps)
       }`}
       style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)" }}
     >
-      <div className="pointer-events-auto mx-auto flex h-16 max-w-md items-center justify-around gap-1 rounded-pill border border-line bg-paper px-2 shadow-soft">
+      <div
+        onPointerMove={handlePointerMove}
+        className="glass-pill pointer-events-auto mx-auto flex h-16 max-w-md items-center justify-around gap-1 rounded-pill px-2"
+      >
         {navItems.map(({ to, label, icon: Icon, badge }) => (
           <NavLink
             key={to}
             to={to}
             className={({ isActive }) =>
-              `relative flex h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-pill px-3 text-[11px] transition-colors duration-200 ease-brand ${
+              `relative flex h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-pill px-3 text-[11px] transition-all duration-200 ease-brand ${
                 isActive
-                  ? "bg-accent-wash font-semibold text-accent"
-                  : "font-medium text-ink-3 hover:bg-paper-2 hover:text-ink"
+                  ? "bg-accent-wash font-semibold text-accent shadow-[inset_0_1px_0_rgba(255,255,255,0.45)]"
+                  : "font-medium text-ink-2 hover:bg-paper-2/60 hover:text-ink"
               }`
             }
           >
