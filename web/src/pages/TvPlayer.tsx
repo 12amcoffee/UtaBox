@@ -31,6 +31,7 @@ import { ScoreOverlay } from "../components/ScoreOverlay";
 import { SoloDrawer } from "../components/SoloDrawer";
 import { useRoom } from "../hooks/useRoom";
 import { api } from "../lib/api";
+import { extractCoverAccent } from "../lib/coverColor";
 import type {
   LyricsDocument,
   MicMode,
@@ -133,6 +134,34 @@ export function TvPlayer() {
     accuracyPct: number;
     previousHighScore: number | null;
   } | null>(null);
+
+  // Solid lyric accent derived from the current cover art. The URL is stored
+  // alongside the colour so a previous song's accent is never reused while the
+  // next cover is still being sampled.
+  const thumbnailUrl = nowPlaying?.thumbnail_url ?? null;
+  const [coverAccent, setCoverAccent] = useState<{
+    url: string;
+    color: string | null;
+  } | null>(null);
+  const coverAccentColor =
+    thumbnailUrl && coverAccent?.url === thumbnailUrl ? coverAccent.color : null;
+
+  useEffect(() => {
+    if (!thumbnailUrl) return;
+    let cancelled = false;
+    void extractCoverAccent(thumbnailUrl)
+      .then((accent) => {
+        if (!cancelled) {
+          setCoverAccent({ url: thumbnailUrl, color: accent });
+        }
+      })
+      .catch(() => {
+        // Keep the fallback accent; cover extraction is best-effort only.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [thumbnailUrl]);
 
   const isMediaReady =
     nowPlaying !== null &&
@@ -1351,6 +1380,7 @@ export function TvPlayer() {
                 showRoman={playback.show_roman}
                 lyricFont={playback.lyric_font ?? "noto_sans"}
                 loading={lyricsLoading}
+                accentColor={coverAccentColor}
               />
             </div>
           )}

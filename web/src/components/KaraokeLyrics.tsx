@@ -1,4 +1,5 @@
 import { type CSSProperties, useEffect, useMemo, useRef } from "react";
+import { FALLBACK_COVER_ACCENT, hexToRgba } from "../lib/coverColor";
 import type { LyricFont, LyricLine, LyricToken, LyricsDocument } from "../types";
 
 export interface KaraokeLyricsProps {
@@ -10,20 +11,12 @@ export interface KaraokeLyricsProps {
   lyricFont?: LyricFont;
   loading?: boolean;
   className?: string;
+  /** Solid accent derived from the current cover art. Defaults to the warm fallback. */
+  accentColor?: string | null;
 }
 
-const GRADIENT_TEXT_STYLE: CSSProperties = {
-  backgroundImage: "linear-gradient(90deg, #facc15 0%, #fde047 35%, #38bdf8 100%)",
-  WebkitBackgroundClip: "text",
-  backgroundClip: "text",
-  color: "transparent",
-  WebkitTextFillColor: "transparent",
-};
-
-const COUNTDOWN_DOT_STYLE: CSSProperties = {
-  backgroundImage: "linear-gradient(90deg, #facc15 0%, #38bdf8 100%)",
-  boxShadow: "0 0 16px rgba(250, 204, 21, 0.75)",
-};
+// The sweep stays legible over bright video while remaining a flat colour.
+const SWEEP_TEXT_SHADOW = "0 1px 4px rgba(0, 0, 0, 0.55), 0 0 8px rgba(0, 0, 0, 0.35)";
 
 const FURIGANA_BASE_STYLE: CSSProperties = {
   WebkitTextStroke: "2px rgba(4, 8, 18, 0.96)",
@@ -33,14 +26,23 @@ const FURIGANA_BASE_STYLE: CSSProperties = {
   lineHeight: 1.15,
 };
 
-const FURIGANA_SWEEP_STYLE: CSSProperties = {
-  ...GRADIENT_TEXT_STYLE,
-  WebkitTextStroke: "0px transparent",
-  textShadow: "none",
-  paddingBottom: "0.24em",
-  fontSize: "0.42em",
-  lineHeight: 1.15,
-};
+function furiganaSweepStyle(accentColor: string): CSSProperties {
+  return {
+    color: accentColor,
+    WebkitTextStroke: "0px transparent",
+    textShadow: SWEEP_TEXT_SHADOW,
+    paddingBottom: "0.24em",
+    fontSize: "0.42em",
+    lineHeight: 1.15,
+  };
+}
+
+function countdownDotStyle(accentColor: string): CSSProperties {
+  return {
+    background: accentColor,
+    boxShadow: `0 0 16px ${hexToRgba(accentColor, 0.75)}`,
+  };
+}
 
 function getLineTokens(line: LyricLine): LyricToken[] {
   if (line.tokens && line.tokens.length > 0) {
@@ -158,10 +160,12 @@ function ActiveTokenView({
   token,
   pct,
   showRoman,
+  accentColor,
 }: {
   token: LyricToken;
   pct: number;
   showRoman: boolean;
+  accentColor: string;
 }) {
   const showSweep = pct > 0.2;
   const clipRight = Math.max(0, 100 - pct);
@@ -191,8 +195,12 @@ function ActiveTokenView({
                 textShadow: "none",
               }}
             >
-              <span style={GRADIENT_TEXT_STYLE}>{token.text}</span>
-              {token.ruby ? <rt style={FURIGANA_SWEEP_STYLE}>{token.ruby}</rt> : null}
+              <span style={{ color: accentColor, textShadow: SWEEP_TEXT_SHADOW }}>
+                {token.text}
+              </span>
+              {token.ruby ? (
+                <rt style={furiganaSweepStyle(accentColor)}>{token.ruby}</rt>
+              ) : null}
             </ruby>
           </span>
         ) : null}
@@ -202,7 +210,7 @@ function ActiveTokenView({
         <span
           className="karaoke-stroke-sm mt-1.5 px-0.5 text-xs font-bold tracking-wide sm:text-sm md:text-base"
           style={{
-            color: pct > 10 ? "#7dd3fc" : "rgba(255, 255, 255, 0.9)",
+            color: pct > 10 ? accentColor : "rgba(255, 255, 255, 0.9)",
           }}
         >
           {token.roman}
@@ -253,7 +261,13 @@ function PreviewLineView({
   );
 }
 
-function CountdownDots({ timeUntilNext }: { timeUntilNext: number }) {
+function CountdownDots({
+  timeUntilNext,
+  accentColor,
+}: {
+  timeUntilNext: number;
+  accentColor: string;
+}) {
   // Lights up 3 -> 2 -> 1 dots over the ~3.2s lead-in window
   const activeCount = timeUntilNext <= 1.0 ? 3 : timeUntilNext <= 2.1 ? 2 : 1;
 
@@ -270,7 +284,7 @@ function CountdownDots({ timeUntilNext }: { timeUntilNext: number }) {
             className={`h-3.5 w-3.5 rounded-full border border-night transition-all duration-200 sm:h-4 sm:w-4 ${
               lit ? "scale-110" : "scale-95 bg-white/30"
             }`}
-            style={lit ? COUNTDOWN_DOT_STYLE : undefined}
+            style={lit ? countdownDotStyle(accentColor) : undefined}
           />
         );
       })}
@@ -378,9 +392,11 @@ export function KaraokeLyrics({
   lyricFont = "noto_sans",
   loading = false,
   className = "",
+  accentColor = null,
 }: KaraokeLyricsProps) {
   const effectiveTime = currentTimeSec + lyricOffsetMs / 1000;
   const fontClass = `karaoke-font-${lyricFont}`;
+  const accent = accentColor ?? FALLBACK_COVER_ACCENT;
 
   if (loading && !lyrics) {
     return (
@@ -429,7 +445,7 @@ export function KaraokeLyrics({
       {/* Countdown dots (~3s before first line or after >6s instrumental break) */}
       {showCountdown && timeUntilNext !== null ? (
         <div className="mb-2 flex flex-col items-center gap-1.5">
-          <CountdownDots timeUntilNext={timeUntilNext} />
+          <CountdownDots timeUntilNext={timeUntilNext} accentColor={accent} />
         </div>
       ) : isInterlude && nextLine ? (
         <div className="mb-3 rounded-pill border border-white/10 bg-night/60 px-3.5 py-1 text-xs font-normal tracking-wider text-white/70 backdrop-blur-md">
@@ -446,6 +462,7 @@ export function KaraokeLyrics({
               token={token}
               pct={computeTokenProgressPct(token, effectiveTime)}
               showRoman={showRoman}
+              accentColor={accent}
             />
           ))}
         </div>
