@@ -6,7 +6,13 @@ from typing import Any, Callable, Optional
 
 import httpx
 
-from app.lyrics.furigana import _has_kana, _has_kanji, annotate_line_tokens, detect_language
+from app.lyrics.furigana import (
+    _has_kana,
+    _has_kanji,
+    _is_hangul,
+    annotate_line_tokens,
+    detect_language,
+)
 from app.lyrics.parser import parse_lrc
 from app.models import LyricLine, LyricToken, LyricsDocument
 
@@ -71,7 +77,19 @@ def clean_title_and_artist(title: str, artist: str = "") -> tuple[str, str]:
 
 
 def _is_native_script(text: str) -> bool:
-    return _has_kana(text) or _has_kanji(text)
+    return _has_kana(text) or _has_kanji(text) or any(_is_hangul(ch) for ch in text)
+
+
+def _record_lyrics_text(item: dict[str, Any]) -> str:
+    return ((item.get("syncedLyrics") or "") + "\n" + (item.get("plainLyrics") or "")).strip()
+
+
+def _record_has_synced(item: dict[str, Any]) -> bool:
+    return bool((item.get("syncedLyrics") or "").strip())
+
+
+def _record_is_native(item: dict[str, Any]) -> bool:
+    return _is_native_script(_record_lyrics_text(item))
 
 
 ITUNES_URL = "https://itunes.apple.com/search"
@@ -132,6 +150,7 @@ def _pick_best_search_match(
     clean_title: str,
     clean_artist: str,
     duration_sec: Optional[float],
+    prefer_native: bool = False,
 ) -> Optional[dict[str, Any]]:
     if not items:
         return None
@@ -139,11 +158,13 @@ def _pick_best_search_match(
     title_l = clean_title.lower()
     artist_l = clean_artist.lower()
 
-    def score(item: dict[str, Any]) -> tuple[int, int, float]:
+    def score(item: dict[str, Any]) -> tuple[int, int, int, float]:
         has_synced = 1 if (item.get("syncedLyrics") or "").strip() else 0
         has_plain = 1 if (item.get("plainLyrics") or "").strip() else 0
         if not has_synced and not has_plain:
-            return (-1, -1, -1e9)
+            return (-1, -1, -1, -1e9)
+
+        native_lyrics = 1 if (prefer_native and _record_is_native(item)) else 0
 
         text_score = 0
         item_title = (item.get("trackName") or item.get("name") or "").lower()
@@ -160,7 +181,7 @@ def _pick_best_search_match(
         if duration_sec and isinstance(item_dur, (int, float)) and item_dur > 0:
             dur_penalty = -abs(float(item_dur) - float(duration_sec))
 
-        return (has_synced, text_score, dur_penalty)
+        return (has_synced, native_lyrics, text_score, dur_penalty)
 
     ranked = sorted(items, key=score, reverse=True)
     best = ranked[0]
@@ -191,6 +212,7 @@ class LyricsService:
         clean_title: str,
         clean_artist: str,
         duration_sec: Optional[float],
+        prefer_native: bool = False,
     ) -> Optional[dict[str, Any]]:
         if not clean_title:
             return None
@@ -200,6 +222,9 @@ class LyricsService:
         proxy = self._get_proxy()
         if proxy:
             client_kwargs["proxy"] = proxy
+
+        fallback_record: Optional[dict[str, Any]] = None
+
         async with httpx.AsyncClient(**client_kwargs) as client:
             if clean_artist:
                 get_params: dict[str, Any] = {
@@ -213,34 +238,60 @@ class LyricsService:
                     resp = await client.get(f"{LRCLIB_BASE_URL}/get", params=get_params)
                     if resp.status_code == 200:
                         data = resp.json()
-                        if isinstance(data, dict) and (
-                            (data.get("syncedLyrics") or "").strip()
-                            or (data.get("plainLyrics") or "").strip()
-                        ):
-                            return data
+                        if isinstance(data, dict) and _record_lyrics_text(data):
+                            if not prefer_native or (_record_is_native(data) and _record_has_synced(data)):
+                                return data
+                            fallback_record = data
                 except Exception as exc:
                     logger.debug("LRCLIB /api/get failed for %r: %s", clean_title, exc)
 
-            search_queries: list[dict[str, str]] = []
-            if clean_artist:
-                search_queries.append({"track_name": clean_title, "artist_name": clean_artist})
-                search_queries.append({"q": f"{clean_artist} {clean_title}"})
-            search_queries.append({"q": clean_title})
+            search_queries: list[tuple[dict[str, str], str, str]] = []
+            # If title still looks like "Artist - Song Title" (e.g. "藤井 風 - 満ちてゆく" with
+            # romanized YouTube channel "Fujii Kaze"), try the split title/artist first too.
+            if " - " in clean_title:
+                left, right = [p.strip() for p in clean_title.split(" - ", 1)]
+                if left and right:
+                    search_queries.append(({"track_name": right, "artist_name": left}, right, left))
+                    if clean_artist and clean_artist.lower() != left.lower():
+                        search_queries.append(
+                            ({"track_name": right, "artist_name": clean_artist}, right, clean_artist)
+                        )
+                    search_queries.append(({"q": right}, right, left or clean_artist))
 
-            for params in search_queries:
+            if clean_artist:
+                search_queries.append(
+                    ({"track_name": clean_title, "artist_name": clean_artist}, clean_title, clean_artist)
+                )
+                search_queries.append(
+                    ({"q": f"{clean_artist} {clean_title}"}, clean_title, clean_artist)
+                )
+            search_queries.append(({"q": clean_title}, clean_title, clean_artist))
+
+            for params, match_title, match_artist in search_queries:
                 try:
                     resp = await client.get(f"{LRCLIB_BASE_URL}/search", params=params)
                     if resp.status_code != 200:
                         continue
                     items = resp.json()
                     if isinstance(items, list) and items:
-                        best = _pick_best_search_match(items, clean_title, clean_artist, duration_sec)
+                        best = _pick_best_search_match(
+                            items,
+                            match_title,
+                            match_artist,
+                            duration_sec,
+                            prefer_native=prefer_native,
+                        )
                         if best is not None:
-                            return best
+                            if not prefer_native or (_record_is_native(best) and _record_has_synced(best)):
+                                return best
+                            if fallback_record is None or (
+                                _record_is_native(best) and not _record_is_native(fallback_record)
+                            ):
+                                fallback_record = best
                 except Exception as exc:
                     logger.debug("LRCLIB /api/search failed for %r: %s", params, exc)
 
-        return None
+        return fallback_record
 
     def annotate_lrc(
         self,
@@ -358,19 +409,20 @@ class LyricsService:
         if native is not None:
             try:
                 native_record = await self._fetch_lrclib_record(
-                    native[0], clean_artist or native[1], duration_sec
+                    native[0], clean_artist or native[1], duration_sec, prefer_native=True
                 )
             except Exception as exc:
                 logger.debug("Native-title lyrics fetch failed: %s", exc)
                 native_record = None
-            if native_record and _is_native_script(
-                (native_record.get("syncedLyrics") or native_record.get("plainLyrics") or "")
-            ):
+            if native_record and _record_is_native(native_record):
                 record = native_record
 
         if record is None:
+            prefer_native = _is_native_script(clean_title) or _is_native_script(clean_artist)
             try:
-                record = await self._fetch_lrclib_record(clean_title, clean_artist, duration_sec)
+                record = await self._fetch_lrclib_record(
+                    clean_title, clean_artist, duration_sec, prefer_native=prefer_native
+                )
             except Exception as exc:
                 logger.warning("Lyrics fetch failed for %s (%r): %s", song_id, clean_title, exc)
                 record = None

@@ -200,7 +200,7 @@ class FuriganaPolisher:
                 target_model = model or _DEFAULT_OPENCODE_GO_MODEL
                 headers = {
                     "Authorization": f"Bearer {api_key}",
-                    "x-opencode-session": "livekaraoke-furigana",
+                    "x-opencode-session": "utabox-furigana",
                 }
             elif provider == "openai":
                 base = "https://api.openai.com/v1"

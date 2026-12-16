@@ -368,7 +368,7 @@ def test_stage2_e2e_and_media_endpoints(
 
         assert len(llm_calls) == 1
         assert "opencode.ai/zen/go/v1/chat/completions" in llm_calls[0]["url"]
-        assert llm_calls[0]["headers"]["x-opencode-session"] == "livekaraoke-furigana"
+        assert llm_calls[0]["headers"]["x-opencode-session"] == "utabox-furigana"
 
         inst_resp = client.get(
             f"/api/media/{song_id}/instrumental",

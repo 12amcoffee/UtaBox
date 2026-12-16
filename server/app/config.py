@@ -213,7 +213,7 @@ class SettingsManager:
                     base = (raw_base or _DEFAULT_OPENCODE_GO_BASE_URL).rstrip("/")
                     headers = {
                         "Authorization": f"Bearer {key}",
-                        "x-opencode-session": "livekaraoke-key-check",
+                        "x-opencode-session": "utabox-key-check",
                     }
                     resp = await client.get(f"{base}/models", headers=headers)
                     if resp.status_code in (404, 405):

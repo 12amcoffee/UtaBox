@@ -1,4 +1,4 @@
-# LiveKaraoke UI — music.apple.com design system
+# UtaBox UI — music.apple.com design system
 
 Source of truth: `/Users/zhexuanzheng/design-extract-output/music-apple-com-AGENT.md`,
 `music-apple-com-DESIGN.md`, `music-apple-com-design-language.md` (extracted 2026-12-15).

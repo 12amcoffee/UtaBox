@@ -364,7 +364,7 @@ async def test_opencode_go_key_verification_and_timeout_formatting(tmp_path: Pat
             "https://opencode.ai/zen/go/v1/models",
             {
                 "Authorization": "Bearer oc_sk_test_key_9999",
-                "x-opencode-session": "livekaraoke-key-check",
+                "x-opencode-session": "utabox-key-check",
             },
         )
     ]

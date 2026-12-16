@@ -1,4 +1,4 @@
-# LiveKaraoke Home Studio: handoff for the next AI session
+# UtaBox Home Studio: handoff for the next AI session
 
 ## Intent
 A Mac-first, LiveDAM-style home karaoke system. The user searches a song title and the app builds the

@@ -1,4 +1,4 @@
-# LiveKaraoke — Home Studio
+# UtaBox — Home Studio
 
 Local-first Karaoke server & Option 3 Hybrid web UI with 3-tab search (`songs`, `youtube`, `nicokara`), synced LRC + Japanese furigana/romanization and Chinese pinyin, Stage 1 video preparation with HTTP Range streaming, real-time Web Audio DSP (Mid-Side vocal removal + 180Hz bass retention + AudioWorklet pitch shifting), Smart LRU cache, and real-time Room WebSocket sync.
 

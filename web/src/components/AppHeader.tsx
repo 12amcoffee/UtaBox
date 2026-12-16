@@ -27,14 +27,14 @@ export function AppHeader({ maxWidth = "max-w-5xl", hideNav = false }: AppHeader
       >
         <Link
           to="/"
-          aria-label="LiveKaraoke home"
+          aria-label="UtaBox home"
           className="flex shrink-0 items-center gap-2.5 rounded-control"
         >
           <span className="flex h-8 w-8 items-center justify-center rounded-control bg-accent text-white">
             <Mic2 className="h-4 w-4" aria-hidden="true" />
           </span>
           <span className="text-[17px] font-semibold tracking-[-0.02em] text-ink">
-            LiveKaraoke
+            UtaBox
           </span>
         </Link>
 

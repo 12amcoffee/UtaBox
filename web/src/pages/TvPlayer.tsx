@@ -918,7 +918,7 @@ export function TvPlayer() {
                 }`}
               />
               <span className="truncate whitespace-nowrap text-sm font-bold tracking-wide text-white">
-                LiveKaraoke TV
+                UtaBox TV
               </span>
               <span className="hidden rounded-pill bg-white/10 px-2 py-0.5 text-[11px] font-semibold text-accent-bright sm:inline">
                 Ready

@@ -218,3 +218,84 @@ async def test_lyrics_service_fetch_synced_plain_and_missing(monkeypatch: pytest
     assert empty_doc.synced is False
     assert empty_doc.source == "none"
     assert empty_doc.lines == []
+
+
+async def test_lyrics_service_prefers_native_script_over_romaji_or_english(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.lyrics.fetcher import _pick_best_search_match
+
+    candidates = [
+        {
+            "trackName": "怪獣の花唄",
+            "artistName": "Vaundy",
+            "duration": 225,
+            "syncedLyrics": "[00:05.00]Omoide shite kimi no uta",
+        },
+        {
+            "trackName": "怪獣の花唄",
+            "artistName": "Vaundy",
+            "duration": 227,
+            "syncedLyrics": "[00:05.00]思い出すのは君の歌",
+        },
+    ]
+    best = _pick_best_search_match(candidates, "怪獣の花唄", "Vaundy", 225.0, prefer_native=True)
+    assert best is not None
+    assert "思い出すのは君の歌" in best["syncedLyrics"]
+
+    class FakeAsyncClient:
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            pass
+
+        async def __aenter__(self) -> "FakeAsyncClient":
+            return self
+
+        async def __aexit__(self, *args: Any) -> None:
+            return None
+
+        async def get(self, url: str, params: Any = None) -> _MockResponse:
+            if url.endswith("/get"):
+                # /api/get returns an English translation first
+                return _MockResponse(
+                    200,
+                    {
+                        "trackName": "満ちてゆく",
+                        "artistName": "Fujii Kaze",
+                        "duration": 310,
+                        "syncedLyrics": "[00:10.00]Overflowing into the light",
+                    },
+                )
+            if url.endswith("/search"):
+                return _MockResponse(
+                    200,
+                    [
+                        {
+                            "trackName": "満ちてゆく",
+                            "artistName": "Fujii Kaze",
+                            "duration": 310,
+                            "syncedLyrics": "[00:10.00]Overflowing into the light",
+                        },
+                        {
+                            "trackName": "満ちてゆく",
+                            "artistName": "藤井 風",
+                            "duration": 312,
+                            "syncedLyrics": "[00:10.00]走り出した午後も重ね合う日々も",
+                        },
+                    ],
+                )
+            return _MockResponse(404, {})
+
+    async def _no_native_lookup(*args: Any, **kwargs: Any):
+        return None
+
+    monkeypatch.setattr("app.lyrics.fetcher.lookup_native_title", _no_native_lookup)
+    monkeypatch.setattr(httpx, "AsyncClient", FakeAsyncClient)
+
+    svc = LyricsService()
+    doc = await svc.fetch_and_annotate(
+        "yt:ptiK8U4WlSc", "藤井 風 - 満ちてゆく Official Video", "Fujii Kaze", duration_sec=310.0
+    )
+    assert doc.language == "ja"
+    assert doc.synced is True
+    assert doc.lines[0].text == "走り出した午後も重ね合う日々も"
+
