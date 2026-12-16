@@ -99,7 +99,7 @@ export function SwitchVideoModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-0 sm:items-center sm:p-6"
       onClick={() => {
         if (!switchingId) onClose();
       }}
@@ -108,29 +108,29 @@ export function SwitchVideoModal({
       aria-labelledby="switch-video-title"
     >
       <div
-        className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-white/15 bg-[#151517]/95 shadow-2xl backdrop-blur-xl sm:rounded-3xl"
+        className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-t-card border border-line bg-paper shadow-soft sm:max-w-3xl sm:rounded-card"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-white/10 px-5 py-4">
+        <div className="flex items-start justify-between gap-3 border-b border-line px-4 py-4 sm:px-6 sm:py-5">
           <div className="min-w-0">
             <h2
               id="switch-video-title"
-              className="text-base font-bold text-white"
+              className="text-[17px] font-bold tracking-[-0.01em] text-ink"
             >
-              Switch Video Source
+              Switch video source
             </h2>
-            <p className="truncate text-xs text-slate-400">
+            <p className="mt-0.5 truncate text-xs text-ink-3">
               {title}
               {artist ? ` · ${artist}` : ""}
             </p>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => void loadAlternatives()}
               disabled={loading || Boolean(switchingId)}
-              className="rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition hover:bg-white/10 hover:text-white disabled:opacity-40"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line bg-paper text-ink-3 transition-colors duration-200 hover:bg-paper-2 hover:text-ink disabled:opacity-40"
               title="Refresh alternatives"
             >
               <RefreshCw
@@ -141,7 +141,7 @@ export function SwitchVideoModal({
               type="button"
               onClick={onClose}
               disabled={Boolean(switchingId)}
-              className="rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition hover:bg-white/10 hover:text-white disabled:opacity-40"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line bg-paper text-ink-3 transition-colors duration-200 hover:bg-paper-2 hover:text-ink disabled:opacity-40"
               aria-label="Close modal"
             >
               <X className="h-4 w-4" />
@@ -150,31 +150,33 @@ export function SwitchVideoModal({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-4">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6">
           {error && (
-            <div className="mb-3 flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-200">
-              <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
+            <div className="mb-3 flex items-center gap-2 rounded-control border border-accent/30 bg-accent-wash px-3 py-2.5 text-xs text-accent">
+              <AlertCircle className="h-4 w-4 shrink-0 text-accent" />
               <span className="flex-1">{error}</span>
             </div>
           )}
 
           {loading ? (
-            <div className="flex flex-col items-center justify-center gap-3 py-12 text-slate-400">
+            <div className="flex flex-col items-center justify-center gap-3 py-16 text-ink-3 sm:py-20">
               <Loader2 className="h-7 w-7 animate-spin text-accent" />
-              <p className="text-sm">Searching alternative MVs & off-vocals...</p>
+              <p className="text-sm">Searching alternative MVs and off-vocals...</p>
             </div>
           ) : results.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 py-12 text-center text-slate-400">
-              <Music2 className="h-8 w-8 text-slate-500" />
-              <p className="text-sm font-medium text-slate-300">
+            <div className="flex flex-col items-center justify-center gap-2 py-16 text-center sm:py-20">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-paper-2">
+                <Music2 className="h-6 w-6 text-ink-3" />
+              </div>
+              <p className="text-sm font-semibold text-ink-2">
                 No alternative videos found
               </p>
-              <p className="text-xs text-slate-500">
-                Try refreshing or resolving a direct URL from the search bar.
+              <p className="max-w-xs text-xs leading-5 text-ink-3">
+                Try refreshing, or paste a direct link in the search bar.
               </p>
             </div>
           ) : (
-            <div className="space-y-2.5">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3">
               {results.map((item) => {
                 const isCurrent =
                   Boolean(currentVideoUrl) &&
@@ -188,13 +190,13 @@ export function SwitchVideoModal({
                     type="button"
                     disabled={disabled}
                     onClick={() => void handleSelect(item)}
-                    className={`group flex w-full items-center gap-3 rounded-2xl border p-2.5 text-left transition-all ${
+                    className={`group flex w-full items-center gap-3 rounded-card border p-2.5 text-left transition duration-200 ease-out hover:-translate-y-0.5 sm:p-3 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0 ${
                       isCurrent
-                        ? "border-accent/50 bg-accent/10"
-                        : "border-white/10 bg-white/[0.03] hover:border-accent/40 hover:bg-white/[0.07]"
-                    } disabled:cursor-not-allowed disabled:opacity-60`}
+                        ? "border-accent/40 bg-accent-wash"
+                        : "border-line bg-paper hover:border-line-strong hover:bg-paper-2"
+                    }`}
                   >
-                    <div className="relative h-16 w-28 shrink-0 overflow-hidden rounded-xl bg-slate-900">
+                    <div className="relative h-16 w-28 shrink-0 overflow-hidden rounded-control bg-paper-2">
                       {item.thumbnail_url ? (
                         <img
                           src={item.thumbnail_url}
@@ -203,35 +205,35 @@ export function SwitchVideoModal({
                           loading="lazy"
                         />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center bg-slate-900">
-                          <Music2 className="h-5 w-5 text-slate-500" />
+                        <div className="flex h-full w-full items-center justify-center bg-paper-2">
+                          <Music2 className="h-5 w-5 text-ink-3" />
                         </div>
                       )}
-                      <span className="absolute bottom-1 right-1 rounded bg-black/80 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                      <span className="absolute bottom-1 right-1 rounded-chip bg-ink/80 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-white">
                         {formatDuration(item.duration_sec)}
                       </span>
                     </div>
 
                     <div className="min-w-0 flex-1">
-                      <p className="line-clamp-2 text-sm font-semibold leading-snug text-white">
+                      <p className="line-clamp-2 text-sm font-semibold leading-snug text-ink">
                         {item.title}
                       </p>
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400">
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-ink-3">
                         <span className="truncate">
                           {item.channel || item.artist || item.source}
                         </span>
                         {item.vocal_type === "off_vocal" && (
-                          <span className="rounded-full border border-emerald-400/30 bg-emerald-400/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
-                            OFF VOCAL
+                          <span className="rounded-pill border border-sage bg-sage px-1.5 py-0.5 text-[11px] font-semibold text-ink">
+                            Off vocal
                           </span>
                         )}
                         {item.vocal_type === "on_vocal" && (
-                          <span className="rounded-full border border-amber-400/30 bg-amber-400/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
-                            ON VOCAL
+                          <span className="rounded-pill border border-warn/30 bg-warn-wash px-1.5 py-0.5 text-[11px] font-semibold text-warn">
+                            On vocal
                           </span>
                         )}
                         {isCurrent && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-accent/20 px-1.5 py-0.5 text-[10px] font-semibold text-accent">
+                          <span className="inline-flex items-center gap-1 rounded-pill border border-accent/30 bg-accent-soft px-1.5 py-0.5 text-[11px] font-semibold text-ink">
                             <CheckCircle2 className="h-3 w-3" />
                             Current
                           </span>

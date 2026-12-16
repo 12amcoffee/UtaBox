@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  AlertCircle,
   Check,
   Clock,
   HardDrive,
@@ -12,6 +13,7 @@ import {
   Trash2,
   Trophy,
   X,
+  type LucideIcon,
 } from "lucide-react";
 import { BottomNav } from "../components/BottomNav";
 import { api } from "../lib/api";
@@ -25,10 +27,10 @@ import type {
 type LibraryFilter = "all" | "favorites" | "history" | "scores";
 
 const FILTERS: { id: LibraryFilter; label: string }[] = [
-  { id: "all", label: "All Songs" },
+  { id: "all", label: "All songs" },
   { id: "favorites", label: "Favorites" },
   { id: "history", label: "History" },
-  { id: "scores", label: "High Scores" },
+  { id: "scores", label: "High scores" },
 ];
 
 function songToSearchResult(song: SongRecord): SearchResult {
@@ -53,6 +55,14 @@ function formatMb(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+function formatDuration(sec: number | null): string | null {
+  if (sec == null || !Number.isFinite(sec) || sec <= 0) return null;
+  const total = Math.round(sec);
+  const minutes = Math.floor(total / 60);
+  const seconds = total % 60;
+  return `${minutes}:${seconds.toString().padStart(2, "0")}`;
+}
+
 function formatDate(iso?: string | null): string {
   if (!iso) return "";
   const d = new Date(iso);
@@ -65,39 +75,68 @@ function formatDate(iso?: string | null): string {
   });
 }
 
+const STAGE_PILL =
+  "inline-flex items-center rounded-pill border px-2.5 py-0.5 text-[11px] font-semibold leading-[16px]";
+
 function StagePill({ song }: { song: SongRecord }) {
   if (song.stage === "hd_ready") {
     return (
-      <span className="rounded-full border border-emerald-400/30 bg-emerald-400/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+      <span className={`${STAGE_PILL} border-sage bg-sage text-ink`}>
         HD Cached
       </span>
     );
   }
   if (song.stage === "stage1_ready") {
     return (
-      <span className="rounded-full border border-accent/30 bg-accent/15 px-2 py-0.5 text-[10px] font-bold text-accent">
+      <span className={`${STAGE_PILL} border-accent/25 bg-accent-soft text-ink`}>
         Cached
       </span>
     );
   }
   if (song.stage === "stage2_processing" || song.stage === "preparing") {
     return (
-      <span className="rounded-full border border-amber-400/30 bg-amber-400/15 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+      <span className={`${STAGE_PILL} border-warn/25 bg-warn-wash text-warn`}>
         Preparing
       </span>
     );
   }
   if (song.stage === "error") {
     return (
-      <span className="rounded-full border border-rose-400/30 bg-rose-500/15 px-2 py-0.5 text-[10px] font-bold text-rose-300">
+      <span className={`${STAGE_PILL} border-accent/30 bg-accent-wash text-accent`}>
         Error
       </span>
     );
   }
   return (
-    <span className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] text-slate-400">
+    <span className={`${STAGE_PILL} border-line bg-paper text-ink-3`}>
       Metadata
     </span>
+  );
+}
+
+function EmptyState({
+  icon: Icon,
+  title,
+  description,
+}: {
+  icon: LucideIcon;
+  title: string;
+  description?: string;
+}) {
+  return (
+    <div className="flex flex-col items-center justify-center rounded-card border border-line bg-paper-2 px-6 py-16 text-center shadow-soft">
+      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-paper text-ink-3 shadow-soft">
+        <Icon className="h-5 w-5" aria-hidden="true" />
+      </div>
+      <h2 className="mt-4 text-[17px] font-semibold leading-[24px] tracking-[-0.01em] text-ink">
+        {title}
+      </h2>
+      {description && (
+        <p className="mt-1.5 max-w-sm text-[14px] leading-[20px] text-ink-3">
+          {description}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -145,7 +184,7 @@ export function Library() {
         setScores(rows);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load library");
+      setError(err instanceof Error ? err.message : "Could not load your library");
     } finally {
       setLoading(false);
     }
@@ -183,7 +222,7 @@ export function Library() {
   async function handleQueueSong(song: SongRecord) {
     try {
       setQueuedIds((prev) => ({ ...prev, [song.id]: true }));
-      showToast("Added to queue!");
+      showToast("Added to queue");
       await api.enqueue(songToSearchResult(song), "Phone", false);
       window.setTimeout(() => {
         setQueuedIds((prev) => {
@@ -193,7 +232,7 @@ export function Library() {
         });
       }, 1500);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Failed to enqueue");
+      showToast(err instanceof Error ? err.message : "Could not add to queue");
     }
   }
 
@@ -202,7 +241,7 @@ export function Library() {
       setQueuedIds((prev) => ({ ...prev, [songId]: true }));
       const song = await api.getSong(songId);
       await api.enqueue(songToSearchResult(song), "Phone", false);
-      showToast("Added to queue!");
+      showToast("Added to queue");
       window.setTimeout(() => {
         setQueuedIds((prev) => {
           const copy = { ...prev };
@@ -211,7 +250,7 @@ export function Library() {
         });
       }, 1500);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Failed to enqueue");
+      showToast(err instanceof Error ? err.message : "Could not add to queue");
     }
   }
 
@@ -227,7 +266,7 @@ export function Library() {
         return prev.map((item) => (item.id === song.id ? updated : item));
       });
       showToast(
-        updated.is_favorite ? "Pinned to Favorites!" : "Removed from Favorites"
+        updated.is_favorite ? "Added to favorites" : "Removed from favorites"
       );
     } catch (err) {
       showToast(
@@ -260,9 +299,9 @@ export function Library() {
             : item
         )
       );
-      showToast("Song cache cleared");
+      showToast("Cache cleared");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Failed to clear cache");
+      showToast(err instanceof Error ? err.message : "Could not clear the cache");
     } finally {
       setBusyIds((prev) => {
         const copy = { ...prev };
@@ -272,62 +311,89 @@ export function Library() {
     }
   }
 
-  return (
-    <div className="min-h-screen bg-[#0b0b0c] text-slate-100">
-      <div className="pointer-events-none fixed inset-x-0 top-0 h-56 bg-[radial-gradient(ellipse_at_top,_rgba(56,189,248,0.12),_transparent_70%)]" />
+  const isSongFilter = filter === "all" || filter === "favorites";
+  const summaryLabel = isSongFilter
+    ? `Showing ${songs.length} ${songs.length === 1 ? "song" : "songs"}`
+    : filter === "history"
+      ? `Showing ${filteredHistory.length} ${filteredHistory.length === 1 ? "play" : "plays"}`
+      : `Showing ${filteredScores.length} ${filteredScores.length === 1 ? "high score" : "high scores"}`;
 
+  return (
+    <div className="min-h-screen bg-paper text-ink">
       {toast && (
-        <div className="fixed inset-x-0 top-3 z-50 mx-auto flex max-w-md justify-center px-4">
-          <div className="flex items-center gap-2 rounded-full border border-accent/40 bg-[#151517]/95 px-4 py-2 text-xs font-semibold text-accent shadow-xl backdrop-blur-xl">
-            <Check className="h-3.5 w-3.5" />
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none fixed inset-x-0 top-4 z-50 mx-auto flex max-w-md justify-center px-4"
+        >
+          <div className="flex items-center gap-2 rounded-pill border border-line bg-paper px-4 py-2.5 text-[13px] font-semibold text-ink shadow-soft">
+            <Check className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
             <span>{toast}</span>
           </div>
         </div>
       )}
 
-      <main className="relative mx-auto max-w-lg px-3.5 pb-24 pt-4">
-        <header className="mb-3">
-          <h1 className="text-lg font-bold tracking-tight text-white">
-            Song Library
-          </h1>
-          <p className="text-xs text-slate-400">
-            Cached tracks, pinned favorites, play history & scores
-          </p>
+      <main className="mx-auto w-full max-w-5xl px-4 pb-32 pt-8 sm:px-6 sm:pt-12">
+        <header className="mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 sm:mb-8">
+          <div className="min-w-0">
+            <h1 className="text-[28px] font-bold leading-[1.15] tracking-[-0.02em] text-ink sm:text-[34px]">
+              Your library
+            </h1>
+            <p className="mt-2 max-w-xl text-[14px] leading-[20px] text-ink-3">
+              Cached tracks, pinned favorites, play history and high scores.
+            </p>
+          </div>
+          {!loading && (
+            <p
+              className="pb-1 text-[12px] font-semibold tabular-nums text-ink-3"
+              aria-live="polite"
+            >
+              {summaryLabel}
+            </p>
+          )}
         </header>
 
-        {/* Search + Filter Pills */}
-        <section className="mb-4 space-y-2.5 rounded-2xl border border-white/10 bg-[#151517]/75 p-3 backdrop-blur-xl">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <section className="mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div className="relative w-full md:max-w-md">
+            <Search
+              className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3"
+              aria-hidden="true"
+            />
             <input
               type="text"
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
-              placeholder="Filter library by title or artist..."
-              className="w-full rounded-xl border border-white/10 bg-[#0b0b0c]/90 py-2 pl-9 pr-8 text-sm text-white placeholder-slate-500 outline-none focus:border-accent/60"
+              placeholder="Filter your library by title or artist…"
+              aria-label="Filter library by title or artist"
+              className="field h-12 w-full pl-11! pr-11!"
             />
             {searchText && (
               <button
                 type="button"
                 onClick={() => setSearchText("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-slate-400 hover:text-white"
+                className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-ink-3 transition duration-200 ease-out hover:bg-paper-3 hover:text-ink"
                 aria-label="Clear filter"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             )}
           </div>
 
-          <div className="grid grid-cols-4 gap-1.5 rounded-xl bg-[#0b0b0c]/80 p-1">
+          <div
+            className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
+            role="group"
+            aria-label="Library filters"
+          >
             {FILTERS.map((f) => (
               <button
                 key={f.id}
                 type="button"
                 onClick={() => setFilter(f.id)}
-                className={`rounded-lg px-1.5 py-1.5 text-[11px] font-semibold transition ${
+                aria-pressed={filter === f.id}
+                className={`rounded-pill border px-4 py-2 text-[13px] font-semibold transition duration-200 ease-out active:scale-[0.98] ${
                   filter === f.id
-                    ? "bg-accent text-slate-950 shadow"
-                    : "text-slate-400 hover:text-white"
+                    ? "border-ink bg-ink text-paper"
+                    : "border-line bg-paper-2 text-ink-2 hover:border-line-strong hover:bg-paper-3"
                 }`}
               >
                 {f.label}
@@ -337,41 +403,47 @@ export function Library() {
         </section>
 
         {error && (
-          <div className="mb-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200">
-            {error}
+          <div
+            role="alert"
+            className="mb-4 flex items-start gap-2.5 rounded-card border border-accent/30 bg-accent-wash px-4 py-3 text-[13px] text-ink"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+            <span>{error}</span>
           </div>
         )}
 
         {loading ? (
-          <div className="flex items-center justify-center gap-2 py-14 text-xs text-slate-400">
-            <Loader2 className="h-5 w-5 animate-spin text-accent" />
-            <span>Loading library...</span>
+          <div
+            role="status"
+            className="flex flex-col items-center justify-center gap-3 rounded-card border border-line bg-paper-2 px-6 py-20 text-center"
+          >
+            <Loader2 className="h-6 w-6 animate-spin text-accent" aria-hidden="true" />
+            <span className="text-[14px] text-ink-3">Loading your library…</span>
           </div>
-        ) : filter === "all" || filter === "favorites" ? (
+        ) : isSongFilter ? (
           songs.length === 0 ? (
-            <div className="rounded-2xl border border-white/10 bg-[#151517]/50 py-12 text-center">
-              <Music2 className="mx-auto mb-2 h-8 w-8 text-slate-500" />
-              <p className="text-sm font-medium text-slate-300">
-                {filter === "favorites"
+            <EmptyState
+              icon={Music2}
+              title={
+                filter === "favorites"
                   ? "No pinned favorites yet"
-                  : "No songs in library yet"}
-              </p>
-              <p className="mt-1 text-xs text-slate-500">
-                Search and queue songs from Remote to build your library.
-              </p>
-            </div>
+                  : "No songs in your library yet"
+              }
+              description="Search and queue songs from Remote to build your library."
+            />
           ) : (
-            <div className="space-y-2.5">
+            <div className="grid gap-3 md:grid-cols-2 md:gap-4">
               {songs.map((song) => {
                 const hasCache =
                   song.size_bytes > 0 || Boolean(song.video_path);
+                const duration = formatDuration(song.duration_sec);
                 return (
                   <article
                     key={song.id}
-                    className="rounded-2xl border border-white/10 bg-[#151517]/80 p-3 backdrop-blur-md"
+                    className="flex min-w-0 flex-col rounded-card border border-line bg-paper-2 p-4 shadow-soft transition duration-200 ease-out hover:border-line-strong motion-safe:hover:-translate-y-0.5"
                   >
-                    <div className="flex items-start gap-3">
-                      <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-slate-900">
+                    <div className="flex flex-1 items-start gap-4">
+                      <div className="h-20 w-20 shrink-0 overflow-hidden rounded-control bg-paper-3 shadow-soft">
                         {song.thumbnail_url ? (
                           <img
                             src={song.thumbnail_url}
@@ -381,19 +453,20 @@ export function Library() {
                           />
                         ) : (
                           <div className="flex h-full w-full items-center justify-center">
-                            <Music2 className="h-5 w-5 text-slate-500" />
+                            <Music2 className="h-5 w-5 text-ink-4" aria-hidden="true" />
                           </div>
                         )}
                       </div>
 
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
-                            <h2 className="truncate text-sm font-bold text-white">
+                            <h2 className="truncate text-[14px] font-semibold leading-[20px] text-ink">
                               {song.title}
                             </h2>
-                            <p className="truncate text-xs text-slate-400">
+                            <p className="mt-0.5 truncate text-[12px] leading-[16px] text-ink-3">
                               {song.artist || "Unknown artist"} · {song.source}
+                              {duration ? ` · ${duration}` : ""}
                             </p>
                           </div>
 
@@ -402,35 +475,35 @@ export function Library() {
                             onClick={() => void handleToggleFavorite(song)}
                             disabled={Boolean(busyIds[song.id])}
                             aria-label={`Toggle favorite for ${song.title}`}
-                            className={`rounded-xl border p-1.5 transition ${
+                            aria-pressed={song.is_favorite}
+                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition duration-200 ease-out active:scale-95 disabled:opacity-40 ${
                               song.is_favorite
-                                ? "border-rose-400/40 bg-rose-500/15 text-rose-400"
-                                : "border-white/10 bg-white/5 text-slate-400 hover:text-white"
+                                ? "border-accent bg-accent text-white"
+                                : "border-line-strong bg-paper text-ink-3 hover:border-accent hover:text-accent"
                             }`}
                           >
                             <Heart
-                              className={`h-4 w-4 ${
-                                song.is_favorite ? "fill-current" : ""
-                              }`}
+                              className={`h-4 w-4 ${song.is_favorite ? "fill-current" : ""}`}
+                              aria-hidden="true"
                             />
                           </button>
                         </div>
 
-                        {/* Metadata Badges */}
-                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        <div className="mt-3 flex flex-wrap items-center gap-1.5">
                           <StagePill song={song} />
-                          <span className="inline-flex items-center gap-1 rounded-full bg-white/5 px-2 py-0.5 font-mono text-[10px] text-slate-300">
-                            <HardDrive className="h-2.5 w-2.5 text-slate-400" />
+                          <span className="inline-flex items-center gap-1 rounded-pill border border-line bg-paper px-2.5 py-0.5 text-[11px] leading-[16px] text-ink-3">
+                            <HardDrive className="h-3 w-3" aria-hidden="true" />
                             {formatMb(song.size_bytes)}
                           </span>
                           {song.high_score != null && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 font-mono text-[10px] font-bold text-accent">
-                              <Trophy className="h-2.5 w-2.5" />
+                            <span className="inline-flex items-center gap-1 rounded-pill bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold leading-[16px] text-ink">
+                              <Trophy className="h-3 w-3 text-accent" aria-hidden="true" />
+                              <span className="sr-only">High score </span>
                               {song.high_score.toFixed(1)}
                             </span>
                           )}
                           {song.lyric_offset_ms !== 0 && (
-                            <span className="rounded-full border border-accent/25 bg-accent/10 px-2 py-0.5 font-mono text-[10px] text-accent">
+                            <span className="rounded-pill border border-line bg-paper px-2.5 py-0.5 font-mono text-[11px] leading-[16px] text-ink-3">
                               Offset{" "}
                               {song.lyric_offset_ms > 0
                                 ? `+${song.lyric_offset_ms}`
@@ -442,32 +515,31 @@ export function Library() {
                       </div>
                     </div>
 
-                    {/* Actions */}
-                    <div className="mt-3 flex items-center justify-end gap-2 border-t border-white/5 pt-2.5">
+                    <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3">
                       {hasCache && (
                         <button
                           type="button"
                           onClick={() => void handleClearCache(song)}
                           disabled={Boolean(busyIds[song.id])}
-                          className="inline-flex items-center gap-1 rounded-xl border border-rose-500/25 bg-rose-500/10 px-3 py-1.5 text-[11px] font-semibold text-rose-300 transition hover:bg-rose-500/20 disabled:opacity-40"
+                          className="inline-flex h-9 items-center gap-1.5 rounded-pill border border-line-strong bg-paper px-3.5 text-[13px] font-semibold text-ink-2 transition duration-200 ease-out hover:border-accent/40 hover:bg-accent-wash hover:text-accent active:scale-[0.98] disabled:opacity-40"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          <span>Clear Cache</span>
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Clear cache</span>
                         </button>
                       )}
                       <button
                         type="button"
                         onClick={() => void handleQueueSong(song)}
-                        className="inline-flex items-center gap-1 rounded-xl bg-accent px-3.5 py-1.5 text-[11px] font-bold text-slate-950 transition hover:brightness-110 active:scale-95"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-pill bg-accent px-4 text-[13px] font-semibold text-white transition duration-200 ease-out hover:bg-accent-strong active:scale-[0.98]"
                       >
                         {queuedIds[song.id] ? (
                           <>
-                            <Check className="h-3.5 w-3.5" />
+                            <Check className="h-4 w-4" aria-hidden="true" />
                             <span>Queued</span>
                           </>
                         ) : (
                           <>
-                            <Plus className="h-3.5 w-3.5" />
+                            <Plus className="h-4 w-4" aria-hidden="true" />
                             <span>Queue</span>
                           </>
                         )}
@@ -480,109 +552,121 @@ export function Library() {
           )
         ) : filter === "history" ? (
           filteredHistory.length === 0 ? (
-            <div className="rounded-2xl border border-white/10 bg-[#151517]/50 py-12 text-center">
-              <History className="mx-auto mb-2 h-8 w-8 text-slate-500" />
-              <p className="text-sm font-medium text-slate-300">
-                No play history yet
-              </p>
-            </div>
+            <EmptyState
+              icon={History}
+              title="No play history yet"
+              description="Songs you play will show up here."
+            />
           ) : (
-            <div className="space-y-2">
-              {filteredHistory.map((entry, idx) => (
-                <div
-                  key={`${entry.song_id}-${entry.id ?? idx}`}
-                  className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#151517]/80 p-3"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-white">
-                      {entry.title || entry.song_id}
-                    </p>
-                    <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
-                      <span>{entry.artist || "Unknown artist"}</span>
-                      <span className="inline-flex items-center gap-1 text-slate-500">
-                        <Clock className="h-3 w-3" />
-                        {formatDate(entry.played_at)}
-                      </span>
-                      {entry.score != null && (
-                        <span className="rounded-full bg-accent/15 px-2 py-0.5 font-mono text-[10px] font-bold text-accent">
-                          {Number(entry.score).toFixed(1)} pts
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => void handleQueueById(entry.song_id)}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-accent px-3 py-1.5 text-[11px] font-bold text-slate-950"
+            <div className="overflow-hidden rounded-card border border-line bg-paper-2 shadow-soft">
+              <ul className="divide-y divide-line">
+                {filteredHistory.map((entry, idx) => (
+                  <li
+                    key={`${entry.song_id}-${entry.id ?? idx}`}
+                    className="flex items-center gap-3 px-4 py-3 transition duration-200 ease-out hover:bg-paper sm:px-5"
                   >
-                    {queuedIds[entry.song_id] ? (
-                      <Check className="h-3.5 w-3.5" />
-                    ) : (
-                      <Plus className="h-3.5 w-3.5" />
-                    )}
-                    <span>Queue</span>
-                  </button>
-                </div>
-              ))}
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-paper text-ink-3 shadow-soft">
+                      <Clock className="h-4 w-4" aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[14px] font-semibold leading-[20px] text-ink">
+                        {entry.title || entry.song_id}
+                      </p>
+                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] leading-[16px] text-ink-3">
+                        <span>{entry.artist || "Unknown artist"}</span>
+                        <span aria-hidden="true" className="text-line-strong">
+                          ·
+                        </span>
+                        <span>{formatDate(entry.played_at)}</span>
+                        {entry.score != null && (
+                          <span className="rounded-pill bg-paper px-2 py-0.5 text-[11px] font-semibold leading-[16px] text-accent">
+                            {Number(entry.score).toFixed(1)} pts
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void handleQueueById(entry.song_id)}
+                      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-pill bg-accent px-3.5 text-[13px] font-semibold text-white transition duration-200 ease-out hover:bg-accent-strong active:scale-[0.98]"
+                    >
+                      {queuedIds[entry.song_id] ? (
+                        <>
+                          <Check className="h-4 w-4" aria-hidden="true" />
+                          <span>Queued</span>
+                        </>
+                      ) : (
+                        <>
+                          <Plus className="h-4 w-4" aria-hidden="true" />
+                          <span>Queue</span>
+                        </>
+                      )}
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </div>
           )
         ) : filteredScores.length === 0 ? (
-          <div className="rounded-2xl border border-white/10 bg-[#151517]/50 py-12 text-center">
-            <Trophy className="mx-auto mb-2 h-8 w-8 text-slate-500" />
-            <p className="text-sm font-medium text-slate-300">
-              No high scores recorded yet
-            </p>
-          </div>
+          <EmptyState
+            icon={Trophy}
+            title="No high scores recorded yet"
+            description="Play a song to set your first score."
+          />
         ) : (
-          <div className="space-y-2">
-            {filteredScores.map((entry, idx) => (
-              <div
-                key={`${entry.song_id}-${entry.id ?? idx}`}
-                className="flex items-center gap-3 rounded-2xl border border-white/10 bg-[#151517]/80 p-3"
-              >
-                <div
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-mono text-sm font-bold ${
-                    idx === 0
-                      ? "bg-accent/20 text-accent ring-1 ring-accent/40"
-                      : idx === 1
-                      ? "bg-slate-300/15 text-slate-200"
-                      : idx === 2
-                      ? "bg-amber-600/20 text-amber-300"
-                      : "bg-white/5 text-slate-400"
-                  }`}
+          <div className="overflow-hidden rounded-card border border-line bg-paper-2 shadow-soft">
+            <ol className="divide-y divide-line">
+              {filteredScores.map((entry, idx) => (
+                <li
+                  key={`${entry.song_id}-${entry.id ?? idx}`}
+                  className="flex items-center gap-3 px-4 py-3 transition duration-200 ease-out hover:bg-paper sm:px-5"
                 >
-                  #{idx + 1}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-white">
-                    {entry.title || entry.song_id}
-                  </p>
-                  <p className="truncate text-xs text-slate-400">
-                    {entry.artist || "Unknown artist"}
-                    {entry.achieved_at
-                      ? ` · ${formatDate(entry.achieved_at)}`
-                      : ""}
-                  </p>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <span className="rounded-xl border border-accent/30 bg-accent/10 px-2.5 py-1 font-mono text-xs font-bold text-accent">
-                    {entry.score.toFixed(1)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => void handleQueueById(entry.song_id)}
-                    className="rounded-xl bg-accent p-2 text-slate-950"
-                    aria-label={`Queue ${entry.title ?? entry.song_id}`}
+                  <div
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border text-[12px] font-bold tabular-nums ${
+                      idx === 0
+                        ? "border-accent bg-accent text-white"
+                        : idx === 1
+                          ? "border-line-strong bg-paper text-ink"
+                          : idx === 2
+                            ? "border-warn/30 bg-warn-wash text-warn"
+                            : "border-line bg-paper text-ink-3"
+                    }`}
                   >
-                    {queuedIds[entry.song_id] ? (
-                      <Check className="h-3.5 w-3.5" />
-                    ) : (
-                      <Plus className="h-3.5 w-3.5" />
-                    )}
-                  </button>
-                </div>
-              </div>
-            ))}
+                    #{idx + 1}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[14px] font-semibold leading-[20px] text-ink">
+                      {entry.title || entry.song_id}
+                    </p>
+                    <p className="mt-0.5 truncate text-[12px] leading-[16px] text-ink-3">
+                      {entry.artist || "Unknown artist"}
+                      {entry.achieved_at
+                        ? ` · ${formatDate(entry.achieved_at)}`
+                        : ""}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span className="inline-flex items-center gap-1 rounded-pill bg-accent-soft px-2.5 py-1 text-[12px] font-bold tabular-nums text-ink">
+                      <Trophy className="h-3 w-3 text-accent" aria-hidden="true" />
+                      <span className="sr-only">High score </span>
+                      {entry.score.toFixed(1)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void handleQueueById(entry.song_id)}
+                      className="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-white transition duration-200 ease-out hover:bg-accent-strong active:scale-95"
+                      aria-label={`Queue ${entry.title ?? entry.song_id}`}
+                    >
+                      {queuedIds[entry.song_id] ? (
+                        <Check className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <Plus className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ol>
           </div>
         )}
       </main>

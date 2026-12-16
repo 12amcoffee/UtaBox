@@ -710,7 +710,7 @@ export function TvPlayer() {
   return (
     <div
       ref={stageRef}
-      className="relative h-screen w-screen overflow-hidden bg-[#0b0b0c] text-slate-100 select-none"
+      className="relative h-screen w-screen overflow-hidden bg-night text-white select-none"
     >
       {/* Persistent full-bleed <video> element for single MediaElementAudioSourceNode */}
       <video
@@ -727,19 +727,19 @@ export function TvPlayer() {
 
       {/* Idle / preparing backdrop */}
       {!isMediaReady ? (
-        <div className="pointer-events-none absolute inset-0 bg-slate-950" />
+        <div className="pointer-events-none absolute inset-0 bg-night" />
       ) : null}
 
       {/* Top HUD */}
-      <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-4 bg-gradient-to-b from-black/85 via-black/40 to-transparent p-4 sm:p-6">
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-4 bg-gradient-to-b from-black/85 via-black/40 to-transparent p-4 sm:p-6 lg:p-8">
         {/* Top-left: Now Playing metadata & DSP badges */}
         <div className="pointer-events-auto flex min-w-0 max-w-md flex-col gap-1.5">
           {nowPlaying ? (
-            <div className="rounded-2xl border border-white/10 bg-slate-950/65 px-4 py-2.5 shadow-lg backdrop-blur-md">
+            <div className="rounded-card border border-white/10 bg-night/70 px-4 py-2.5 shadow-soft backdrop-blur-md">
               <div className="flex items-center gap-2">
                 <span
                   className={`h-2 w-2 shrink-0 rounded-full ${
-                    connected ? "bg-emerald-400 shadow-[0_0_8px_#34d399]" : "bg-amber-400"
+                    connected ? "bg-sage" : "bg-accent-bright-2"
                   }`}
                 />
                 <h1 className="truncate text-sm font-bold text-white sm:text-base">
@@ -747,63 +747,65 @@ export function TvPlayer() {
                 </h1>
               </div>
 
-              <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-300">
-                <span className="truncate text-slate-400">
+              <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-white/70">
+                <span className="truncate text-white/70">
                   {nowPlaying.artist || nowPlaying.source}
                 </span>
 
                 {dualStemActive ? (
-                  <span className="inline-flex items-center gap-1 rounded-md bg-accent px-1.5 py-0.5 text-[10px] font-bold text-emerald-300 ring-1 ring-emerald-400/35">
+                  <span className="inline-flex items-center gap-1 rounded-chip bg-sage px-1.5 py-0.5 text-[11px] font-semibold text-ink">
                     <Sparkles className="h-2.5 w-2.5" />
-                    HD AI STEMS
+                    HD AI stems
                   </span>
                 ) : isMediaReady && nowPlaying.vocal_type !== "off_vocal" ? (
-                  <span className="inline-flex items-center gap-1 rounded-md bg-slate-800/90 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300 ring-1 ring-white/15">
+                  <span className="inline-flex items-center gap-1 rounded-chip border border-white/10 bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold text-white/70">
                     {(nowPlaying.stage === "stage2_processing" ||
                       (activeStage2Progress && activeStage2Progress.progress_pct < 100)) && (
-                      <Loader2 className="h-2.5 w-2.5 animate-spin text-accent" />
+                      <Loader2 className="h-2.5 w-2.5 animate-spin text-accent-bright" />
                     )}
-                    INSTANT FILTER
+                    Instant filter
                   </span>
                 ) : isHdActive ? (
-                  <span className="inline-flex items-center gap-1 rounded-md bg-accent px-1.5 py-0.5 text-[10px] font-bold text-accent ring-1 ring-accent/35">
+                  <span className="inline-flex items-center gap-1 rounded-chip bg-accent-bright px-1.5 py-0.5 text-[11px] font-semibold text-ink">
                     <Sparkles className="h-2.5 w-2.5" />
                     HD AI
                   </span>
                 ) : null}
 
                 {nowPlaying.vocal_type === "off_vocal" ? (
-                  <span className="rounded-md bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300 ring-1 ring-emerald-400/30">
-                    OFF VOCAL
+                  <span className="rounded-chip bg-sage px-1.5 py-0.5 text-[11px] font-semibold text-ink">
+                    Off vocal
                   </span>
                 ) : nowPlaying.vocal_type === "on_vocal" ? (
-                  <span className="rounded-md bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300 ring-1 ring-amber-400/30">
-                    ON VOCAL
+                  <span className="rounded-chip border border-accent-bright-2/30 bg-accent-bright-2/10 px-1.5 py-0.5 text-[11px] font-semibold text-accent-bright-2">
+                    On vocal
                   </span>
                 ) : null}
 
                 {playback.key_shift !== 0 ? (
-                  <span className="rounded-md bg-accent/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-accent ring-1 ring-accent/30">
-                    KEY {playback.key_shift > 0 ? `+${playback.key_shift}` : playback.key_shift}
+                  <span className="rounded-chip border border-accent-bright/25 bg-accent-bright/10 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-accent-bright">
+                    Key {playback.key_shift > 0 ? `+${playback.key_shift}` : playback.key_shift}
                   </span>
                 ) : null}
 
                 {Math.abs(playback.tempo - 1.0) > 0.01 ? (
-                  <span className="rounded-md bg-accent/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-accent ring-1 ring-accent/30">
+                  <span className="rounded-chip border border-accent-bright/25 bg-accent-bright/10 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-accent-bright">
                     {playback.tempo.toFixed(2)}x
                   </span>
                 ) : null}
               </div>
             </div>
           ) : (
-            <div className="inline-flex items-center gap-2.5 rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-2 backdrop-blur-md">
+            <div className="inline-flex items-center gap-2.5 rounded-pill border border-white/10 bg-night/70 px-4 py-2 backdrop-blur-md">
               <span
                 className={`h-2 w-2 rounded-full ${
-                  connected ? "bg-emerald-400 shadow-[0_0_8px_#34d399]" : "bg-amber-400"
+                  connected ? "bg-sage" : "bg-accent-bright-2"
                 }`}
               />
-              <span className="text-sm font-bold tracking-wide text-white">LiveKaraoke TV</span>
-              <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-accent">
+              <span className="truncate whitespace-nowrap text-sm font-bold tracking-wide text-white">
+                LiveKaraoke TV
+              </span>
+              <span className="hidden rounded-pill bg-white/10 px-2 py-0.5 text-[11px] font-semibold text-accent-bright sm:inline">
                 Ready
               </span>
             </div>
@@ -811,7 +813,7 @@ export function TvPlayer() {
         </div>
 
         {/* Top-right: QrBadge, Volume, Mic Popover, Solo Drawer, Fullscreen, Home */}
-        <div className="pointer-events-auto relative flex items-center gap-2">
+        <div className="pointer-events-auto relative flex shrink-0 items-center gap-2">
           <div className="hidden sm:block">
             <QrBadge
               mode="compact"
@@ -821,17 +823,17 @@ export function TvPlayer() {
           </div>
 
           {/* Volume */}
-          <div className="hidden items-center gap-1.5 rounded-2xl border border-white/15 bg-slate-950/75 px-2.5 py-2 backdrop-blur-md md:flex">
+          <div className="hidden items-center gap-1.5 rounded-pill border border-white/10 bg-night/70 px-2.5 py-2 backdrop-blur-md md:flex">
             <button
               type="button"
               onClick={() => setMuted((m) => !m)}
               title={muted ? "Unmute" : "Mute"}
-              className="rounded-lg p-1 text-slate-300 transition hover:bg-white/10 hover:text-white"
+              className="rounded-full p-1 text-white/70 transition duration-200 hover:bg-white/10 hover:text-white"
             >
               {muted || volume === 0 ? (
-                <VolumeX className="h-4 w-4 text-rose-400" />
+                <VolumeX className="h-4 w-4 text-accent-bright" />
               ) : (
-                <Volume2 className="h-4 w-4 text-accent" />
+                <Volume2 className="h-4 w-4 text-accent-bright" />
               )}
             </button>
             <input
@@ -844,7 +846,7 @@ export function TvPlayer() {
                 setVolume(Number(e.target.value) / 100);
               }}
               aria-label="Master Volume"
-              className="w-16 accent-accent"
+              className="w-16 accent-accent-bright"
             />
           </div>
 
@@ -856,37 +858,37 @@ export function TvPlayer() {
                 setMicPopoverOpen((open) => !open);
                 void refreshMicDevices();
               }}
-              title="Microphone & Pitch Scoring Controls"
-              className={`inline-flex items-center gap-1.5 rounded-2xl border px-3 py-2.5 text-xs font-semibold shadow-lg backdrop-blur-md transition ${
+              title="Microphone and pitch scoring controls"
+              className={`inline-flex items-center gap-1.5 rounded-pill border px-3 py-2.5 text-xs font-semibold backdrop-blur-md transition duration-200 ${
                 micActive
-                  ? "border-emerald-400/50 bg-emerald-500/20 text-emerald-200"
-                  : "border-white/15 bg-slate-950/75 text-slate-200 hover:border-accent/50 hover:text-white"
+                  ? "border-sage bg-sage text-ink"
+                  : "border-white/10 bg-night/75 text-white hover:border-accent-bright/50 hover:text-white"
               }`}
             >
               {micActive ? (
-                <Mic className="h-4 w-4 text-emerald-300" />
+                <Mic className="h-4 w-4 text-ink" />
               ) : (
-                <MicOff className="h-4 w-4 text-slate-400" />
+                <MicOff className="h-4 w-4 text-white/70" />
               )}
-              <span className="hidden sm:inline">{micActive ? "Mic On" : "Mic"}</span>
+              <span className="hidden sm:inline">{micActive ? "Mic on" : "Mic"}</span>
               {micActive ? (
-                <span className="hidden rounded bg-white/10 px-1.5 py-0.5 text-[9px] text-slate-200 lg:inline">
+                <span className="hidden rounded-chip bg-black/10 px-1.5 py-0.5 text-[11px] text-ink lg:inline">
                   {playback.mic_mode}
                 </span>
               ) : null}
             </button>
 
             {micPopoverOpen ? (
-              <div className="absolute right-0 top-12 z-40 w-72 rounded-2xl border border-white/15 bg-slate-950/95 p-4 text-slate-100 shadow-2xl backdrop-blur-xl">
+              <div className="absolute right-0 top-12 z-40 w-72 rounded-card border border-white/10 bg-night-2 p-4 text-white shadow-soft">
                 <div className="mb-3 flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-accent">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-accent-bright">
                     <Mic className="h-3.5 w-3.5" />
                     Microphone DSP
                   </span>
                   <button
                     type="button"
                     onClick={() => setMicPopoverOpen(false)}
-                    className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white"
+                    className="rounded-full p-1 text-white/70 hover:bg-white/10 hover:text-white"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -896,33 +898,33 @@ export function TvPlayer() {
                 <button
                   type="button"
                   onClick={handleToggleMic}
-                  className={`flex w-full items-center justify-center gap-2 rounded-xl py-2 text-xs font-bold transition ${
+                  className={`flex w-full items-center justify-center gap-2 rounded-control py-2 text-xs font-semibold transition duration-200 ${
                     micActive
-                      ? "bg-rose-500/20 text-rose-200 ring-1 ring-rose-400/40 hover:bg-rose-500/30"
-                      : "bg-accent text-slate-950 hover:brightness-110"
+                      ? "border border-accent-bright/30 bg-accent-bright/10 text-accent-bright hover:bg-accent-bright/20"
+                      : "bg-accent-bright text-ink hover:brightness-110"
                   }`}
                 >
                   {micActive ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
-                  {micActive ? "Turn Mic Off" : "Enable Microphone"}
+                  {micActive ? "Turn mic off" : "Enable microphone"}
                 </button>
 
                 {micError ? (
-                  <div className="mt-2 rounded-lg border border-rose-500/30 bg-rose-500/15 px-2.5 py-1.5 text-[11px] text-rose-200">
+                  <div className="mt-2 rounded-control border border-accent-bright/30 bg-accent-bright/10 px-2.5 py-1.5 text-[11px] text-accent-bright">
                     {micError}
                   </div>
                 ) : null}
 
-                {/* Input Device Selector */}
+                {/* Input device Selector */}
                 <div className="mt-3">
-                  <label className="mb-1 block text-[11px] font-semibold text-slate-400">
-                    Input Device
+                  <label className="mb-1 block text-[11px] font-semibold text-white/70">
+                    Input device
                   </label>
                   <select
                     value={selectedMicId}
                     onChange={(e) => handleSelectMicDevice(e.target.value)}
-                    className="w-full rounded-xl border border-white/15 bg-slate-900 px-2.5 py-1.5 text-xs text-white focus:border-accent focus:outline-none"
+                    className="w-full rounded-control border border-white/10 bg-night-3 px-2.5 py-1.5 text-xs text-white focus:border-accent-bright focus:outline-none"
                   >
-                    <option value="">Default System Microphone</option>
+                    <option value="">Default system microphone</option>
                     {micDevices.map((d, idx) => (
                       <option key={d.deviceId || idx} value={d.deviceId}>
                         {d.label || `Microphone ${idx + 1}`}
@@ -934,21 +936,21 @@ export function TvPlayer() {
                 {/* Direct / Mixer Mode Toggle */}
                 <div className="mt-3">
                   <div className="mb-1 flex items-center justify-between text-[11px]">
-                    <span className="font-semibold text-slate-400">Monitoring Mode</span>
-                    <span className="text-[10px] text-slate-500">
-                      {playback.mic_mode === "mixer" ? "Zero TV Passthrough" : "Live Speaker DSP"}
+                    <span className="font-semibold text-white/70">Monitoring mode</span>
+                    <span className="text-[11px] text-white/70">
+                      {playback.mic_mode === "mixer" ? "Zero TV passthrough" : "Live speaker DSP"}
                     </span>
                   </div>
-                  <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-900 p-1">
+                  <div className="grid grid-cols-2 gap-1.5 rounded-control bg-night-3 p-1">
                     {(["direct", "mixer"] as MicMode[]).map((mode) => (
                       <button
                         key={mode}
                         type="button"
                         onClick={() => handleSetMicMode(mode)}
-                        className={`rounded-lg py-1.5 text-xs font-bold capitalize transition ${
+                        className={`rounded-control py-1.5 text-xs font-bold capitalize transition ${
                           playback.mic_mode === mode
-                            ? "bg-accent text-slate-950"
-                            : "text-slate-400 hover:text-white"
+                            ? "bg-accent-bright text-ink"
+                            : "text-white/70 hover:text-white"
                         }`}
                       >
                         {mode}
@@ -957,11 +959,11 @@ export function TvPlayer() {
                   </div>
                 </div>
 
-                {/* Mic Volume Slider */}
+                {/* Mic volume Slider */}
                 <div className="mt-3">
                   <div className="mb-1 flex items-center justify-between text-[11px]">
-                    <span className="font-semibold text-slate-400">Mic Volume</span>
-                    <span className="font-mono text-accent">
+                    <span className="font-semibold text-white/70">Mic volume</span>
+                    <span className="font-mono text-accent-bright">
                       {playback.mic_mode === "mixer" ? "Muted (Mixer)" : `${Math.round(micVolume * 100)}%`}
                     </span>
                   </div>
@@ -972,15 +974,15 @@ export function TvPlayer() {
                     disabled={playback.mic_mode === "mixer"}
                     value={Math.round(micVolume * 100)}
                     onChange={(e) => setMicVolume(Number(e.target.value) / 100)}
-                    className="w-full accent-accent disabled:opacity-40"
+                    className="w-full accent-accent-bright disabled:opacity-40"
                   />
                 </div>
 
-                {/* Echo / Reverb Slider */}
+                {/* Echo / reverb Slider */}
                 <div className="mt-2.5">
                   <div className="mb-1 flex items-center justify-between text-[11px]">
-                    <span className="font-semibold text-slate-400">Echo / Reverb</span>
-                    <span className="font-mono text-accent">{Math.round(reverbMix * 100)}%</span>
+                    <span className="font-semibold text-white/70">Echo / reverb</span>
+                    <span className="font-mono text-accent-bright">{Math.round(reverbMix * 100)}%</span>
                   </div>
                   <input
                     type="range"
@@ -989,7 +991,7 @@ export function TvPlayer() {
                     disabled={playback.mic_mode === "mixer"}
                     value={Math.round(reverbMix * 100)}
                     onChange={(e) => setReverbMix(Number(e.target.value) / 100)}
-                    className="w-full accent-accent disabled:opacity-40"
+                    className="w-full accent-accent-bright disabled:opacity-40"
                   />
                 </div>
               </div>
@@ -999,26 +1001,26 @@ export function TvPlayer() {
           <button
             type="button"
             onClick={() => setDrawerOpen((prev) => !prev)}
-            title="Solo Search & Controls (Hotkey: S)"
-            className="inline-flex items-center gap-1.5 rounded-2xl border border-white/15 bg-slate-950/75 px-3.5 py-2.5 text-xs font-semibold text-white shadow-lg backdrop-blur-md transition hover:border-accent/50 hover:bg-slate-900"
+            title="Solo search and controls (hotkey S)"
+            className="inline-flex items-center gap-1.5 rounded-pill border border-white/10 bg-night/75 px-3.5 py-2.5 text-xs font-semibold text-white backdrop-blur-md transition duration-200 hover:border-accent-bright/50 hover:bg-night-2"
           >
-            <SlidersHorizontal className="h-4 w-4 text-accent" />
+            <SlidersHorizontal className="h-4 w-4 text-accent-bright" />
             <span className="hidden sm:inline">Solo</span>
           </button>
 
           <button
             type="button"
             onClick={() => void toggleFullscreen()}
-            title="Toggle Fullscreen (Hotkey: F)"
-            className="rounded-2xl border border-white/15 bg-slate-950/75 p-2.5 text-slate-200 shadow-lg backdrop-blur-md transition hover:border-white/30 hover:text-white"
+            title="Toggle fullscreen (hotkey F)"
+            className="rounded-full border border-white/10 bg-night/75 p-2.5 text-white backdrop-blur-md transition duration-200 hover:border-white/20 hover:text-white"
           >
             {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
           </button>
 
           <Link
             to="/"
-            title="Back to Launcher"
-            className="rounded-2xl border border-white/15 bg-slate-950/75 p-2.5 text-slate-200 shadow-lg backdrop-blur-md transition hover:border-white/30 hover:text-white"
+            title="Back to launcher"
+            className="hidden rounded-full border border-white/10 bg-night/75 p-2.5 text-white backdrop-blur-md transition duration-200 hover:border-white/20 hover:text-white sm:inline-flex"
           >
             <HomeIcon className="h-4 w-4" />
           </Link>
@@ -1027,7 +1029,7 @@ export function TvPlayer() {
 
       {/* Upper Stage: 60fps Scrolling Pitch-Guide Bar & Mid-song HD Stem Switch Banner */}
       {nowPlaying && isMediaReady ? (
-        <div className="pointer-events-none absolute inset-x-0 top-20 z-20 mx-auto flex max-w-3xl flex-col items-center gap-2 px-4 sm:top-24">
+        <div className="pointer-events-none absolute inset-x-0 top-20 z-20 mx-auto flex max-w-3xl flex-col items-center gap-2 px-4 sm:top-24 lg:max-w-4xl">
           {!playback.hide_overlay ? (
             <PitchGuideBar
               pitchGuide={pitchGuide}
@@ -1045,16 +1047,16 @@ export function TvPlayer() {
           ) : null}
 
           {hdBannerSongId === nowPlaying.song_id && !dualStemActive ? (
-            <div className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-accent/40 bg-slate-950/90 px-4 py-1.5 text-xs shadow-xl backdrop-blur-md">
-              <Sparkles className="h-3.5 w-3.5 text-accent" />
-              <span className="font-semibold text-slate-100">
-                HD AI Stems Ready — Switch Now
+            <div className="pointer-events-auto flex items-center gap-2.5 rounded-pill border border-accent-bright/40 bg-night/90 px-4 py-1.5 text-xs backdrop-blur-md">
+              <Sparkles className="h-3.5 w-3.5 text-accent-bright" />
+              <span className="font-semibold text-white">
+                HD AI stems are ready
               </span>
               <button
                 type="button"
                 disabled={switchingToHd}
                 onClick={() => void activateDualStems(nowPlaying.song_id)}
-                className="rounded-full bg-accent px-3 py-0.5 text-[11px] font-extrabold text-slate-950 transition hover:brightness-110 disabled:opacity-50"
+                className="rounded-pill bg-accent-bright px-3 py-1 text-[11px] font-semibold text-ink transition duration-200 hover:brightness-110 disabled:opacity-50"
               >
                 {switchingToHd ? "Switching..." : "Switch"}
               </button>
@@ -1062,7 +1064,7 @@ export function TvPlayer() {
                 type="button"
                 onClick={() => setHdBannerSongId(null)}
                 aria-label="Dismiss HD stem banner"
-                className="rounded-full p-0.5 text-slate-400 hover:bg-white/10 hover:text-white"
+                className="rounded-full p-0.5 text-white/70 hover:bg-white/10 hover:text-white"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -1074,34 +1076,34 @@ export function TvPlayer() {
       {/* Center Stage: Idle View OR Preparing View */}
       {!nowPlaying ? (
         <main className="relative z-10 flex h-full w-full flex-col items-center justify-center px-6">
-          <div className="flex max-w-3xl flex-col items-center gap-8 md:flex-row md:items-center md:gap-12">
+          <div className="flex max-w-4xl flex-col items-center gap-10 md:flex-row md:items-center md:gap-16">
             <div className="flex-1 text-center md:text-left">
-              <div className="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">
+              <div className="inline-flex items-center gap-2 rounded-pill border border-accent-bright/30 bg-accent-bright/10 px-3 py-1 text-xs font-semibold text-accent-bright">
                 <Music2 className="h-3.5 w-3.5" />
-                Stage Ready · Queue Empty
+                Stage ready · queue empty
               </div>
-              <h2 className="mt-4 text-3xl font-black tracking-tight text-white sm:text-5xl">
-                Pick a Song to Sing
+              <h2 className="mt-5 text-[30px] font-bold leading-[1.05] tracking-[-0.02em] text-white sm:text-[44px] lg:text-[48px]">
+                Pick a song to sing
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-slate-400 sm:text-base">
-                Scan the Phone Remote QR code to queue songs from your phone, or open Solo Search
-                directly on this Mac.
+              <p className="mx-auto mt-4 max-w-lg text-sm leading-relaxed text-white/70 sm:text-base md:mx-0">
+                Scan the Phone Remote QR code to queue songs from your phone, or open solo search
+                right here on this Mac.
               </p>
 
-              <div className="mt-6 flex flex-wrap items-center justify-center gap-3 md:justify-start">
+              <div className="mt-7 flex flex-wrap items-center justify-center gap-3 md:justify-start">
                 <button
                   type="button"
                   onClick={() => setDrawerOpen(true)}
-                  className="inline-flex items-center gap-2 rounded-2xl bg-accent px-5 py-3 text-sm font-extrabold text-slate-950  transition hover:brightness-110"
+                  className="inline-flex items-center gap-2 rounded-pill bg-accent-bright px-5 py-3 text-sm font-semibold text-ink transition duration-200 hover:brightness-110 active:scale-[0.98]"
                 >
                   <Search className="h-4 w-4" />
-                  Open Solo Search
+                  Open solo search
                 </button>
                 <Link
                   to="/library"
-                  className="inline-flex items-center gap-2 rounded-2xl border border-white/15 bg-white/5 px-4 py-3 text-sm font-semibold text-slate-200 transition hover:bg-white/10"
+                  className="inline-flex items-center gap-2 rounded-pill border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-white transition duration-200 hover:bg-white/10"
                 >
-                  Browse Library
+                  Browse library
                 </Link>
               </div>
             </div>
@@ -1117,8 +1119,8 @@ export function TvPlayer() {
         </main>
       ) : !isMediaReady ? (
         <main className="relative z-10 flex h-full w-full flex-col items-center justify-center px-6">
-          <div className="w-full max-w-md rounded-3xl border border-white/15 bg-slate-900/75 p-6 text-center shadow-2xl backdrop-blur-xl">
-            <div className="relative mx-auto h-40 w-64 overflow-hidden rounded-2xl bg-slate-800 shadow-xl">
+          <div className="w-full max-w-md rounded-card border border-white/10 bg-night-2/90 p-6 text-center shadow-soft backdrop-blur-xl sm:p-8">
+            <div className="relative mx-auto h-40 w-64 overflow-hidden rounded-card bg-night-3">
               {nowPlaying.thumbnail_url ? (
                 <img
                   src={nowPlaying.thumbnail_url}
@@ -1126,47 +1128,47 @@ export function TvPlayer() {
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <div className="flex h-full w-full items-center justify-center text-slate-500">
+                <div className="flex h-full w-full items-center justify-center text-white/70">
                   <Music2 className="h-12 w-12" />
                 </div>
               )}
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
             </div>
 
-            <h2 className="mt-5 truncate text-xl font-extrabold text-white">{nowPlaying.title}</h2>
-            <p className="mt-1 truncate text-sm text-slate-400">
+            <h2 className="mt-5 truncate text-2xl font-bold text-white">{nowPlaying.title}</h2>
+            <p className="mt-1 truncate text-sm text-white/70">
               {nowPlaying.artist || nowPlaying.source}
             </p>
 
             {nowPlaying.stage === "error" ? (
               <div className="mt-5 space-y-3">
-                <div className="flex items-center justify-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/15 p-3 text-xs text-rose-200">
-                  <AlertTriangle className="h-4 w-4 shrink-0 text-rose-400" />
+                <div className="flex items-center justify-center gap-2 rounded-control border border-accent-bright/30 bg-accent-bright/10 p-3 text-xs text-accent-bright">
+                  <AlertTriangle className="h-4 w-4 shrink-0 text-accent-bright" />
                   <span>{nowPlaying.status_message || "Failed to prepare track"}</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => void api.skip()}
-                  className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-4 py-2 text-xs font-bold text-white transition hover:bg-white/25"
+                  className="inline-flex items-center gap-2 rounded-pill bg-white/15 px-4 py-2 text-xs font-semibold text-white transition duration-200 hover:bg-white/25"
                 >
                   <SkipForward className="h-4 w-4" />
-                  Skip to Next Song
+                  Skip to next song
                 </button>
               </div>
             ) : (
               <div className="mt-5">
-                <div className="mb-2 flex items-center justify-between text-xs font-medium">
-                  <span className="inline-flex items-center gap-1.5 text-accent">
+                <div className="mb-2 flex items-center justify-between text-xs font-normal">
+                  <span className="inline-flex items-center gap-1.5 text-accent-bright">
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     {nowPlaying.status_message || "Preparing karaoke track…"}
                   </span>
-                  <span className="font-mono font-bold text-accent">
+                  <span className="font-mono font-bold text-accent-bright">
                     {nowPlaying.progress_pct}%
                   </span>
                 </div>
-                <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-800">
+                <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
                   <div
-                    className="h-full rounded-full bg-accent  transition-all duration-300"
+                    className="h-full rounded-full bg-accent-bright transition-all duration-300"
                     style={{ width: `${Math.max(4, nowPlaying.progress_pct)}%` }}
                   />
                 </div>
@@ -1182,14 +1184,14 @@ export function TvPlayer() {
           <button
             type="button"
             onClick={() => void handleUnlockAudio()}
-            className="group flex flex-col items-center gap-3 rounded-3xl border border-accent/40 bg-slate-900/90 px-8 py-6 text-center  transition hover:scale-105 hover:border-accent/60"
+            className="group flex flex-col items-center gap-3 rounded-card border border-accent-bright/40 bg-night-2/90 px-8 py-7 text-center shadow-soft transition duration-200 hover:scale-[1.02] hover:border-accent-bright/60"
           >
-            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-accent text-slate-950 shadow-lg">
+            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-accent-bright text-ink">
               <Volume2 className="h-7 w-7" />
             </div>
-            <div className="text-lg font-extrabold text-white">Click to Enable Karaoke Audio</div>
-            <div className="text-xs text-slate-300">
-              Activates real-time Key Shift, Guide Vocal crossfade &amp; stage audio
+            <div className="text-lg font-bold text-white">Click to enable karaoke audio</div>
+            <div className="text-xs text-white/70">
+              Turns on real-time key shift, guide vocal crossfade and stage audio
             </div>
           </button>
         </div>
@@ -1197,25 +1199,25 @@ export function TvPlayer() {
 
       {/* Offset adjustment toast */}
       {offsetToast ? (
-        <div className="pointer-events-none fixed bottom-36 left-1/2 z-30 -translate-x-1/2 rounded-full border border-accent/40 bg-slate-950/90 px-4 py-1.5 font-mono text-xs font-bold text-accent shadow-lg backdrop-blur-md">
+        <div className="pointer-events-none fixed bottom-36 left-1/2 z-30 -translate-x-1/2 rounded-pill border border-accent-bright/40 bg-night/90 px-4 py-1.5 font-mono text-xs font-semibold text-accent-bright shadow-soft backdrop-blur-md">
           {offsetToast}
         </div>
       ) : null}
 
-      {/* Bottom HUD: KaraokeLyrics + sleek gold-cyan progress bar */}
+      {/* Bottom HUD: KaraokeLyrics + progress bar */}
       {nowPlaying && isMediaReady ? (
-        <footer className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col justify-end bg-gradient-to-t from-black/95 via-black/55 to-transparent pb-4 pt-16 sm:pb-5">
+        <footer className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col justify-end bg-gradient-to-t from-black/95 via-black/55 to-transparent pb-5 pt-20 sm:pb-6">
           {playback.hide_overlay ? (
             <div className="pointer-events-auto mb-3 flex justify-end px-5">
               <button
                 type="button"
                 onClick={() => sendPlaybackPatch({ hide_overlay: false })}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-slate-950/75 px-3 py-1.5 text-xs font-semibold text-slate-300 backdrop-blur-md transition hover:border-accent/40 hover:text-white"
+                className="inline-flex items-center gap-1.5 rounded-pill border border-white/10 bg-night/75 px-3 py-1.5 text-xs font-semibold text-white/70 backdrop-blur-md transition duration-200 hover:border-accent-bright/40 hover:text-white"
               >
-                <Eye className="h-3.5 w-3.5 text-accent" />
+                <Eye className="h-3.5 w-3.5 text-accent-bright" />
                 {nowPlaying.vocal_type === "off_vocal"
-                  ? "Lyrics Hidden (Nicokara)"
-                  : "Lyrics Hidden"}
+                  ? "Lyrics hidden (Nicokara)"
+                  : "Lyrics hidden"}
               </button>
             </div>
           ) : (
@@ -1233,13 +1235,13 @@ export function TvPlayer() {
           )}
 
           {/* Progress & quick transport bar */}
-          <div className="pointer-events-auto mx-auto flex w-full max-w-5xl items-center gap-3 px-4 sm:px-6">
+          <div className="pointer-events-auto mx-auto flex w-full max-w-5xl items-center gap-3 px-4 sm:px-6 lg:px-8">
             <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={() => sendPlaybackPatch({ is_playing: !playback.is_playing })}
                 title={playback.is_playing ? "Pause (Space)" : "Play (Space)"}
-                className="rounded-lg bg-white/10 p-1.5 text-white backdrop-blur-md transition hover:bg-white/20"
+                className="rounded-full bg-white/10 p-1.5 text-white transition duration-200 hover:bg-white/20"
               >
                 {playback.is_playing ? (
                   <Pause className="h-3.5 w-3.5" />
@@ -1251,7 +1253,7 @@ export function TvPlayer() {
                 type="button"
                 onClick={() => sendPlaybackPatch({ position_sec: 0, is_playing: true })}
                 title="Restart"
-                className="rounded-lg bg-white/10 p-1.5 text-slate-200 backdrop-blur-md transition hover:bg-white/20 hover:text-white"
+                className="rounded-full bg-white/10 p-1.5 text-white transition duration-200 hover:bg-white/20 hover:text-white"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
               </button>
@@ -1259,7 +1261,7 @@ export function TvPlayer() {
                 type="button"
                 onClick={() => void api.skip()}
                 title="Skip"
-                className="rounded-lg bg-white/10 p-1.5 text-slate-200 backdrop-blur-md transition hover:bg-white/20 hover:text-white"
+                className="rounded-full bg-white/10 p-1.5 text-white transition duration-200 hover:bg-white/20 hover:text-white"
               >
                 <SkipForward className="h-3.5 w-3.5" />
               </button>
@@ -1272,21 +1274,21 @@ export function TvPlayer() {
               aria-valuemin={0}
               aria-valuemax={Math.round(effectiveDuration)}
               aria-valuenow={Math.round(currentTimeSec)}
-              className="group relative h-2 flex-1 cursor-pointer overflow-hidden rounded-full bg-white/15 backdrop-blur-sm"
+              className="group relative h-2 flex-1 cursor-pointer overflow-hidden rounded-full bg-white/15"
             >
               <div
-                className="h-full rounded-full bg-accent "
+                className="h-full rounded-full bg-accent-bright "
                 style={{ width: `${progressPct}%` }}
               />
             </div>
 
-            <div className="shrink-0 font-mono text-xs font-semibold text-slate-200">
+            <div className="shrink-0 font-mono text-xs font-semibold text-white/70">
               {formatTime(currentTimeSec)} / {formatTime(effectiveDuration)}
             </div>
 
             {queue.length > 0 ? (
-              <div className="hidden shrink-0 rounded-full border border-white/10 bg-slate-950/75 px-2.5 py-0.5 text-[11px] font-medium text-slate-300 md:block">
-                Next: <span className="text-accent">{queue[0].title}</span>
+              <div className="hidden shrink-0 rounded-pill border border-white/10 bg-night/75 px-2.5 py-0.5 text-[11px] font-normal text-white/70 md:block">
+                Next: <span className="text-accent-bright">{queue[0].title}</span>
               </div>
             ) : null}
           </div>

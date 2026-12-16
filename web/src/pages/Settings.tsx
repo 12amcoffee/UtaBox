@@ -234,7 +234,7 @@ export function Settings() {
     setLlmBaseUrl((prev) => prev.trim() || DEFAULT_OPENCODE_GO_BASE_URL);
     setLlmModel((prev) => prev.trim() || DEFAULT_OPENCODE_GO_MODEL);
     setTestResults({});
-    showToast("OpenCode Go preset applied — paste your key, Test Key & Save!");
+    showToast("OpenCode Go preset applied. Paste your key, then test and save.");
   }
 
   async function handleTestKey(
@@ -340,7 +340,7 @@ export function Settings() {
       setLlmKeyInput("");
       const updatedStats = await api.getStorageStats();
       setStats(updatedStats);
-      showToast("Settings saved!");
+      showToast("Settings saved");
     } catch (err) {
       const msg =
         err instanceof Error ? err.message : "Failed to save settings";
@@ -366,38 +366,43 @@ export function Settings() {
     : 0;
 
   return (
-    <div className="min-h-screen bg-[#0b0b0c] text-slate-100">
-      <div className="pointer-events-none fixed inset-x-0 top-0 h-56 bg-[radial-gradient(ellipse_at_top,_rgba(56,189,248,0.12),_transparent_70%)]" />
-
+    <div className="min-h-screen bg-paper text-ink">
       {toast && (
-        <div className="fixed inset-x-0 top-3 z-50 mx-auto flex max-w-md justify-center px-4">
+        <div className="pointer-events-none fixed inset-x-0 top-3 z-50 mx-auto flex max-w-md justify-center px-4">
           <div
-            className={`flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold shadow-xl backdrop-blur-xl ${
+            className={`flex items-center gap-2 rounded-pill border px-4 py-2 text-xs font-semibold shadow-soft ${
               toast.kind === "error"
-                ? "border-rose-400/40 bg-rose-950/90 text-rose-200"
-                : "border-accent/40 bg-[#151517]/95 text-accent"
+                ? "border-accent/30 bg-accent-wash text-ink"
+                : "border-line bg-paper text-ink"
             }`}
           >
-            {toast.kind === "success" && <Check className="h-3.5 w-3.5" />}
+            {toast.kind === "success" && (
+              <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-sage text-ink">
+                <Check className="h-3 w-3" aria-hidden="true" />
+              </span>
+            )}
             <span>{toast.message}</span>
           </div>
         </div>
       )}
 
-      <main className="relative mx-auto max-w-lg space-y-4 px-3.5 pb-28 pt-4">
-        <header className="flex items-center justify-between">
-          <div>
-            <h1 className="text-lg font-bold tracking-tight text-white">
-              Studio Settings
+      <main className="mx-auto w-full max-w-4xl px-4 pb-28 pt-6 sm:px-6 sm:pt-10">
+        <header className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
+            <h1 className="text-[28px] font-bold leading-[1.15] tracking-[-0.02em] text-ink sm:text-[34px]">
+              Studio settings
             </h1>
-            <p className="text-xs text-slate-400">
-              Smart cache quota, hybrid AI keys & audio defaults
+            <p className="mt-2 max-w-xl text-sm text-ink-3">
+              Set your cache quota, cloud AI keys, and the audio defaults for
+              your room.
             </p>
           </div>
           {sysInfo && (
-            <div className="text-right text-[10px] text-slate-400">
-              <p className="font-mono text-accent">{sysInfo.remote_url}</p>
-              <p>
+            <div className="flex min-w-0 flex-col gap-1 rounded-card border border-line bg-paper-2 px-3 py-2 text-xs text-ink-3 sm:items-end">
+              <p className="max-w-full truncate font-mono text-accent">
+                {sysInfo.remote_url}
+              </p>
+              <p className="whitespace-nowrap">
                 ffmpeg: {sysInfo.ffmpeg_available ? "OK" : "Missing"} · yt-dlp:{" "}
                 {sysInfo.yt_dlp_available ? "OK" : "Missing"}
               </p>
@@ -406,102 +411,104 @@ export function Settings() {
         </header>
 
         {error && (
-          <div className="flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200">
-            <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
+          <div className="mb-4 flex items-center gap-2 rounded-card border border-accent/30 bg-accent-wash px-4 py-3 text-[13px] text-ink">
+            <AlertCircle className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
             <span>{error}</span>
           </div>
         )}
 
         {loading ? (
-          <div className="flex items-center justify-center gap-2 py-16 text-xs text-slate-400">
-            <Loader2 className="h-5 w-5 animate-spin text-accent" />
+          <div className="flex items-center justify-center gap-2 py-16 text-sm text-ink-3">
+            <Loader2 className="h-5 w-5 animate-spin text-accent" aria-hidden="true" />
             <span>Loading studio settings...</span>
           </div>
         ) : (
-          <>
-            {/* 1. Storage & Smart Cache */}
-            <section className="space-y-3 rounded-3xl border border-white/10 bg-[#151517]/80 p-4 backdrop-blur-xl">
-              <div className="flex items-center gap-2">
-                <HardDrive className="h-4 w-4 text-accent" />
-                <h2 className="text-sm font-bold text-white">
-                  Storage & Smart Cache
-                </h2>
-              </div>
+          <div className="space-y-5">
+            {/* 1. Storage & smart cache */}
+            <section className="rounded-card border border-line bg-paper-2 p-4 shadow-soft sm:p-5">
+              <SectionHeading
+                icon={<HardDrive className="h-4 w-4" aria-hidden="true" />}
+                title="Storage & smart cache"
+                description="Choose where your library lives and how much room it can use."
+              />
 
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-300">
-                  Cache Directory
-                </label>
-                <input
-                  type="text"
-                  value={cacheDir}
-                  onChange={(e) => setCacheDir(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-[#0b0b0c]/90 px-3 py-2 font-mono text-xs text-white outline-none focus:border-accent/60"
-                />
-              </div>
+              <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="settings-cache-dir"
+                    className="mb-1.5 block text-[13px] font-semibold text-ink-2"
+                  >
+                    Cache directory
+                  </label>
+                  <input
+                    id="settings-cache-dir"
+                    type="text"
+                    value={cacheDir}
+                    onChange={(e) => setCacheDir(e.target.value)}
+                    className="field w-full font-mono"
+                  />
+                </div>
 
-              <div>
-                <span className="mb-1.5 block text-xs font-medium text-slate-300">
-                  Smart Cache Quota
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {QUOTA_PRESETS.map((preset) => {
-                    const active = maxCacheGb === preset.gb;
-                    return (
-                      <button
-                        key={preset.gb}
-                        type="button"
-                        onClick={() => setMaxCacheGb(preset.gb)}
-                        className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
-                          active
-                            ? "bg-accent text-slate-950 shadow"
-                            : "border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10"
-                        }`}
-                      >
-                        {preset.label}
-                      </button>
-                    );
-                  })}
+                <div>
+                  <span className="mb-2 block text-[13px] font-semibold text-ink-2">
+                    Smart cache quota
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {QUOTA_PRESETS.map((preset) => {
+                      const active = maxCacheGb === preset.gb;
+                      return (
+                        <button
+                          key={preset.gb}
+                          type="button"
+                          onClick={() => setMaxCacheGb(preset.gb)}
+                          aria-pressed={active}
+                          className={`${pillClass(active)} px-3 py-1.5`}
+                        >
+                          {preset.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 
               {stats && (
-                <div className="rounded-2xl border border-white/10 bg-[#0b0b0c]/75 p-3">
-                  <div className="mb-2 flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-200">
+                <div className="mt-4 rounded-control border border-line bg-white p-4">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                    <span className="text-[13px] font-semibold text-ink">
                       Used: {formatBytes(stats.used_bytes)}
                       {stats.max_cache_gb > 0
                         ? ` / ${stats.max_cache_gb} GB`
                         : " (Unlimited)"}
                     </span>
-                    <span className="text-[11px] text-slate-400">
+                    <span className="text-xs text-ink-3">
                       Mac free: {formatBytes(stats.disk_free_bytes)}
                     </span>
                   </div>
 
                   {/* Segmented disk usage bar */}
-                  <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-white/10">
+                  <div className="mt-3 flex h-2.5 w-full overflow-hidden rounded-full bg-line">
                     <div
-                      className="h-full bg-accent transition-all"
+                      className="h-full bg-accent transition-all duration-200"
                       style={{ width: `${pinnedPct}%` }}
                       title="Pinned favorites"
                     />
                     <div
-                      className="h-full bg-accent transition-all"
+                      className="h-full bg-accent-soft transition-all duration-200"
                       style={{ width: `${evictablePct}%` }}
                       title="Evictable cache"
                     />
                   </div>
 
-                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
-                    <div className="flex items-center gap-3">
-                      <span className="inline-flex items-center gap-1">
-                        <span className="h-2 w-2 rounded-full bg-accent" />
+                  <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-ink-3">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="h-2 w-2 shrink-0 rounded-full bg-accent" />
                         Pinned favorites: {formatBytes(stats.pinned_bytes)} (
                         {stats.pinned_count})
                       </span>
-                      <span className="inline-flex items-center gap-1">
-                        <span className="h-2 w-2 rounded-full bg-accent" />
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="h-2 w-2 shrink-0 rounded-full border border-accent/30 bg-accent-soft" />
                         Evictable: {formatBytes(stats.evictable_bytes)}
                       </span>
                     </div>
@@ -510,74 +517,76 @@ export function Settings() {
                       type="button"
                       onClick={() => void handlePrune()}
                       disabled={pruning}
-                      className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-slate-200 transition hover:bg-white/10 disabled:opacity-40"
+                      className="inline-flex shrink-0 items-center justify-center gap-1.5 self-start rounded-pill border border-line-strong bg-paper px-3.5 py-1.5 text-xs font-semibold text-ink transition duration-200 hover:bg-paper-3 active:scale-[0.98] disabled:opacity-40 sm:self-auto"
                     >
                       {pruning ? (
-                        <Loader2 className="h-3 w-3 animate-spin" />
+                        <Loader2
+                          className="h-3.5 w-3.5 animate-spin"
+                          aria-hidden="true"
+                        />
                       ) : (
-                        <Trash2 className="h-3 w-3" />
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       )}
-                      <span>Prune Cache Now</span>
+                      <span>Prune cache now</span>
                     </button>
                   </div>
                 </div>
               )}
             </section>
 
-            {/* 2. Pluggable Hybrid AI Providers */}
-            <section className="space-y-3 rounded-3xl border border-white/10 bg-[#151517]/80 p-4 backdrop-blur-xl">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-accent" />
-                  <h2 className="text-sm font-bold text-white">
-                    Pluggable Hybrid AI Providers
-                  </h2>
-                </div>
+            {/* 2. Hybrid AI providers */}
+            <section className="rounded-card border border-line bg-paper-2 p-4 shadow-soft sm:p-5">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <SectionHeading
+                  icon={<Sparkles className="h-4 w-4" aria-hidden="true" />}
+                  title="Hybrid AI providers"
+                  description="Pick a provider for each job. Local is free; cloud providers need an API key."
+                />
                 <button
                   type="button"
                   onClick={handleApplyOpenCodeGoPreset}
-                  className="rounded-xl border border-accent/40 bg-accent/15 px-2.5 py-1 text-[11px] font-semibold text-accent transition hover:bg-accent/25"
+                  className="shrink-0 self-start rounded-pill border border-accent/30 bg-white px-3.5 py-1.5 text-xs font-semibold text-ink transition duration-200 hover:bg-accent-wash active:scale-[0.98]"
                 >
-                  Apply OpenCode Go Preset
+                  Apply OpenCode Go preset
                 </button>
               </div>
 
-              {/* One-Key Quick Setup */}
-              <div className="space-y-2.5 rounded-2xl border border-accent/25 bg-[#0b0b0c]/85 p-3">
-                <label className="flex cursor-pointer items-center justify-between gap-3">
-                  <div>
-                    <p className="text-xs font-bold text-white">
+              {/* One-key quick setup */}
+              <div className="mt-5 space-y-3 rounded-card border border-line bg-white p-4">
+                <label className="flex cursor-pointer items-start justify-between gap-4">
+                  <span className="min-w-0">
+                    <span className="block text-[13px] font-semibold text-ink">
                       Use one shared API key across cloud providers
-                    </p>
-                    <p className="text-[11px] text-slate-400">
-                      Paste your single key once instead of per card
-                    </p>
-                  </div>
+                    </span>
+                    <span className="mt-0.5 block text-xs text-ink-3">
+                      Paste your single key once instead of on every card.
+                    </span>
+                  </span>
                   <input
                     type="checkbox"
                     checked={useSharedKey}
                     onChange={(e) => setUseSharedKey(e.target.checked)}
-                    className="h-4 w-4 rounded accent-accent"
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-accent"
                   />
                 </label>
 
                 {useSharedKey && (
                   <div className="space-y-2">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                       <input
                         type="password"
                         value={sharedKeyInput}
                         onChange={(e) => setSharedKeyInput(e.target.value)}
                         placeholder={
                           publicSettings?.ai.has_shared_key
-                            ? `Saved (${publicSettings.ai.shared_api_key_masked || "***"}) — leave blank to keep`
+                            ? `Saved (${publicSettings.ai.shared_api_key_masked || "***"}). Leave blank to keep`
                             : "Paste your OpenCode Go (oc_sk_...) or shared API key..."
                         }
                         autoComplete="off"
-                        className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#151517] px-3 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-accent/60"
+                        className="field min-w-0 flex-1 font-mono"
                       />
                       {publicSettings?.ai.has_shared_key && (
-                        <span className="shrink-0 rounded-full border border-emerald-400/30 bg-emerald-400/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
+                        <span className="inline-flex max-w-full shrink-0 items-center self-start truncate rounded-pill bg-sage px-2.5 py-1 font-mono text-[11px] font-semibold text-ink sm:self-auto">
                           {publicSettings.ai.shared_api_key_masked || "***"}
                         </span>
                       )}
@@ -585,187 +594,182 @@ export function Settings() {
                   </div>
                 )}
 
-                <p className="rounded-xl border border-white/5 bg-white/[0.03] px-2.5 py-2 text-[11px] leading-relaxed text-slate-300">
-                  <strong className="text-accent">OpenCode Go</strong> is a
-                  text-LLM service (great for{" "}
-                  <strong className="text-white">Smart Furigana</strong> &amp;
-                  poetic kanji readings). Vocal Stem Separation and Whisper Word
-                  Timing use audio models not hosted by OpenCode Go, so keep
-                  those two on <strong className="text-white">Local</strong>{" "}
-                  (free on your Mac) — you only need your single OpenCode Go key.
+                <p className="rounded-control border border-line bg-paper-2 px-3 py-2.5 text-xs leading-relaxed text-ink-2">
+                  <strong className="font-semibold text-accent">OpenCode Go</strong>{" "}
+                  is a text-LLM service (great for{" "}
+                  <strong className="font-semibold text-ink">Smart Furigana</strong>{" "}
+                  and poetic kanji readings). Vocal Stem Separation and Whisper
+                  Word Timing use audio models not hosted by OpenCode Go, so keep
+                  those two on{" "}
+                  <strong className="font-semibold text-ink">Local</strong> (free
+                  on your Mac). You only need your single OpenCode Go key.
                 </p>
               </div>
 
-              {/* Card 1: Stem Separation */}
-              <ProviderCard
-                title="Stem Separation"
-                subtitle="Phase 3 vocal/instrumental isolation"
-                icon={<Cpu className="h-3.5 w-3.5 text-accent" />}
-                options={[
-                  { value: "local", label: "Local" },
-                  { value: "replicate", label: "Replicate" },
-                  { value: "fal", label: "fal.ai" },
-                ]}
-                selected={stemsProvider}
-                onSelect={(v) =>
-                  setStemsProvider(v as "local" | "replicate" | "fal")
-                }
-                hasKey={
-                  (publicSettings?.ai.has_stems_key ?? false) ||
-                  (useSharedKey && (publicSettings?.ai.has_shared_key ?? false))
-                }
-                maskedKey={
-                  publicSettings?.ai.stems_api_key_masked ||
-                  (useSharedKey
-                    ? publicSettings?.ai.shared_api_key_masked ?? ""
-                    : "")
-                }
-                usingSharedKey={useSharedKey && isMaskedOrEmpty(stemsKeyInput)}
-                keyInput={stemsKeyInput}
-                onKeyInputChange={setStemsKeyInput}
-                testing={testingRole === "stems"}
-                testResult={testResults.stems}
-                onTest={() =>
-                  void handleTestKey("stems", stemsProvider, stemsKeyInput, {
-                    hasSavedRoleKey: publicSettings?.ai.has_stems_key,
-                  })
-                }
-              />
-
-              {/* Card 2: Word Timing ASR */}
-              <ProviderCard
-                title="Word Timing ASR"
-                subtitle="Forced alignment & syllable sweep"
-                icon={<Mic className="h-3.5 w-3.5 text-accent" />}
-                options={[
-                  { value: "local", label: "Local" },
-                  { value: "groq", label: "Groq" },
-                  { value: "openai", label: "OpenAI" },
-                ]}
-                selected={asrProvider}
-                onSelect={(v) =>
-                  setAsrProvider(
-                    v as "local" | "groq" | "openai" | "openai_compat"
-                  )
-                }
-                hasKey={
-                  (publicSettings?.ai.has_asr_key ?? false) ||
-                  (useSharedKey && (publicSettings?.ai.has_shared_key ?? false))
-                }
-                maskedKey={
-                  publicSettings?.ai.asr_api_key_masked ||
-                  (useSharedKey
-                    ? publicSettings?.ai.shared_api_key_masked ?? ""
-                    : "")
-                }
-                usingSharedKey={useSharedKey && isMaskedOrEmpty(asrKeyInput)}
-                keyInput={asrKeyInput}
-                onKeyInputChange={setAsrKeyInput}
-                testing={testingRole === "asr"}
-                testResult={testResults.asr}
-                onTest={() =>
-                  void handleTestKey("asr", asrProvider, asrKeyInput, {
-                    baseUrl: asrBaseUrl,
-                    hasSavedRoleKey: publicSettings?.ai.has_asr_key,
-                  })
-                }
-              />
-
-              {/* Card 3: Smart Furigana LLM */}
-              <ProviderCard
-                title="Smart Furigana LLM"
-                subtitle="Context-aware ruby & romaji"
-                icon={<KeyRound className="h-3.5 w-3.5 text-accent" />}
-                options={[
-                  { value: "local", label: "Local" },
-                  { value: "opencode_go", label: "OpenCode Go" },
-                  { value: "gemini", label: "Gemini" },
-                  { value: "openai", label: "OpenAI" },
-                  { value: "openai_compat", label: "Custom URL" },
-                ]}
-                selected={llmProvider}
-                onSelect={(v) => {
-                  const next = v as
-                    | "local"
-                    | "gemini"
-                    | "openai"
-                    | "opencode_go"
-                    | "openai_compat";
-                  setLlmProvider(next);
-                  if (next === "opencode_go") {
-                    setLlmBaseUrl((prev) =>
-                      prev.trim() || DEFAULT_OPENCODE_GO_BASE_URL
-                    );
-                    setLlmModel((prev) =>
-                      prev.trim() || DEFAULT_OPENCODE_GO_MODEL
-                    );
+              <div className="mt-4 space-y-4">
+                <ProviderCard
+                  title="Stem Separation"
+                  subtitle="Phase 3 vocal/instrumental isolation"
+                  icon={<Cpu className="h-3.5 w-3.5 text-accent" />}
+                  options={[
+                    { value: "local", label: "Local" },
+                    { value: "replicate", label: "Replicate" },
+                    { value: "fal", label: "fal.ai" },
+                  ]}
+                  selected={stemsProvider}
+                  onSelect={(v) =>
+                    setStemsProvider(v as "local" | "replicate" | "fal")
                   }
-                }}
-                hasKey={
-                  (publicSettings?.ai.has_llm_key ?? false) ||
-                  (useSharedKey && (publicSettings?.ai.has_shared_key ?? false))
-                }
-                maskedKey={
-                  publicSettings?.ai.llm_api_key_masked ||
-                  (useSharedKey
-                    ? publicSettings?.ai.shared_api_key_masked ?? ""
-                    : "")
-                }
-                usingSharedKey={useSharedKey && isMaskedOrEmpty(llmKeyInput)}
-                keyInput={llmKeyInput}
-                onKeyInputChange={setLlmKeyInput}
-                showCustomEndpoint={
-                  llmProvider === "opencode_go" ||
-                  llmProvider === "openai_compat"
-                }
-                baseUrl={llmBaseUrl}
-                onBaseUrlChange={setLlmBaseUrl}
-                baseUrlPlaceholder={
-                  llmProvider === "opencode_go"
-                    ? DEFAULT_OPENCODE_GO_BASE_URL
-                    : "https://your-endpoint/v1"
-                }
-                modelName={llmModel}
-                onModelNameChange={setLlmModel}
-                modelPlaceholder={
-                  llmProvider === "opencode_go"
-                    ? DEFAULT_OPENCODE_GO_MODEL
-                    : "Model ID (optional)"
-                }
-                testing={testingRole === "llm"}
-                testResult={testResults.llm}
-                onTest={() =>
-                  void handleTestKey("llm", llmProvider, llmKeyInput, {
-                    baseUrl: llmBaseUrl,
-                    model: llmModel,
-                    hasSavedRoleKey: publicSettings?.ai.has_llm_key,
-                  })
-                }
-              />
+                  hasKey={
+                    (publicSettings?.ai.has_stems_key ?? false) ||
+                    (useSharedKey && (publicSettings?.ai.has_shared_key ?? false))
+                  }
+                  maskedKey={
+                    publicSettings?.ai.stems_api_key_masked ||
+                    (useSharedKey
+                      ? publicSettings?.ai.shared_api_key_masked ?? ""
+                      : "")
+                  }
+                  usingSharedKey={useSharedKey && isMaskedOrEmpty(stemsKeyInput)}
+                  keyInput={stemsKeyInput}
+                  onKeyInputChange={setStemsKeyInput}
+                  testing={testingRole === "stems"}
+                  testResult={testResults.stems}
+                  onTest={() =>
+                    void handleTestKey("stems", stemsProvider, stemsKeyInput, {
+                      hasSavedRoleKey: publicSettings?.ai.has_stems_key,
+                    })
+                  }
+                />
+  
+                {/* Card 2: Word Timing ASR */}
+                <ProviderCard
+                  title="Word Timing ASR"
+                  subtitle="Forced alignment & syllable sweep"
+                  icon={<Mic className="h-3.5 w-3.5 text-accent" />}
+                  options={[
+                    { value: "local", label: "Local" },
+                    { value: "groq", label: "Groq" },
+                    { value: "openai", label: "OpenAI" },
+                  ]}
+                  selected={asrProvider}
+                  onSelect={(v) =>
+                    setAsrProvider(
+                      v as "local" | "groq" | "openai" | "openai_compat"
+                    )
+                  }
+                  hasKey={
+                    (publicSettings?.ai.has_asr_key ?? false) ||
+                    (useSharedKey && (publicSettings?.ai.has_shared_key ?? false))
+                  }
+                  maskedKey={
+                    publicSettings?.ai.asr_api_key_masked ||
+                    (useSharedKey
+                      ? publicSettings?.ai.shared_api_key_masked ?? ""
+                      : "")
+                  }
+                  usingSharedKey={useSharedKey && isMaskedOrEmpty(asrKeyInput)}
+                  keyInput={asrKeyInput}
+                  onKeyInputChange={setAsrKeyInput}
+                  testing={testingRole === "asr"}
+                  testResult={testResults.asr}
+                  onTest={() =>
+                    void handleTestKey("asr", asrProvider, asrKeyInput, {
+                      baseUrl: asrBaseUrl,
+                      hasSavedRoleKey: publicSettings?.ai.has_asr_key,
+                    })
+                  }
+                />
+  
+                {/* Card 3: Smart Furigana LLM */}
+                <ProviderCard
+                  title="Smart Furigana LLM"
+                  subtitle="Context-aware ruby & romaji"
+                  icon={<KeyRound className="h-3.5 w-3.5 text-accent" />}
+                  options={[
+                    { value: "local", label: "Local" },
+                    { value: "opencode_go", label: "OpenCode Go" },
+                    { value: "gemini", label: "Gemini" },
+                    { value: "openai", label: "OpenAI" },
+                    { value: "openai_compat", label: "Custom URL" },
+                  ]}
+                  selected={llmProvider}
+                  onSelect={(v) => {
+                    const next = v as
+                      | "local"
+                      | "gemini"
+                      | "openai"
+                      | "opencode_go"
+                      | "openai_compat";
+                    setLlmProvider(next);
+                    if (next === "opencode_go") {
+                      setLlmBaseUrl((prev) =>
+                        prev.trim() || DEFAULT_OPENCODE_GO_BASE_URL
+                      );
+                      setLlmModel((prev) =>
+                        prev.trim() || DEFAULT_OPENCODE_GO_MODEL
+                      );
+                    }
+                  }}
+                  hasKey={
+                    (publicSettings?.ai.has_llm_key ?? false) ||
+                    (useSharedKey && (publicSettings?.ai.has_shared_key ?? false))
+                  }
+                  maskedKey={
+                    publicSettings?.ai.llm_api_key_masked ||
+                    (useSharedKey
+                      ? publicSettings?.ai.shared_api_key_masked ?? ""
+                      : "")
+                  }
+                  usingSharedKey={useSharedKey && isMaskedOrEmpty(llmKeyInput)}
+                  keyInput={llmKeyInput}
+                  onKeyInputChange={setLlmKeyInput}
+                  showCustomEndpoint={
+                    llmProvider === "opencode_go" ||
+                    llmProvider === "openai_compat"
+                  }
+                  baseUrl={llmBaseUrl}
+                  onBaseUrlChange={setLlmBaseUrl}
+                  baseUrlPlaceholder={
+                    llmProvider === "opencode_go"
+                      ? DEFAULT_OPENCODE_GO_BASE_URL
+                      : "https://your-endpoint/v1"
+                  }
+                  modelName={llmModel}
+                  onModelNameChange={setLlmModel}
+                  modelPlaceholder={
+                    llmProvider === "opencode_go"
+                      ? DEFAULT_OPENCODE_GO_MODEL
+                      : "Model ID (optional)"
+                  }
+                  testing={testingRole === "llm"}
+                  testResult={testResults.llm}
+                  onTest={() =>
+                    void handleTestKey("llm", llmProvider, llmKeyInput, {
+                      baseUrl: llmBaseUrl,
+                      model: llmModel,
+                      hasSavedRoleKey: publicSettings?.ai.has_llm_key,
+                    })
+                  }
+                />
+              </div>
             </section>
 
-            {/* 2.5 Network Proxy (YouTube & Cloud AI) */}
-            <section className="space-y-3 rounded-3xl border border-white/10 bg-[#151517]/80 p-4 backdrop-blur-xl">
-              <div className="flex items-center gap-2">
-                <Globe className="h-4 w-4 text-accent" />
-                <h2 className="text-sm font-bold text-white">
-                  Network Proxy (YouTube &amp; Cloud AI)
-                </h2>
-              </div>
+            {/* 2.5 Network proxy */}
+            <section className="rounded-card border border-line bg-paper-2 p-4 shadow-soft sm:p-5">
+              <SectionHeading
+                icon={<Globe className="h-4 w-4" aria-hidden="true" />}
+                title="Network proxy"
+                description="Used by YouTube search and downloads, lyrics lookup, and cloud AI key checks when your local VPN or proxy isn't routing terminal traffic automatically."
+              />
 
-              <p className="text-[11px] leading-relaxed text-slate-400">
-                Used by YouTube search/downloads, lyrics lookup, and Cloud AI
-                key checks when your local VPN/proxy isn&apos;t routing Terminal
-                traffic automatically.
-              </p>
-
-              <div className="flex items-center gap-2">
+              <div className="mt-5 flex flex-col gap-2 sm:flex-row">
                 <input
                   type="text"
                   value={networkProxy}
                   onChange={(e) => setNetworkProxy(e.target.value)}
                   placeholder="http://127.0.0.1:7890 (leave blank for direct)"
-                  className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#0b0b0c]/90 px-3 py-2 font-mono text-xs text-white placeholder-slate-500 outline-none focus:border-accent/60"
+                  className="field min-w-0 flex-1 font-mono"
                 />
                 <button
                   type="button"
@@ -789,21 +793,24 @@ export function Settings() {
                       )
                       .finally(() => setTestingProxy(false));
                   }}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/10 disabled:opacity-40"
+                  className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-pill border border-line-strong bg-white px-4 py-2 text-xs font-semibold text-ink transition duration-200 hover:bg-paper-3 active:scale-[0.98] disabled:opacity-40"
                 >
                   {testingProxy ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <Loader2
+                      className="h-3.5 w-3.5 animate-spin"
+                      aria-hidden="true"
+                    />
                   ) : null}
                   <span>Test YouTube</span>
                 </button>
               </div>
 
-              <div className="flex flex-wrap gap-1.5">
+              <div className="mt-3 flex flex-wrap gap-2">
                 {[
                   { label: "7890 (Clash)", value: "http://127.0.0.1:7890" },
                   { label: "7897 (Verge)", value: "http://127.0.0.1:7897" },
                   { label: "1087 (Surge/V2Ray)", value: "http://127.0.0.1:1087" },
-                  { label: "Direct (Clear)", value: "" },
+                  { label: "Direct (clear)", value: "" },
                 ].map((preset) => {
                   const active = networkProxy.trim() === preset.value;
                   return (
@@ -814,11 +821,8 @@ export function Settings() {
                         setNetworkProxy(preset.value);
                         setProxyTestResult(null);
                       }}
-                      className={`rounded-xl px-2.5 py-1 text-[11px] font-semibold transition ${
-                        active
-                          ? "bg-accent text-slate-950"
-                          : "border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10"
-                      }`}
+                      aria-pressed={active}
+                      className={`${pillClass(active)} px-3 py-1.5`}
                     >
                       {preset.label}
                     </button>
@@ -828,169 +832,176 @@ export function Settings() {
 
               {proxyTestResult && (
                 <div
-                  className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] ${
+                  className={`mt-3 flex items-center gap-1.5 rounded-control border px-3 py-2 text-xs ${
                     proxyTestResult.ok
-                      ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-300"
-                      : "border-rose-400/30 bg-rose-500/10 text-rose-300"
+                      ? "border-sage bg-sage text-ink"
+                      : "border-accent/30 bg-accent-wash text-ink"
                   }`}
                 >
                   {proxyTestResult.ok ? (
-                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   ) : (
-                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                    <AlertCircle
+                      className="h-3.5 w-3.5 shrink-0 text-accent"
+                      aria-hidden="true"
+                    />
                   )}
                   <span>{proxyTestResult.message}</span>
                 </div>
               )}
             </section>
 
-            {/* 3. Video & Mic Defaults */}
-            <section className="space-y-3 rounded-3xl border border-white/10 bg-[#151517]/80 p-4 backdrop-blur-xl">
-              <div className="flex items-center gap-2">
-                <Video className="h-4 w-4 text-accent" />
-                <h2 className="text-sm font-bold text-white">
-                  Video & Mic Defaults
-                </h2>
-              </div>
+            {/* 3. Video & mic defaults */}
+            <section className="rounded-card border border-line bg-paper-2 p-4 shadow-soft sm:p-5">
+              <SectionHeading
+                icon={<Video className="h-4 w-4" aria-hidden="true" />}
+                title="Video & mic defaults"
+                description="Set your lyric styling, video quality, and microphone starting point."
+              />
 
-              <div>
-                <span className="mb-1.5 block text-xs font-medium text-slate-300">
-                  Karaoke Lyric Font
-                </span>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  {LYRIC_FONT_PRESETS.map((preset) => {
-                    const active = lyricFont === preset.id;
-                    return (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        onClick={() => setLyricFont(preset.id)}
-                        className={`karaoke-font-${preset.id} rounded-2xl border p-2.5 text-left transition ${
-                          active
-                            ? "border-accent bg-accent/15 text-white shadow"
-                            : "border-white/10 bg-[#0b0b0c]/75 text-slate-300 hover:bg-white/5"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-bold text-white">
-                            {preset.name}
-                          </span>
-                          <span
-                            className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                              active
-                                ? "bg-accent text-slate-950"
-                                : "bg-white/10 text-slate-300"
-                            }`}
-                          >
-                            {preset.style}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-[11px] text-slate-400">
-                          {preset.desc}
-                        </p>
-                      </button>
-                    );
-                  })}
-                </div>
-                <div
-                  className={`karaoke-font-${lyricFont} mt-2.5 rounded-2xl border border-white/10 bg-[#0b0b0c] px-3 py-3 text-center`}
-                >
-                  <p className="karaoke-stroke text-lg font-extrabold tracking-wide text-white">
-                    <span className="text-accent">沈むように</span>{" "}
-                    <span className="text-accent">溶けて</span>ゆく · 晴天 · Live
-                  </p>
-                </div>
-              </div>
-
-              <div>
-                <span className="mb-1.5 block text-xs font-medium text-slate-300">
-                  Max Video Resolution
-                </span>
-                <div className="grid grid-cols-2 gap-2">
-                  {[720, 1080].map((height) => (
-                    <button
-                      key={height}
-                      type="button"
-                      onClick={() => setVideoMaxHeight(height)}
-                      className={`rounded-xl py-2 text-xs font-semibold transition ${
-                        videoMaxHeight === height
-                          ? "bg-accent text-slate-950 shadow"
-                          : "border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10"
-                      }`}
-                    >
-                      {height}p
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <span className="mb-1.5 block text-xs font-medium text-slate-300">
-                  Default Mic Mode
-                </span>
-                <div className="grid grid-cols-2 gap-2">
-                  {[
-                    { mode: "direct" as MicMode, label: "Direct USB Mic" },
-                    { mode: "mixer" as MicMode, label: "External Mixer" },
-                  ].map((item) => (
-                    <button
-                      key={item.mode}
-                      type="button"
-                      onClick={() => setDefaultMicMode(item.mode)}
-                      className={`rounded-xl py-2 text-xs font-semibold transition ${
-                        defaultMicMode === item.mode
-                          ? "bg-accent text-slate-950 shadow"
-                          : "border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10"
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <div className="mb-1.5 flex items-center justify-between text-xs">
-                  <span className="font-medium text-slate-300">
-                    Default Mic Latency Compensation
+              <div className="mt-5 space-y-5">
+                <div>
+                  <span className="mb-2 block text-[13px] font-semibold text-ink-2">
+                    Karaoke lyric font
                   </span>
-                  <span className="font-mono font-bold text-accent">
-                    {defaultMicLatency} ms
-                  </span>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {LYRIC_FONT_PRESETS.map((preset) => {
+                      const active = lyricFont === preset.id;
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() => setLyricFont(preset.id)}
+                          aria-pressed={active}
+                          className={`karaoke-font-${preset.id} rounded-card border p-3 text-left transition duration-200 active:scale-[0.99] ${
+                            active
+                              ? "border-accent bg-accent-wash"
+                              : "border-line bg-white hover:border-line-strong hover:bg-paper-3"
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="text-[13px] font-semibold text-ink">
+                              {preset.name}
+                            </span>
+                            <span
+                              className={`shrink-0 rounded-pill px-2 py-0.5 text-[11px] font-semibold ${
+                                active
+                                  ? "bg-accent text-white"
+                                  : "bg-paper-2 text-ink-3"
+                              }`}
+                            >
+                              {preset.style}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs text-ink-3">{preset.desc}</p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div
+                    className={`karaoke-font-${lyricFont} mt-3 rounded-card border border-line bg-white px-4 py-5 text-center`}
+                  >
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-3">
+                      Preview
+                    </p>
+                    <p className="mt-2 text-lg font-bold tracking-wide text-ink">
+                      <span className="text-accent">沈むように</span>{" "}
+                      <span className="text-accent">溶けて</span>ゆく · 晴天 · Live
+                    </p>
+                  </div>
                 </div>
-                <input
-                  type="range"
-                  min={0}
-                  max={500}
-                  step={5}
-                  value={defaultMicLatency}
-                  onChange={(e) => setDefaultMicLatency(Number(e.target.value))}
-                  className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-slate-800 accent-accent"
-                  aria-label="Default Mic Latency"
-                />
-                <div className="mt-1 flex justify-between font-mono text-[10px] text-slate-500">
-                  <span>0 ms</span>
-                  <span>250 ms</span>
-                  <span>500 ms</span>
+
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <div>
+                    <span className="mb-2 block text-[13px] font-semibold text-ink-2">
+                      Max video resolution
+                    </span>
+                    <div className="grid grid-cols-2 gap-2">
+                      {[720, 1080].map((height) => (
+                        <button
+                          key={height}
+                          type="button"
+                          onClick={() => setVideoMaxHeight(height)}
+                          aria-pressed={videoMaxHeight === height}
+                          className={`${pillClass(videoMaxHeight === height)} w-full px-3 py-2`}
+                        >
+                          {height}p
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <span className="mb-2 block text-[13px] font-semibold text-ink-2">
+                      Default mic mode
+                    </span>
+                    <div className="grid grid-cols-2 gap-2">
+                      {[
+                        { mode: "direct" as MicMode, label: "Direct USB mic" },
+                        { mode: "mixer" as MicMode, label: "External mixer" },
+                      ].map((item) => (
+                        <button
+                          key={item.mode}
+                          type="button"
+                          onClick={() => setDefaultMicMode(item.mode)}
+                          aria-pressed={defaultMicMode === item.mode}
+                          className={`${pillClass(defaultMicMode === item.mode)} w-full px-3 py-2`}
+                        >
+                          {item.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="mb-2 flex items-center justify-between gap-3">
+                    <span className="text-[13px] font-semibold text-ink-2">
+                      Default mic latency compensation
+                    </span>
+                    <span className="font-mono text-xs font-semibold text-accent">
+                      {defaultMicLatency} ms
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={500}
+                    step={5}
+                    value={defaultMicLatency}
+                    onChange={(e) => setDefaultMicLatency(Number(e.target.value))}
+                    className="w-full cursor-pointer accent-accent"
+                    aria-label="Default Mic Latency"
+                  />
+                  <div className="mt-1 flex justify-between font-mono text-[11px] text-ink-3">
+                    <span>0 ms</span>
+                    <span>250 ms</span>
+                    <span>500 ms</span>
+                  </div>
                 </div>
               </div>
             </section>
 
-            {/* Save Button */}
-            <button
-              type="button"
-              onClick={() => void handleSave()}
-              disabled={saving}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-accent py-3.5 text-sm font-bold text-slate-950  transition hover:brightness-110 active:scale-[0.99] disabled:opacity-50"
-            >
-              {saving ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Save className="h-4 w-4" />
-              )}
-              <span>{saving ? "Saving Settings..." : "Save Settings"}</span>
-            </button>
-          </>
+            {/* Save action */}
+            <div className="flex flex-col-reverse gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-xs text-ink-3">
+                Your changes apply to new songs and the TV player.
+              </p>
+              <button
+                type="button"
+                onClick={() => void handleSave()}
+                disabled={saving}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-pill bg-accent px-6 py-3 text-sm font-semibold text-white transition duration-200 hover:bg-accent-strong active:scale-[0.98] disabled:opacity-50 sm:w-auto"
+              >
+                {saving ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Save className="h-4 w-4" aria-hidden="true" />
+                )}
+                <span>{saving ? "Saving settings..." : "Save settings"}</span>
+              </button>
+            </div>
+          </div>
         )}
       </main>
 
@@ -1023,6 +1034,40 @@ interface ProviderCardProps {
   onTest: () => void;
 }
 
+function SectionHeading({
+  icon,
+  title,
+  description,
+}: {
+  icon: ReactNode;
+  title: string;
+  description?: string;
+}) {
+  return (
+    <div className="flex min-w-0 flex-1 items-start gap-3">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-accent-wash text-accent">
+        {icon}
+      </span>
+      <div className="min-w-0">
+        <h2 className="text-[17px] font-semibold leading-snug tracking-[-0.01em] text-ink">
+          {title}
+        </h2>
+        {description && (
+          <p className="mt-0.5 text-[13px] leading-snug text-ink-3">{description}</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function pillClass(active: boolean): string {
+  return `rounded-pill border text-xs font-semibold transition duration-200 active:scale-[0.98] ${
+    active
+      ? "border-accent bg-accent-soft text-ink"
+      : "border-line-strong bg-white text-ink-2 hover:bg-paper-3 hover:text-ink"
+  }`;
+}
+
 function ProviderCard({
   title,
   subtitle,
@@ -1047,38 +1092,37 @@ function ProviderCard({
   onTest,
 }: ProviderCardProps) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-[#0b0b0c]/75 p-3">
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex items-center gap-2">
-          {icon}
-          <div>
-            <p className="text-xs font-bold text-white">{title}</p>
-            <p className="text-[11px] text-slate-400">{subtitle}</p>
+    <div className="rounded-card border border-line bg-white p-4">
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+        <div className="flex min-w-0 items-start gap-2.5">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-control bg-accent-wash text-accent">
+            {icon}
+          </span>
+          <div className="min-w-0">
+            <h3 className="text-[13px] font-semibold text-ink">{title}</h3>
+            <p className="mt-0.5 text-xs text-ink-3">{subtitle}</p>
           </div>
         </div>
 
         {hasKey ? (
-          <span className="rounded-full border border-emerald-400/30 bg-emerald-400/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
+          <span className="inline-flex max-w-[60%] items-center truncate rounded-pill bg-sage px-2.5 py-1 font-mono text-[11px] font-semibold text-ink">
             Key: {maskedKey || "***"}
           </span>
         ) : (
-          <span className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] text-slate-400">
+          <span className="shrink-0 rounded-pill border border-line bg-paper-2 px-2.5 py-1 text-[11px] text-ink-3">
             No key saved
           </span>
         )}
       </div>
 
-      <div className="mt-2.5 flex flex-wrap gap-1.5">
+      <div className="mt-3 flex flex-wrap gap-2">
         {options.map((opt) => (
           <button
             key={opt.value}
             type="button"
             onClick={() => onSelect(opt.value)}
-            className={`min-w-[84px] flex-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition ${
-              selected === opt.value
-                ? "bg-accent text-slate-950"
-                : "border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10"
-            }`}
+            aria-pressed={selected === opt.value}
+            className={`min-w-[84px] flex-1 ${pillClass(selected === opt.value)} px-3 py-2`}
           >
             {opt.label}
           </button>
@@ -1086,13 +1130,13 @@ function ProviderCard({
       </div>
 
       {showCustomEndpoint && (
-        <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
           <input
             type="text"
             value={baseUrl ?? ""}
             onChange={(e) => onBaseUrlChange?.(e.target.value)}
             placeholder={baseUrlPlaceholder ?? "https://api.example.com/v1"}
-            className="w-full rounded-xl border border-white/10 bg-[#151517] px-3 py-1.5 font-mono text-[11px] text-white placeholder-slate-500 outline-none focus:border-accent/60"
+            className="field w-full font-mono"
             aria-label={`${title} Base URL`}
           />
           <input
@@ -1100,13 +1144,13 @@ function ProviderCard({
             value={modelName ?? ""}
             onChange={(e) => onModelNameChange?.(e.target.value)}
             placeholder={modelPlaceholder ?? "Model ID"}
-            className="w-full rounded-xl border border-white/10 bg-[#151517] px-3 py-1.5 font-mono text-[11px] text-white placeholder-slate-500 outline-none focus:border-accent/60"
+            className="field w-full font-mono"
             aria-label={`${title} Model ID`}
           />
         </div>
       )}
 
-      <div className="mt-2.5 flex items-center gap-2">
+      <div className="mt-3 flex items-center gap-2">
         <input
           type="password"
           value={keyInput}
@@ -1115,37 +1159,42 @@ function ProviderCard({
             usingSharedKey
               ? "Using shared API key (or override here)"
               : hasKey
-              ? `Saved (${maskedKey || "***"}) — leave blank to keep`
+              ? `Saved (${maskedKey || "***"}). Leave blank to keep`
               : selected === "local"
               ? "Optional for local mode"
               : "Paste API key..."
           }
           autoComplete="off"
-          className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#151517] px-3 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-accent/60"
+          className="field min-w-0 flex-1 font-mono"
         />
         <button
           type="button"
           onClick={onTest}
           disabled={testing}
-          className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/10 disabled:opacity-40"
+          className="inline-flex shrink-0 items-center gap-1 rounded-pill border border-line-strong bg-white px-3.5 py-2 text-xs font-semibold text-ink transition duration-200 hover:bg-paper-3 active:scale-[0.98] disabled:opacity-40"
         >
-          {testing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-          <span>Test Key</span>
+          {testing ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          ) : null}
+          <span>Test key</span>
         </button>
       </div>
 
       {testResult && (
         <div
-          className={`mt-2 flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] ${
+          className={`mt-3 flex items-center gap-1.5 rounded-control border px-3 py-2 text-xs ${
             testResult.ok
-              ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-300"
-              : "border-rose-400/30 bg-rose-500/10 text-rose-300"
+              ? "border-sage bg-sage text-ink"
+              : "border-accent/30 bg-accent-wash text-ink"
           }`}
         >
           {testResult.ok ? (
-            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           ) : (
-            <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+            <AlertCircle
+              className="h-3.5 w-3.5 shrink-0 text-accent"
+              aria-hidden="true"
+            />
           )}
           <span>{testResult.message}</span>
         </div>
@@ -1153,4 +1202,5 @@ function ProviderCard({
     </div>
   );
 }
+
 export default Settings;

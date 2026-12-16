@@ -67,6 +67,10 @@ function isUrlInput(value: string): boolean {
   return trimmed.startsWith("http://") || trimmed.startsWith("https://");
 }
 
+function cx(...parts: (string | false | null | undefined)[]): string {
+  return parts.filter(Boolean).join(" ");
+}
+
 export function Remote() {
   const {
     room,
@@ -196,7 +200,7 @@ export function Remote() {
       try {
         const resolved = await api.resolveUrl(target);
         setResults([resolved]);
-        notify("Link resolved! Tap + Queue or Play Next.");
+        notify("Link resolved. Tap Queue or Play next.");
       } catch (err) {
         setSearchError(
           err instanceof Error ? err.message : "Could not resolve link"
@@ -240,7 +244,7 @@ export function Remote() {
         ...prev,
         [item.id]: playNext ? "next" : "queue",
       }));
-      notify(playNext ? "Added to Play Next!" : "Added to queue!");
+      notify(playNext ? "Added to play next" : "Added to queue");
       await api.enqueue(item, "Phone", playNext);
       await refreshRoom();
       window.setTimeout(() => {
@@ -265,7 +269,7 @@ export function Remote() {
     try {
       const updated = await api.setFavorite(nowPlaying.song_id, nextFav);
       setCurrentSongMeta(updated);
-      notify(nextFav ? "Pinned to Favorites!" : "Removed from Favorites");
+      notify(nextFav ? "Pinned to favorites" : "Removed from favorites");
     } catch (err) {
       notify(
         err instanceof Error ? err.message : "Could not update favorite",
@@ -329,7 +333,7 @@ export function Remote() {
     setUpgradePending(true);
     try {
       await api.triggerHdUpgrade(nowPlaying.song_id);
-      notify("Queued HD AI stem & pitch extraction!");
+      notify("Queued HD AI stem and pitch extraction");
       await refreshRoom();
     } catch (err) {
       notify(
@@ -368,70 +372,79 @@ export function Remote() {
       : null;
 
   return (
-    <div className="min-h-screen bg-[#0b0b0c] text-slate-100">
-      {/* Ambient top glow */}
-      <div className="pointer-events-none fixed inset-x-0 top-0 h-64 bg-[radial-gradient(ellipse_at_top,_rgba(56,189,248,0.16),_transparent_70%)]" />
-
-      {/* Toast Banner */}
+    <div className="min-h-screen bg-paper text-ink">
+      {/* Toast banner */}
       {toast && (
-        <div className="fixed inset-x-0 top-3 z-50 mx-auto flex max-w-md justify-center px-4">
+        <div className="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-4">
           <div
-            className={`flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold shadow-xl backdrop-blur-xl ${
+            role="status"
+            className={cx(
+              "pointer-events-auto flex items-center gap-2 rounded-pill border px-4 py-2 text-[12px] font-semibold shadow-soft",
               toast.kind === "error"
-                ? "border-rose-400/40 bg-rose-950/90 text-rose-200"
-                : "border-accent/40 bg-[#151517]/95 text-accent"
-            }`}
+                ? "border-accent/30 bg-accent-wash text-ink"
+                : "border-sage bg-sage text-ink"
+            )}
           >
-            {toast.kind === "success" && <Check className="h-3.5 w-3.5" />}
+            {toast.kind === "success" && (
+              <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            )}
             <span>{toast.message}</span>
           </div>
         </div>
       )}
 
-      <main className="relative mx-auto max-w-lg px-3.5 pb-40 pt-3">
-        {/* Top Bar */}
-        <header className="mb-3 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent text-slate-950 ">
-              <Sparkles className="h-4 w-4" />
+      <main className="mx-auto max-w-3xl px-4 pb-40 pt-6 sm:px-6 sm:pt-10">
+        {/* Page header */}
+        <header className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control bg-accent text-white">
+              <Sparkles className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
-              <h1 className="text-sm font-bold tracking-tight text-white">
-                Denmoku Remote
+              <h1 className="text-[28px] font-bold leading-[1.15] tracking-[-0.02em] text-ink sm:text-[34px]">
+                Denmoku remote
               </h1>
-              <p className="text-[11px] text-slate-400">
+              <p className="mt-0.5 text-[12px] text-ink-3">
                 {room?.connected_clients ?? 1} connected
               </p>
             </div>
           </div>
 
           <div
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
+            className={cx(
+              "inline-flex w-fit items-center gap-1.5 rounded-pill border px-3 py-1.5 text-[12px] font-semibold",
               connected
-                ? "border-emerald-400/25 bg-emerald-400/10 text-emerald-300"
-                : "border-amber-400/30 bg-amber-400/10 text-amber-300"
-            }`}
+                ? "border-sage bg-sage text-ink"
+                : "border-warn/30 bg-warn-wash text-warn"
+            )}
           >
             {connected ? (
-              <Wifi className="h-3 w-3" />
+              <Wifi className="h-3.5 w-3.5" aria-hidden="true" />
             ) : (
-              <WifiOff className="h-3 w-3 animate-pulse" />
+              <WifiOff className="h-3.5 w-3.5 animate-pulse" aria-hidden="true" />
             )}
             <span>{connected ? "Live" : "Reconnecting"}</span>
           </div>
         </header>
 
-        {/* Search + URL Resolver */}
-        <section className="mb-4 rounded-2xl border border-white/10 bg-[#151517]/75 p-3 shadow-lg backdrop-blur-xl">
-          <form onSubmit={handleFormSubmit} className="flex items-center gap-2">
+        {/* Search + URL resolver */}
+        <section className="mb-5 rounded-card border border-line bg-paper-2 p-4 shadow-soft sm:p-5">
+          <form
+            onSubmit={handleFormSubmit}
+            className="flex flex-col gap-2 sm:flex-row sm:items-center"
+          >
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3"
+                aria-hidden="true"
+              />
               <input
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search songs, artists, or paste URL..."
-                className="w-full rounded-xl border border-white/10 bg-[#0b0b0c]/90 py-2.5 pl-9 pr-8 text-sm text-white placeholder-slate-500 outline-none transition focus:border-accent/60 focus:ring-2 focus:ring-accent/20"
+                placeholder="Search songs, artists, or paste a link"
+                aria-label="Search songs, artists, or paste a link"
+                className="w-full rounded-control border border-line-strong bg-paper py-2.5 pl-10 pr-10 text-[14px] leading-5 text-ink outline-none transition duration-200 placeholder:text-ink-4 focus:border-accent focus:ring-2 focus:ring-accent/20"
               />
               {query && (
                 <button
@@ -442,10 +455,10 @@ export function Remote() {
                     setHasSearched(false);
                     setSearchError(null);
                   }}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-slate-400 hover:bg-white/10 hover:text-white"
+                  className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-ink-3 transition duration-200 hover:bg-line hover:text-ink"
                   aria-label="Clear search"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               )}
             </div>
@@ -454,23 +467,23 @@ export function Remote() {
               <button
                 type="submit"
                 disabled={resolving}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2.5 text-xs font-bold text-slate-950 shadow-md transition hover:brightness-105 disabled:opacity-50"
+                className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-control bg-accent px-4 text-[13px] font-semibold text-white transition duration-200 hover:bg-accent-strong active:scale-[0.98] disabled:opacity-50 sm:w-auto"
               >
                 {resolving ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                 ) : (
-                  <Link2 className="h-3.5 w-3.5" />
+                  <Link2 className="h-4 w-4" aria-hidden="true" />
                 )}
-                <span>Resolve Link</span>
+                <span>Resolve link</span>
               </button>
             ) : (
               <button
                 type="submit"
                 disabled={searching || !trimmedQuery}
-                className="inline-flex shrink-0 items-center justify-center rounded-xl bg-accent px-3.5 py-2.5 text-xs font-bold text-slate-950 transition hover:brightness-110 disabled:opacity-40"
+                className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-control bg-accent px-5 text-[13px] font-semibold text-white transition duration-200 hover:bg-accent-strong active:scale-[0.98] disabled:opacity-40 sm:w-auto"
               >
                 {searching ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                 ) : (
                   "Search"
                 )}
@@ -478,8 +491,8 @@ export function Remote() {
             )}
           </form>
 
-          {/* 3 Pill Tabs */}
-          <div className="mt-2.5 grid grid-cols-3 gap-1.5 rounded-xl bg-[#0b0b0c]/80 p-1">
+          {/* Search source tabs */}
+          <div className="mt-3 grid w-full grid-cols-3 gap-1 rounded-pill border border-line bg-paper p-1 sm:max-w-sm">
             {SEARCH_TABS.map((tab) => {
               const active = activeTab === tab.id;
               return (
@@ -487,11 +500,13 @@ export function Remote() {
                   key={tab.id}
                   type="button"
                   onClick={() => handleTabChange(tab.id)}
-                  className={`rounded-lg py-1.5 text-xs font-semibold transition-all ${
+                  aria-pressed={active}
+                  className={cx(
+                    "rounded-pill px-3 py-1.5 text-[12px] font-semibold transition duration-200",
                     active
-                      ? "bg-accent text-slate-950 "
-                      : "text-slate-400 hover:text-white"
-                  }`}
+                      ? "bg-ink text-white shadow-soft"
+                      : "text-ink-3 hover:bg-paper-2 hover:text-ink"
+                  )}
                 >
                   {tab.label}
                 </button>
@@ -500,142 +515,169 @@ export function Remote() {
           </div>
         </section>
 
-        {/* Search Results */}
+        {/* Search results */}
         {(searching || resolving || searchError || hasSearched) && (
-          <section className="mb-5 space-y-2.5">
+          <section className="mb-6">
+            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2 px-1">
+              <h2 className="text-[17px] font-semibold text-ink">Results</h2>
+              {!searching && !resolving && results.length > 0 && (
+                <span className="text-[12px] text-ink-3">
+                  {results.length} {results.length === 1 ? "track" : "tracks"}
+                </span>
+              )}
+            </div>
+
             {searchError && (
-              <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200">
-                {searchError}
+              <div
+                role="alert"
+                className="mb-3 flex items-start gap-2 rounded-card border border-accent/30 bg-accent-wash px-4 py-3 text-[13px] text-ink"
+              >
+                <AlertCircle
+                  className="mt-0.5 h-4 w-4 shrink-0 text-accent"
+                  aria-hidden="true"
+                />
+                <span className="min-w-0 break-words">{searchError}</span>
               </div>
             )}
 
             {searching || resolving ? (
-              <div className="flex items-center justify-center gap-2.5 rounded-2xl border border-white/10 bg-[#151517]/60 py-8 text-xs text-slate-300">
-                <Loader2 className="h-4 w-4 animate-spin text-accent" />
+              <div className="flex items-center justify-center gap-2.5 rounded-card border border-line bg-paper-2 py-10 text-[13px] text-ink-3">
+                <Loader2 className="h-4 w-4 animate-spin text-accent" aria-hidden="true" />
                 <span>
                   {resolving
                     ? "Resolving video link..."
-                    : `Searching ${activeTab}...`}
+                    : "Searching " + activeTab + "..."}
                 </span>
               </div>
             ) : results.length === 0 && hasSearched && !searchError ? (
-              <div className="rounded-2xl border border-white/10 bg-[#151517]/50 py-6 text-center text-xs text-slate-400">
-                No tracks found. Try another tab or paste a direct YouTube /
-                Niconico URL.
+              <div className="rounded-card border border-dashed border-line-strong bg-paper-2 px-5 py-10 text-center">
+                <Music2 className="mx-auto h-5 w-5 text-ink-3" aria-hidden="true" />
+                <p className="mx-auto mt-2 max-w-sm text-[13px] leading-relaxed text-ink-2">
+                  No tracks found. Try another tab or paste a direct YouTube /
+                  Niconico URL.
+                </p>
               </div>
             ) : (
-              results.map((item) => {
-                const feedback = enqueuedFeedback[item.id];
-                const viewsLabel = formatViews(item.view_count);
-                return (
-                  <div
-                    key={item.id}
-                    className="flex items-center gap-3 rounded-2xl border border-white/10 bg-[#151517]/80 p-2.5 backdrop-blur-md transition hover:border-white/20"
-                  >
-                    <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-xl bg-slate-900">
-                      {item.thumbnail_url ? (
-                        <img
-                          src={item.thumbnail_url}
-                          alt={item.title}
-                          className="h-full w-full object-cover"
-                          loading="lazy"
-                        />
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center bg-slate-900">
-                          <Music2 className="h-5 w-5 text-slate-500" />
+              <div className="grid gap-3 md:grid-cols-2">
+                {results.map((item) => {
+                  const feedback = enqueuedFeedback[item.id];
+                  const viewsLabel = formatViews(item.view_count);
+                  return (
+                    <article
+                      key={item.id}
+                      className="flex flex-col gap-3 rounded-card border border-line bg-paper p-3 shadow-soft transition duration-200 ease-out hover:-translate-y-0.5 hover:border-line-strong sm:p-4"
+                    >
+                      <div className="flex min-w-0 items-start gap-3">
+                        <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-control bg-paper-2 sm:h-24 sm:w-32">
+                          {item.thumbnail_url ? (
+                            <img
+                              src={item.thumbnail_url}
+                              alt={item.title}
+                              className="h-full w-full object-cover"
+                              loading="lazy"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center">
+                              <Music2 className="h-5 w-5 text-ink-3" aria-hidden="true" />
+                            </div>
+                          )}
+                          {item.duration_sec != null && (
+                            <span className="absolute bottom-1.5 right-1.5 rounded-chip bg-ink px-1.5 py-0.5 font-mono text-[11px] font-semibold leading-none text-white">
+                              {formatTime(item.duration_sec)}
+                            </span>
+                          )}
                         </div>
-                      )}
-                      {item.duration_sec != null && (
-                        <span className="absolute bottom-1 right-1 rounded bg-black/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
-                          {formatTime(item.duration_sec)}
-                        </span>
-                      )}
-                    </div>
 
-                    <div className="min-w-0 flex-1">
-                      <p className="line-clamp-2 text-sm font-semibold leading-snug text-white">
-                        {item.title}
-                      </p>
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400">
-                        <span className="truncate">
-                          {item.artist || item.channel || item.source}
-                        </span>
-                        {viewsLabel && (
-                          <span className="text-slate-500">· {viewsLabel}</span>
-                        )}
+                        <div className="min-w-0 flex-1">
+                          <p className="line-clamp-2 text-[14px] font-semibold leading-snug tracking-[-0.01em] text-ink">
+                            {item.title}
+                          </p>
+                          <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] text-ink-3">
+                            <span className="min-w-0 max-w-full truncate">
+                              {item.artist || item.channel || item.source}
+                            </span>
+                            {viewsLabel && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span>{viewsLabel}</span>
+                              </>
+                            )}
+                          </div>
+                          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                            {item.vocal_type === "off_vocal" && (
+                              <span className="rounded-pill bg-sage px-2 py-0.5 text-[11px] font-semibold leading-4 text-ink">
+                                Off vocal
+                              </span>
+                            )}
+                            {item.vocal_type === "on_vocal" && (
+                              <span className="rounded-pill bg-warn-wash px-2 py-0.5 text-[11px] font-semibold leading-4 text-warn">
+                                On vocal
+                              </span>
+                            )}
+                            <span className="rounded-pill border border-line bg-paper-2 px-2 py-0.5 text-[11px] leading-4 text-ink-3">
+                              {item.source}
+                            </span>
+                          </div>
+                        </div>
                       </div>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                        {item.vocal_type === "off_vocal" && (
-                          <span className="rounded-full border border-emerald-400/30 bg-emerald-400/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-                            OFF VOCAL
-                          </span>
-                        )}
-                        {item.vocal_type === "on_vocal" && (
-                          <span className="rounded-full border border-amber-400/30 bg-amber-400/15 px-2 py-0.5 text-[10px] font-bold text-amber-300">
-                            ON VOCAL
-                          </span>
-                        )}
-                        <span className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] text-slate-400">
-                          {item.source}
-                        </span>
-                      </div>
-                    </div>
 
-                    <div className="flex shrink-0 flex-col gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => void handleEnqueue(item, false)}
-                        className="inline-flex items-center justify-center gap-1 rounded-xl bg-accent px-2.5 py-1.5 text-[11px] font-bold text-slate-950 transition hover:brightness-110 active:scale-95"
-                      >
-                        {feedback === "queue" ? (
-                          <>
-                            <Check className="h-3 w-3" />
-                            <span>Queued</span>
-                          </>
-                        ) : (
-                          <>
-                            <Plus className="h-3 w-3" />
-                            <span>Queue</span>
-                          </>
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleEnqueue(item, true)}
-                        className="inline-flex items-center justify-center gap-1 rounded-xl border border-accent/40 bg-accent/10 px-2.5 py-1.5 text-[11px] font-semibold text-accent transition hover:bg-accent/20 active:scale-95"
-                      >
-                        {feedback === "next" ? (
-                          <>
-                            <Check className="h-3 w-3" />
-                            <span>Next!</span>
-                          </>
-                        ) : (
-                          <>
-                            <Flame className="h-3 w-3" />
-                            <span>Play Next</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                );
-              })
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => void handleEnqueue(item, false)}
+                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-pill bg-accent px-3 py-2 text-[12px] font-semibold text-white transition duration-200 hover:bg-accent-strong active:scale-[0.98]"
+                        >
+                          {feedback === "queue" ? (
+                            <>
+                              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>Queued</span>
+                            </>
+                          ) : (
+                            <>
+                              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>Queue</span>
+                            </>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleEnqueue(item, true)}
+                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-pill border border-line-strong bg-paper px-3 py-2 text-[12px] font-semibold text-ink transition duration-200 hover:border-accent hover:text-accent active:scale-[0.98]"
+                        >
+                          {feedback === "next" ? (
+                            <>
+                              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>Next</span>
+                            </>
+                          ) : (
+                            <>
+                              <Flame className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>Play next</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
             )}
           </section>
         )}
 
-        {/* Now Playing Control Card */}
-        <section className="rounded-3xl border border-white/15 bg-slate-900 p-4 shadow-2xl backdrop-blur-xl">
-          <div className="mb-3 flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-accent">
-              <Mic className="h-3.5 w-3.5" />
-              Now Playing
+        {/* Now playing control card */}
+        <section className="rounded-card border border-line bg-paper-2 p-4 shadow-soft sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="inline-flex items-center gap-1.5 text-ink-3">
+              <Mic className="h-4 w-4 text-accent" aria-hidden="true" />
+              <span className="text-[12px] font-semibold">Now playing</span>
             </span>
+
             {nowPlaying && (
-              <div className="flex flex-wrap items-center justify-end gap-1.5">
+              <div className="flex flex-wrap items-center justify-end gap-2">
                 {isHdReady ? (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-accent px-2 py-0.5 text-[10px] font-bold text-accent">
-                    <Sparkles className="h-2.5 w-2.5" />
+                  <span className="inline-flex items-center gap-1 rounded-pill bg-sage px-2.5 py-1 text-[11px] font-semibold text-ink">
+                    <Sparkles className="h-3 w-3" aria-hidden="true" />
                     HD AI
                   </span>
                 ) : nowPlaying.stage === "stage1_ready" && !activeStage2 ? (
@@ -643,54 +685,52 @@ export function Remote() {
                     type="button"
                     disabled={upgradePending}
                     onClick={() => void handleUpgradeHd()}
-                    className="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-accent/15 px-2.5 py-1 text-[11px] font-bold text-accent transition hover:bg-accent/25 disabled:opacity-50"
+                    className="inline-flex items-center gap-1 rounded-pill border border-accent/30 bg-accent-wash px-3 py-1 text-[11px] font-semibold text-ink transition duration-200 hover:bg-accent-soft disabled:opacity-50"
                   >
                     {upgradePending ? (
-                      <Loader2 className="h-3 w-3 animate-spin" />
+                      <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
                     ) : (
-                      <Sparkles className="h-3 w-3" />
+                      <Sparkles className="h-3 w-3" aria-hidden="true" />
                     )}
                     <span>Upgrade HD</span>
                   </button>
                 ) : null}
                 {nowPlaying.vocal_type === "off_vocal" && (
-                  <span className="rounded-full border border-emerald-400/30 bg-emerald-400/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-                    OFF VOCAL
+                  <span className="rounded-pill bg-sage px-2.5 py-1 text-[11px] font-semibold text-ink">
+                    Off vocal
                   </span>
                 )}
                 {nowPlaying.vocal_type === "on_vocal" && (
-                  <span className="rounded-full border border-amber-400/30 bg-amber-400/15 px-2 py-0.5 text-[10px] font-bold text-amber-300">
-                    ON VOCAL
+                  <span className="rounded-pill bg-warn-wash px-2.5 py-1 text-[11px] font-semibold text-warn">
+                    On vocal
                   </span>
                 )}
                 <button
                   type="button"
                   onClick={() => setSwitchModalOpen(true)}
-                  className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-slate-200 transition hover:border-accent/40 hover:text-accent"
+                  className="inline-flex items-center gap-1 rounded-pill border border-line-strong bg-paper px-3 py-1 text-[11px] font-semibold text-ink-2 transition duration-200 hover:border-accent hover:text-accent"
                 >
-                  <Video className="h-3 w-3" />
-                  <span>Switch Video</span>
+                  <Video className="h-3 w-3" aria-hidden="true" />
+                  <span>Switch video</span>
                 </button>
               </div>
             )}
           </div>
 
           {!nowPlaying ? (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-white/10 bg-white/[0.02] py-8 text-center">
-              <Music2 className="h-8 w-8 text-slate-500" />
-              <p className="text-sm font-semibold text-slate-300">
-                Stage is ready
-              </p>
-              <p className="max-w-xs text-xs text-slate-500">
+            <div className="mt-4 flex flex-col items-center justify-center gap-2 rounded-card border border-dashed border-line-strong bg-paper px-4 py-12 text-center">
+              <Music2 className="h-8 w-8 text-ink-3" aria-hidden="true" />
+              <p className="text-[14px] font-semibold text-ink">Stage is ready</p>
+              <p className="max-w-xs text-[12px] leading-relaxed text-ink-3">
                 Search for a track above or paste a YouTube / Niconico link to
                 start singing.
               </p>
             </div>
           ) : (
             <>
-              {/* Track Identity + Favorite */}
-              <div className="flex items-center gap-3">
-                <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-white/10 bg-slate-900">
+              {/* Track identity + favorite */}
+              <div className="mt-4 flex items-start gap-3 sm:gap-4">
+                <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-card border border-line bg-paper sm:h-24 sm:w-24">
                   {nowPlaying.thumbnail_url ? (
                     <img
                       src={nowPlaying.thumbnail_url}
@@ -699,39 +739,40 @@ export function Remote() {
                     />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center">
-                      <Music2 className="h-6 w-6 text-slate-500" />
+                      <Music2 className="h-6 w-6 text-ink-3" aria-hidden="true" />
                     </div>
                   )}
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <h2 className="truncate text-base font-bold text-white">
+                  <h2 className="truncate text-[17px] font-semibold leading-tight text-ink sm:text-[20px]">
                     {nowPlaying.title}
                   </h2>
-                  <p className="truncate text-xs text-slate-400">
+                  <p className="mt-1 truncate text-[12px] text-ink-3">
                     {nowPlaying.artist || "Unknown Artist"} ·{" "}
                     {nowPlaying.requested_by}
                   </p>
                   {(nowPlaying.stage === "preparing" ||
                     nowPlaying.stage === "stage2_processing" ||
                     activeStage2 !== null) && (
-                    <div className="mt-1.5">
-                      <div className="flex items-center justify-between text-[10px] text-accent">
+                    <div className="mt-2">
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-ink-3">
                         <span className="truncate">
                           {activeStage2?.message || nowPlaying.status_message || "Preparing..."}
                         </span>
-                        <span className="font-mono font-bold">
+                        <span className="font-mono font-semibold text-accent">
                           {activeStage2?.progress_pct ?? nowPlaying.progress_pct}%
                         </span>
                       </div>
-                      <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-white/10">
+                      <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-line">
                         <div
-                          className="h-full rounded-full bg-accent transition-all"
+                          className="h-full rounded-full bg-accent transition-all duration-300"
                           style={{
-                            width: `${Math.min(
-                              100,
-                              Math.max(5, activeStage2?.progress_pct ?? nowPlaying.progress_pct)
-                            )}%`,
+                            width:
+                              Math.min(
+                                100,
+                                Math.max(5, activeStage2?.progress_pct ?? nowPlaying.progress_pct)
+                              ) + "%",
                           }}
                         />
                       </div>
@@ -744,52 +785,53 @@ export function Remote() {
                   onClick={() => void handleToggleFavorite()}
                   disabled={favPending}
                   aria-label="Toggle favorite"
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border transition ${
+                  className={cx(
+                    "flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition duration-200",
                     currentSongMeta?.is_favorite
-                      ? "border-rose-400/40 bg-rose-500/20 text-rose-400"
-                      : "border-white/10 bg-white/5 text-slate-400 hover:text-white"
-                  }`}
+                      ? "border-accent bg-accent-wash text-accent"
+                      : "border-line-strong bg-paper text-ink-3 hover:border-accent hover:text-accent"
+                  )}
                 >
                   <Heart
-                    className={`h-5 w-5 ${
-                      currentSongMeta?.is_favorite ? "fill-current" : ""
-                    }`}
+                    className={cx("h-5 w-5", currentSongMeta?.is_favorite && "fill-current")}
+                    aria-hidden="true"
                   />
                 </button>
               </div>
 
               {nowPlaying.stage === "error" && (
-                <div className="mt-3 rounded-2xl border border-rose-500/35 bg-rose-500/10 p-3 text-xs text-rose-200">
-                  <div className="flex items-start gap-2">
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+                <div className="mt-4 rounded-card border border-accent/30 bg-accent-wash p-3 sm:p-4">
+                  <div className="flex items-start gap-2.5">
+                    <AlertCircle
+                      className="mt-0.5 h-4 w-4 shrink-0 text-accent"
+                      aria-hidden="true"
+                    />
                     <div className="min-w-0 flex-1">
-                      <p className="font-semibold text-rose-100">
-                        Video fetch failed
-                      </p>
-                      <p className="mt-0.5 break-words text-[11px] text-rose-200/85">
+                      <p className="text-[13px] font-semibold text-ink">Video fetch failed</p>
+                      <p className="mt-0.5 break-words text-[12px] leading-relaxed text-ink-2">
                         {nowPlaying.status_message ||
                           currentSongMeta?.error_message ||
                           "Could not download or resolve this track."}
                       </p>
-                      <div className="mt-2.5 flex flex-wrap gap-2">
+                      <div className="mt-3 flex flex-wrap gap-2">
                         <button
                           type="button"
                           onClick={() => void handleRetry()}
                           disabled={retryPending}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-rose-500 px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-rose-400 disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded-pill bg-accent px-4 py-2 text-[12px] font-semibold text-white transition duration-200 hover:bg-accent-strong active:scale-[0.98] disabled:opacity-50"
                         >
                           {retryPending ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                           ) : (
-                            <RotateCcw className="h-3.5 w-3.5" />
+                            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                           )}
                           <span>Retry</span>
                         </button>
                         <Link
                           to="/settings"
-                          className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-[11px] font-semibold text-slate-200 transition hover:bg-white/10"
+                          className="inline-flex items-center gap-1.5 rounded-pill border border-line-strong bg-paper px-4 py-2 text-[12px] font-semibold text-ink transition duration-200 hover:border-accent hover:text-accent"
                         >
-                          Proxy Settings
+                          Proxy settings
                         </Link>
                       </div>
                     </div>
@@ -797,30 +839,30 @@ export function Remote() {
                 </div>
               )}
 
-              {/* Progress + Transport */}
-              <div className="mt-4">
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+              {/* Progress + transport */}
+              <div className="mt-5">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-line">
                   <div
                     className="h-full rounded-full bg-accent transition-all duration-300"
-                    style={{ width: `${progressPct}%` }}
+                    style={{ width: progressPct + "%" }}
                   />
                 </div>
-                <div className="mt-1 flex justify-between font-mono text-[10px] text-slate-400">
+                <div className="mt-1.5 flex justify-between font-mono text-[11px] text-ink-3">
                   <span>{formatTime(positionSec)}</span>
                   <span>{formatTime(durationSec)}</span>
                 </div>
 
-                <div className="mt-2.5 flex items-center justify-center gap-3">
+                <div className="mt-3 flex items-center justify-center gap-3">
                   <button
                     type="button"
                     onClick={() =>
                       sendPlaybackPatch({ position_sec: 0, is_playing: true })
                     }
-                    className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-slate-200 transition hover:bg-white/10 active:scale-95"
+                    className="flex h-11 w-11 items-center justify-center rounded-full border border-line-strong bg-paper text-ink-2 transition duration-200 hover:border-accent hover:text-accent active:scale-95"
                     title="Restart from beginning"
                     aria-label="Restart song"
                   >
-                    <RotateCcw className="h-4 w-4" />
+                    <RotateCcw className="h-4 w-4" aria-hidden="true" />
                   </button>
 
                   <button
@@ -828,17 +870,17 @@ export function Remote() {
                     onClick={() =>
                       sendPlaybackPatch({ is_playing: !isPlaying })
                     }
-                    className="flex h-12 flex-1 max-w-[160px] items-center justify-center gap-2 rounded-2xl bg-accent text-sm font-bold text-slate-950  transition hover:brightness-110 active:scale-95"
+                    className="flex h-12 min-w-0 flex-1 max-w-[200px] items-center justify-center gap-2 rounded-pill bg-accent px-6 text-[14px] font-semibold text-white shadow-soft transition duration-200 hover:bg-accent-strong active:scale-[0.98]"
                     aria-label={isPlaying ? "Pause" : "Play"}
                   >
                     {isPlaying ? (
                       <>
-                        <Pause className="h-5 w-5 fill-current" />
+                        <Pause className="h-5 w-5 fill-current" aria-hidden="true" />
                         <span>Pause</span>
                       </>
                     ) : (
                       <>
-                        <Play className="h-5 w-5 fill-current" />
+                        <Play className="h-5 w-5 fill-current" aria-hidden="true" />
                         <span>Play</span>
                       </>
                     )}
@@ -848,36 +890,34 @@ export function Remote() {
                     type="button"
                     onClick={() => void handleSkip()}
                     disabled={skipPending}
-                    className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-slate-200 transition hover:bg-white/10 active:scale-95 disabled:opacity-40"
+                    className="flex h-11 w-11 items-center justify-center rounded-full border border-line-strong bg-paper text-ink-2 transition duration-200 hover:border-accent hover:text-accent active:scale-95 disabled:opacity-40"
                     title="Skip song"
                     aria-label="Skip song"
                   >
                     {skipPending ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                     ) : (
-                      <SkipForward className="h-4 w-4" />
+                      <SkipForward className="h-4 w-4" aria-hidden="true" />
                     )}
                   </button>
                 </div>
               </div>
 
-              {/* Key Shift & Tempo Steppers */}
-              <div className="mt-4 grid grid-cols-2 gap-2.5">
-                {/* Key Shift */}
-                <div className="rounded-2xl border border-white/10 bg-[#0b0b0c]/75 p-2.5">
-                  <div className="mb-1.5 flex items-center justify-between text-[11px]">
-                    <span className="font-semibold text-slate-300">
-                      Key Shift
-                    </span>
+              {/* Performance controls */}
+              <div className="mt-5 grid gap-3 md:grid-cols-2">
+                {/* Key shift */}
+                <div className="rounded-card border border-line bg-paper p-3">
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <span className="text-[12px] font-semibold text-ink-2">Key shift</span>
                     <button
                       type="button"
                       onClick={() => sendPlaybackPatch({ key_shift: 0 })}
-                      className="text-[10px] font-medium text-accent hover:underline"
+                      className="text-[11px] font-semibold text-accent hover:underline"
                     >
-                      Reset 0
+                      Reset
                     </button>
                   </div>
-                  <div className="flex items-center justify-between gap-1">
+                  <div className="flex items-center justify-between gap-2">
                     <button
                       type="button"
                       disabled={keyShift <= -6}
@@ -886,17 +926,18 @@ export function Remote() {
                           key_shift: Math.max(-6, keyShift - 1),
                         })
                       }
-                      className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-white transition hover:bg-white/10 disabled:opacity-30"
+                      className="flex h-9 w-9 items-center justify-center rounded-full border border-line-strong bg-paper-2 text-ink transition duration-200 hover:bg-line active:scale-95 disabled:opacity-30"
                       aria-label="Lower key"
                     >
-                      <Minus className="h-4 w-4" />
+                      <Minus className="h-4 w-4" aria-hidden="true" />
                     </button>
                     <span
-                      className={`font-mono text-sm font-bold ${
-                        keyShift === 0 ? "text-slate-200" : "text-accent"
-                      }`}
+                      className={cx(
+                        "font-mono text-[14px] font-bold",
+                        keyShift === 0 ? "text-ink-2" : "text-accent"
+                      )}
                     >
-                      {keyShift > 0 ? `+${keyShift}` : keyShift}
+                      {keyShift > 0 ? "+" + keyShift : keyShift}
                     </span>
                     <button
                       type="button"
@@ -906,27 +947,27 @@ export function Remote() {
                           key_shift: Math.min(6, keyShift + 1),
                         })
                       }
-                      className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-white transition hover:bg-white/10 disabled:opacity-30"
+                      className="flex h-9 w-9 items-center justify-center rounded-full border border-line-strong bg-paper-2 text-ink transition duration-200 hover:bg-line active:scale-95 disabled:opacity-30"
                       aria-label="Raise key"
                     >
-                      <Plus className="h-4 w-4" />
+                      <Plus className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
 
                 {/* Tempo */}
-                <div className="rounded-2xl border border-white/10 bg-[#0b0b0c]/75 p-2.5">
-                  <div className="mb-1.5 flex items-center justify-between text-[11px]">
-                    <span className="font-semibold text-slate-300">Tempo</span>
+                <div className="rounded-card border border-line bg-paper p-3">
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <span className="text-[12px] font-semibold text-ink-2">Tempo</span>
                     <button
                       type="button"
                       onClick={() => sendPlaybackPatch({ tempo: 1.0 })}
-                      className="text-[10px] font-medium text-accent hover:underline"
+                      className="text-[11px] font-semibold text-accent hover:underline"
                     >
                       1.00x
                     </button>
                   </div>
-                  <div className="flex items-center justify-between gap-1">
+                  <div className="flex items-center justify-between gap-2">
                     <button
                       type="button"
                       disabled={tempo <= 0.75}
@@ -935,17 +976,16 @@ export function Remote() {
                           tempo: Math.max(0.75, Number((tempo - 0.05).toFixed(2))),
                         })
                       }
-                      className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-white transition hover:bg-white/10 disabled:opacity-30"
+                      className="flex h-9 w-9 items-center justify-center rounded-full border border-line-strong bg-paper-2 text-ink transition duration-200 hover:bg-line active:scale-95 disabled:opacity-30"
                       aria-label="Decrease tempo"
                     >
-                      <Minus className="h-4 w-4" />
+                      <Minus className="h-4 w-4" aria-hidden="true" />
                     </button>
                     <span
-                      className={`font-mono text-sm font-bold ${
-                        Math.abs(tempo - 1) < 0.01
-                          ? "text-slate-200"
-                          : "text-accent"
-                      }`}
+                      className={cx(
+                        "font-mono text-[14px] font-bold",
+                        Math.abs(tempo - 1) < 0.01 ? "text-ink-2" : "text-accent"
+                      )}
                     >
                       {tempo.toFixed(2)}x
                     </span>
@@ -957,274 +997,272 @@ export function Remote() {
                           tempo: Math.min(1.25, Number((tempo + 0.05).toFixed(2))),
                         })
                       }
-                      className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-white transition hover:bg-white/10 disabled:opacity-30"
+                      className="flex h-9 w-9 items-center justify-center rounded-full border border-line-strong bg-paper-2 text-ink transition duration-200 hover:bg-line active:scale-95 disabled:opacity-30"
                       aria-label="Increase tempo"
                     >
-                      <Plus className="h-4 w-4" />
+                      <Plus className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
-              </div>
 
-              {/* Vocal Guide Slider */}
-              <div className="mt-3 rounded-2xl border border-white/10 bg-[#0b0b0c]/75 p-3">
-                <div className="mb-2 flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200">
-                    <Volume2 className="h-3.5 w-3.5 text-accent" />
-                    Vocal Guide
-                  </span>
-                  <span className="font-mono text-xs font-bold text-accent">
-                    {guideSlider}%{" "}
-                    <span className="font-sans font-normal text-slate-400">
-                      {guideSlider <= 5
-                        ? "(Off-Vocal)"
-                        : guideSlider >= 90
-                        ? "(Original)"
-                        : "(Guide)"}
+                {/* Vocal guide */}
+                <div className="rounded-card border border-line bg-paper p-3 sm:p-4 md:col-span-2">
+                  <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-ink-2">
+                      <Volume2 className="h-4 w-4 text-accent" aria-hidden="true" />
+                      Vocal guide
                     </span>
-                  </span>
-                </div>
-
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  step={1}
-                  value={guideSlider}
-                  onPointerDown={() => {
-                    isDraggingGuideRef.current = true;
-                  }}
-                  onPointerUp={() => {
-                    isDraggingGuideRef.current = false;
-                  }}
-                  onChange={(e) => {
-                    const val = Number(e.target.value);
-                    setGuideSlider(val);
-                    sendPlaybackPatch({ guide_vocal: Number((val / 100).toFixed(2)) });
-                  }}
-                  className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-slate-800 accent-accent"
-                  aria-label="Vocal Guide level"
-                />
-
-                <div className="mt-2 grid grid-cols-3 gap-1.5">
-                  {[
-                    { label: "0% Off-Vocal", val: 0 },
-                    { label: "30% Guide", val: 30 },
-                    { label: "100% Orig", val: 100 },
-                  ].map((preset) => (
-                    <button
-                      key={preset.val}
-                      type="button"
-                      onClick={() => {
-                        setGuideSlider(preset.val);
-                        sendPlaybackPatch({ guide_vocal: preset.val / 100 });
-                      }}
-                      className={`rounded-lg py-1 text-[11px] font-semibold transition ${
-                        Math.abs(guideSlider - preset.val) <= 3
-                          ? "bg-accent/20 text-accent ring-1 ring-accent/40"
-                          : "bg-white/5 text-slate-400 hover:text-white"
-                      }`}
-                    >
-                      {preset.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Toggles + Lyric Offset */}
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    sendPlaybackPatch({ show_roman: !showRoman })
-                  }
-                  className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
-                    showRoman
-                      ? "border-accent/50 bg-accent/15 text-accent"
-                      : "border-white/10 bg-white/5 text-slate-300 hover:bg-white/10"
-                  }`}
-                >
-                  <Languages className="h-3.5 w-3.5" />
-                  <span>Romaji / Pinyin</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    sendPlaybackPatch({ hide_overlay: !hideOverlay })
-                  }
-                  className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
-                    hideOverlay
-                      ? "border-accent/50 bg-accent/15 text-accent"
-                      : "border-white/10 bg-white/5 text-slate-300 hover:bg-white/10"
-                  }`}
-                >
-                  {hideOverlay ? (
-                    <EyeOff className="h-3.5 w-3.5" />
-                  ) : (
-                    <Eye className="h-3.5 w-3.5" />
-                  )}
-                  <span>{hideOverlay ? "Lyrics Hidden" : "Hide Lyrics"}</span>
-                </button>
-              </div>
-
-              {/* Lyric Offset Stepper */}
-              <div className="mt-2.5 flex items-center justify-between rounded-2xl border border-white/10 bg-[#0b0b0c]/75 px-3 py-2">
-                <div className="flex items-center gap-1.5">
-                  <Sliders className="h-3.5 w-3.5 text-accent" />
-                  <div>
-                    <p className="text-[11px] font-semibold text-slate-200">
-                      Lyric Offset
-                    </p>
-                    <p className="font-mono text-[10px] text-slate-400">
-                      {lyricOffsetMs > 0
-                        ? `+${lyricOffsetMs}`
-                        : lyricOffsetMs}{" "}
-                      ms
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={offsetPending}
-                    onClick={() => void handleLyricOffset(lyricOffsetMs - 50)}
-                    className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-semibold text-slate-200 transition hover:bg-white/10 disabled:opacity-40"
-                  >
-                    -50ms
-                  </button>
-                  <button
-                    type="button"
-                    disabled={offsetPending || lyricOffsetMs === 0}
-                    onClick={() => void handleLyricOffset(0)}
-                    className="rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-xs font-semibold text-slate-300 transition hover:bg-white/10 disabled:opacity-40"
-                  >
-                    0
-                  </button>
-                  <button
-                    type="button"
-                    disabled={offsetPending}
-                    onClick={() => void handleLyricOffset(lyricOffsetMs + 50)}
-                    className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-semibold text-slate-200 transition hover:bg-white/10 disabled:opacity-40"
-                  >
-                    +50ms
-                  </button>
-                </div>
-              </div>
-
-              {/* Mic Mode & Pitch Latency Controls */}
-              <div className="mt-2.5 rounded-2xl border border-white/10 bg-[#0b0b0c]/75 p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
-                    <Mic className="h-3.5 w-3.5 text-accent" />
-                    <span className="text-[11px] font-semibold text-slate-200">
-                      TV Mic Mode
+                    <span className="font-mono text-[12px] font-semibold text-accent">
+                      {guideSlider}%{" "}
+                      <span className="font-sans font-normal text-ink-3">
+                        {guideSlider <= 5
+                          ? "(Off-vocal)"
+                          : guideSlider >= 90
+                          ? "(Original)"
+                          : "(Guide)"}
+                      </span>
                     </span>
                   </div>
-                  <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-900 p-0.5">
-                    {(["direct", "mixer"] as MicMode[]).map((mode) => (
+
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={1}
+                    value={guideSlider}
+                    onPointerDown={() => {
+                      isDraggingGuideRef.current = true;
+                    }}
+                    onPointerUp={() => {
+                      isDraggingGuideRef.current = false;
+                    }}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      setGuideSlider(val);
+                      sendPlaybackPatch({ guide_vocal: Number((val / 100).toFixed(2)) });
+                    }}
+                    className="h-6 w-full cursor-pointer accent-accent"
+                    aria-label="Vocal Guide level"
+                  />
+
+                  <div className="mt-1 grid grid-cols-3 gap-1.5">
+                    {[
+                      { label: "0% off-vocal", val: 0 },
+                      { label: "30% guide", val: 30 },
+                      { label: "100% original", val: 100 },
+                    ].map((preset) => (
                       <button
-                        key={mode}
+                        key={preset.val}
                         type="button"
-                        onClick={() => sendPlaybackPatch({ mic_mode: mode })}
-                        className={`rounded-lg px-2.5 py-1 text-[11px] font-bold capitalize transition ${
-                          micMode === mode
-                            ? "bg-accent text-slate-950"
-                            : "text-slate-400 hover:text-white"
-                        }`}
+                        onClick={() => {
+                          setGuideSlider(preset.val);
+                          sendPlaybackPatch({ guide_vocal: preset.val / 100 });
+                        }}
+                        className={cx(
+                          "rounded-pill px-2 py-1.5 text-[11px] font-semibold transition duration-200",
+                          Math.abs(guideSlider - preset.val) <= 3
+                            ? "bg-accent text-white"
+                            : "bg-paper-2 text-ink-3 hover:text-ink"
+                        )}
                       >
-                        {mode}
+                        {preset.label}
                       </button>
                     ))}
                   </div>
                 </div>
 
-                <div className="mt-2.5 flex items-center justify-between border-t border-white/10 pt-2.5">
-                  <div>
-                    <p className="text-[11px] font-semibold text-slate-200">
-                      Mic Pitch Latency
-                    </p>
-                    <p className="font-mono text-[10px] text-slate-400">
-                      {micLatencyMs > 0 ? `+${micLatencyMs}` : micLatencyMs} ms
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        sendPlaybackPatch({
-                          mic_latency_ms: Math.max(-200, micLatencyMs - 10),
-                        })
-                      }
-                      className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-semibold text-slate-200 transition hover:bg-white/10"
-                    >
-                      -10ms
-                    </button>
-                    <button
-                      type="button"
-                      disabled={micLatencyMs === 0}
-                      onClick={() => sendPlaybackPatch({ mic_latency_ms: 0 })}
-                      className="rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-xs font-semibold text-slate-300 transition hover:bg-white/10 disabled:opacity-40"
-                    >
-                      0
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        sendPlaybackPatch({
-                          mic_latency_ms: Math.min(300, micLatencyMs + 10),
-                        })
-                      }
-                      className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-semibold text-slate-200 transition hover:bg-white/10"
-                    >
-                      +10ms
-                    </button>
+                {/* Display toggles */}
+                <div className="grid h-full grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => sendPlaybackPatch({ show_roman: !showRoman })}
+                    className={cx(
+                      "flex items-center justify-center gap-1.5 rounded-control border px-3 py-2.5 text-[12px] font-semibold transition duration-200",
+                      showRoman
+                        ? "border-accent/50 bg-accent-wash text-ink"
+                        : "border-line bg-paper text-ink-2 hover:border-line-strong"
+                    )}
+                  >
+                    <Languages className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Romaji / Pinyin</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      sendPlaybackPatch({ hide_overlay: !hideOverlay })
+                    }
+                    className={cx(
+                      "flex items-center justify-center gap-1.5 rounded-control border px-3 py-2.5 text-[12px] font-semibold transition duration-200",
+                      hideOverlay
+                        ? "border-accent/50 bg-accent-wash text-ink"
+                        : "border-line bg-paper text-ink-2 hover:border-line-strong"
+                    )}
+                  >
+                    {hideOverlay ? (
+                      <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    <span>{hideOverlay ? "Lyrics hidden" : "Hide lyrics"}</span>
+                  </button>
+                </div>
+
+                {/* Lyric offset */}
+                <div className="rounded-card border border-line bg-paper px-3 py-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Sliders className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+                      <div>
+                        <p className="text-[12px] font-semibold text-ink-2">Lyric offset</p>
+                        <p className="font-mono text-[11px] text-ink-3">
+                          {lyricOffsetMs > 0 ? "+" + lyricOffsetMs : lyricOffsetMs} ms
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        disabled={offsetPending}
+                        onClick={() => void handleLyricOffset(lyricOffsetMs - 50)}
+                        className="rounded-control border border-line-strong bg-paper-2 px-2.5 py-1 text-[12px] font-semibold text-ink transition duration-200 hover:bg-line disabled:opacity-40"
+                      >
+                        -50ms
+                      </button>
+                      <button
+                        type="button"
+                        disabled={offsetPending || lyricOffsetMs === 0}
+                        onClick={() => void handleLyricOffset(0)}
+                        className="rounded-control border border-line-strong bg-paper-2 px-2 py-1 text-[12px] font-semibold text-ink transition duration-200 hover:bg-line disabled:opacity-40"
+                      >
+                        0
+                      </button>
+                      <button
+                        type="button"
+                        disabled={offsetPending}
+                        onClick={() => void handleLyricOffset(lyricOffsetMs + 50)}
+                        className="rounded-control border border-line-strong bg-paper-2 px-2.5 py-1 text-[12px] font-semibold text-ink transition duration-200 hover:bg-line disabled:opacity-40"
+                      >
+                        +50ms
+                      </button>
+                    </div>
                   </div>
                 </div>
 
-                {/* Live Karaoke Lyric Font Switcher */}
-                <div className="mt-2.5 border-t border-white/10 pt-2.5">
-                  <div className="mb-1.5 flex items-center justify-between">
-                    <span className="text-[11px] font-semibold text-slate-200">
-                      Lyric Font
-                    </span>
-                    <span className="text-[10px] text-slate-400">
-                      Live TV update
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-4 gap-1.5">
-                    {LYRIC_FONT_OPTIONS.map((font) => {
-                      const active = lyricFont === font.id;
-                      return (
-                        <button
-                          key={font.id}
-                          type="button"
-                          onClick={() => {
-                            sendPlaybackPatch({ lyric_font: font.id });
-                            void api
-                              .updateSettings({ lyric_font: font.id })
-                              .catch(() => {});
-                          }}
-                          className={`karaoke-font-${font.id} flex flex-col items-center rounded-xl border px-1.5 py-1.5 text-center transition ${
-                            active
-                              ? "border-accent/60 bg-accent text-slate-950 shadow"
-                              : "border-white/10 bg-white/5 text-slate-200 hover:bg-white/10"
-                          }`}
-                        >
-                          <span className="text-[11px] font-bold leading-tight">
-                            {font.label}
-                          </span>
-                          <span
-                            className={`text-[9px] leading-tight ${
-                              active ? "text-slate-800" : "text-slate-400"
-                            }`}
+                {/* Mic controls + lyric font */}
+                <div className="rounded-card border border-line bg-paper p-3 sm:p-4 md:col-span-2">
+                  <div className="grid gap-3 md:grid-cols-2 md:gap-6">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <Mic className="h-4 w-4 text-accent" aria-hidden="true" />
+                        <span className="text-[12px] font-semibold text-ink-2">TV mic mode</span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-1 rounded-pill border border-line bg-paper-2 p-1">
+                        {(["direct", "mixer"] as MicMode[]).map((mode) => (
+                          <button
+                            key={mode}
+                            type="button"
+                            onClick={() => sendPlaybackPatch({ mic_mode: mode })}
+                            className={cx(
+                              "rounded-pill px-2.5 py-1 text-[11px] font-semibold capitalize transition duration-200",
+                              micMode === mode
+                                ? "bg-accent text-white"
+                                : "text-ink-3 hover:text-ink"
+                            )}
                           >
-                            {font.sub}
-                          </span>
+                            {mode}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 md:border-l md:border-t-0 md:pl-6 md:pt-0">
+                      <div>
+                        <p className="text-[12px] font-semibold text-ink-2">
+                          Mic pitch latency
+                        </p>
+                        <p className="font-mono text-[11px] text-ink-3">
+                          {micLatencyMs > 0 ? "+" + micLatencyMs : micLatencyMs} ms
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            sendPlaybackPatch({
+                              mic_latency_ms: Math.max(-200, micLatencyMs - 10),
+                            })
+                          }
+                          className="rounded-control border border-line-strong bg-paper-2 px-2.5 py-1 text-[12px] font-semibold text-ink transition duration-200 hover:bg-line"
+                        >
+                          -10ms
                         </button>
-                      );
-                    })}
+                        <button
+                          type="button"
+                          disabled={micLatencyMs === 0}
+                          onClick={() => sendPlaybackPatch({ mic_latency_ms: 0 })}
+                          className="rounded-control border border-line-strong bg-paper-2 px-2 py-1 text-[12px] font-semibold text-ink transition duration-200 hover:bg-line disabled:opacity-40"
+                        >
+                          0
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            sendPlaybackPatch({
+                              mic_latency_ms: Math.min(300, micLatencyMs + 10),
+                            })
+                          }
+                          className="rounded-control border border-line-strong bg-paper-2 px-2.5 py-1 text-[12px] font-semibold text-ink transition duration-200 hover:bg-line"
+                        >
+                          +10ms
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Live karaoke lyric font switcher */}
+                  <div className="mt-3 border-t border-line pt-3">
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <span className="text-[12px] font-semibold text-ink-2">Lyric font</span>
+                      <span className="text-[11px] text-ink-3">Live TV update</span>
+                    </div>
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {LYRIC_FONT_OPTIONS.map((font) => {
+                        const active = lyricFont === font.id;
+                        return (
+                          <button
+                            key={font.id}
+                            type="button"
+                            onClick={() => {
+                              sendPlaybackPatch({ lyric_font: font.id });
+                              void api
+                                .updateSettings({ lyric_font: font.id })
+                                .catch(() => {});
+                            }}
+                            className={cx(
+                              "karaoke-font-" + font.id,
+                              "flex flex-col items-center gap-0.5 rounded-control border px-1.5 py-2 text-center transition duration-200",
+                              active
+                                ? "border-accent bg-accent text-white shadow-soft"
+                                : "border-line bg-paper-2 text-ink-2 hover:border-line-strong"
+                            )}
+                          >
+                            <span className="text-[12px] font-semibold leading-tight">
+                              {font.label}
+                            </span>
+                            <span
+                              className={cx(
+                                "text-[11px] leading-tight",
+                                active ? "text-white" : "text-ink-3"
+                              )}
+                            >
+                              {font.sub}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1233,7 +1271,7 @@ export function Remote() {
         </section>
       </main>
 
-      {/* Up Next Drawer */}
+      {/* Up next drawer */}
       <QueueDrawer
         queue={queue}
         isOpen={queueOpen}
@@ -1244,7 +1282,7 @@ export function Remote() {
         onNotify={notify}
       />
 
-      {/* Switch Video Modal */}
+      {/* Switch video modal */}
       {nowPlaying && (
         <SwitchVideoModal
           isOpen={switchModalOpen}
@@ -1256,12 +1294,12 @@ export function Remote() {
           onSwitched={(updated) => {
             setCurrentSongMeta(updated);
             void refreshRoom();
-            notify("Switched video source!");
+            notify("Switched video source");
           }}
         />
       )}
 
-      {/* Bottom Mobile Navigation */}
+      {/* Bottom mobile navigation */}
       <BottomNav queueCount={queue.length} />
     </div>
   );

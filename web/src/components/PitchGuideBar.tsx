@@ -258,7 +258,7 @@ export function PitchGuideBar({
             trailRef.current.shift();
           }
 
-          // Draw target cyan melody bars
+          // Draw target melody bars
           if (notes.length > 0) {
             const winStart = tNow - WINDOW_SEC * PLAYHEAD_RATIO - 0.5;
             const winEnd = tNow + WINDOW_SEC * (1 - PLAYHEAD_RATIO) + 0.5;
@@ -436,7 +436,7 @@ export function PitchGuideBar({
   return (
     <div
       ref={containerRef}
-      className={`relative h-[74px] w-full overflow-hidden rounded-2xl border border-white/10 bg-slate-950/65 shadow-lg backdrop-blur-md sm:h-[82px] ${className}`}
+      className={`relative h-[74px] w-full overflow-hidden rounded-card border border-white/10 bg-night/70 shadow-soft backdrop-blur-md sm:h-[88px] lg:h-[96px] ${className}`}
     >
       <canvas ref={canvasRef} className="block h-full w-full" />
 
@@ -446,23 +446,23 @@ export function PitchGuideBar({
           <button
             type="button"
             onClick={onEnableMic}
-            className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-yellow-400/35 bg-slate-900/85 px-2.5 py-1 text-[11px] font-semibold text-yellow-300 shadow transition hover:border-yellow-400/70 hover:bg-slate-800"
+            className="pointer-events-auto inline-flex items-center gap-1.5 rounded-pill border border-accent-bright/40 bg-night-2/90 px-2.5 py-1 text-[11px] font-semibold text-accent-bright shadow-soft transition duration-200 hover:border-accent-bright/70 hover:bg-night-3"
           >
             <Mic className="h-3 w-3" />
-            <span>Enable Mic to Score</span>
+            <span>Enable mic to score</span>
           </button>
         ) : isBuildingPitch ? (
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/30 bg-slate-900/85 px-2.5 py-1 text-[11px] font-medium text-sky-300">
+          <div className="inline-flex items-center gap-1.5 rounded-pill border border-accent-bright/25 bg-night-2/85 px-2.5 py-1 text-[11px] font-normal text-accent-bright">
             <Loader2 className="h-3 w-3 animate-spin" />
             <span>
-              Building Pitch Bar...
+              Building pitch bar…
               {stage2Progress ? ` ${Math.round(stage2Progress.progress_pct)}%` : ""}
             </span>
           </div>
         ) : !pitchGuide ? (
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-slate-900/75 px-2.5 py-1 text-[10px] font-medium text-slate-300">
-            <Mic className="h-3 w-3 text-emerald-400" />
-            <span>Mic Active · Pitch Tracking</span>
+          <div className="inline-flex items-center gap-1.5 rounded-pill border border-white/10 bg-night-2/85 px-2.5 py-1 text-[11px] font-normal text-white/70">
+            <Mic className="h-3 w-3 text-sage" />
+            <span>Mic active · pitch tracking</span>
           </div>
         ) : null}
 
@@ -471,19 +471,19 @@ export function PitchGuideBar({
 
       {/* Building pitch pill when mic is off and pitch bar is still processing */}
       {!micActive && isBuildingPitch ? (
-        <div className="pointer-events-none absolute bottom-2 left-2.5 inline-flex items-center gap-1.5 rounded-full border border-sky-400/25 bg-slate-900/80 px-2.5 py-0.5 text-[10px] font-medium text-sky-300">
+        <div className="pointer-events-none absolute bottom-2 left-2.5 inline-flex items-center gap-1.5 rounded-pill border border-accent-bright/25 bg-night-2/85 px-2.5 py-0.5 text-[11px] font-normal text-accent-bright">
           <Loader2 className="h-2.5 w-2.5 animate-spin" />
           <span>
-            Building Pitch Bar...
+            Building pitch bar…
             {stage2Progress ? ` ${Math.round(stage2Progress.progress_pct)}%` : ""}
           </span>
         </div>
       ) : null}
 
-      {/* Top-right gold SCORE badge */}
-      <div className="pointer-events-none absolute right-2.5 top-2 inline-flex items-center gap-1.5 rounded-full border border-yellow-400/35 bg-slate-950/85 px-3 py-1 shadow-[0_0_16px_rgba(250,204,21,0.18)]">
-        <Sparkles className="h-3 w-3 text-yellow-400" />
-        <span className="font-mono text-xs font-extrabold tracking-wider text-yellow-300">
+      {/* Top-right score badge */}
+      <div className="pointer-events-none absolute right-2.5 top-2 inline-flex items-center gap-1.5 rounded-pill border border-accent-bright/30 bg-night/80 px-3 py-1 shadow-soft">
+        <Sparkles className="h-3 w-3 text-accent-bright-2" />
+        <span className="font-mono text-xs font-semibold tracking-wider text-accent-bright">
           SCORE {liveScore.toFixed(1)}
         </span>
       </div>

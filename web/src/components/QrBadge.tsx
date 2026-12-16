@@ -61,7 +61,7 @@ export function QrBadge({
       width: mode === "large" ? 220 : 180,
       errorCorrectionLevel: "M",
       color: {
-        dark: "#0b0b0c",
+        dark: "#000000",
         light: "#ffffff",
       },
     })
@@ -105,34 +105,34 @@ export function QrBadge({
   if (mode === "large") {
     return (
       <div
-        className={`flex flex-col items-center rounded-2xl border border-white/15 bg-slate-900/75 p-5 text-center shadow-2xl backdrop-blur-xl ${className}`}
+        className={`flex flex-col items-center rounded-card border border-line bg-paper-2 p-5 text-center shadow-soft sm:p-6 ${className}`}
       >
         <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-accent">
-          <Smartphone className="h-4 w-4" />
-          Phone Denmoku Remote
+          <Smartphone className="h-4 w-4" aria-hidden="true" />
+          Phone Denmoku remote
         </div>
 
-        <div className="flex h-44 w-44 items-center justify-center overflow-hidden rounded-2xl bg-white p-2.5  sm:h-48 sm:w-48">
+        <div className="flex h-44 w-44 items-center justify-center overflow-hidden rounded-card border border-line bg-white p-2.5 sm:h-48 sm:w-48">
           {svgMarkup ? (
             <div
               className="h-full w-full [&>svg]:h-full [&>svg]:w-full"
               dangerouslySetInnerHTML={{ __html: svgMarkup }}
             />
           ) : (
-            <QrCode className="h-16 w-16 animate-pulse text-slate-400" />
+            <QrCode className="h-16 w-16 animate-pulse text-ink-3" aria-hidden="true" />
           )}
         </div>
 
-        <p className="mt-3 text-xs text-slate-300">
+        <p className="mt-3 text-xs text-ink-3">
           Scan with your phone camera on the same Wi-Fi
         </p>
 
-        <div className="mt-2.5 flex max-w-full items-center gap-2 rounded-xl border border-white/10 bg-slate-950/80 px-3 py-1.5">
+        <div className="mt-3 flex max-w-full items-center gap-2 rounded-control border border-line bg-white px-3 py-1.5">
           <a
             href={remoteUrl}
             target="_blank"
             rel="noreferrer"
-            className="truncate font-mono text-xs text-accent hover:text-accent hover:underline"
+            className="truncate font-mono text-xs text-accent transition-colors duration-200 hover:text-accent-strong hover:underline"
           >
             {displayHost}
           </a>
@@ -140,15 +140,20 @@ export function QrBadge({
             type="button"
             onClick={handleCopy}
             title="Copy Remote URL"
-            className="shrink-0 rounded-md p-1 text-slate-400 transition hover:bg-white/10 hover:text-white"
+            aria-label="Copy remote URL"
+            className="shrink-0 rounded-control p-1 text-ink-3 transition-colors duration-200 hover:bg-paper-2 hover:text-ink"
           >
-            {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied ? (
+              <Check className="h-3.5 w-3.5 text-ink" aria-hidden="true" />
+            ) : (
+              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
           </button>
         </div>
 
         {connectedClients > 0 ? (
-          <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
-            <Users className="h-3 w-3" />
+          <div className="mt-3 inline-flex items-center gap-1.5 rounded-pill bg-sage px-2.5 py-1 text-[11px] font-medium text-ink">
+            <Users className="h-3 w-3" aria-hidden="true" />
             {connectedClients} {connectedClients === 1 ? "device" : "devices"} connected
           </div>
         ) : null}
@@ -161,29 +166,29 @@ export function QrBadge({
       <button
         type="button"
         onClick={() => setModalOpen(true)}
-        title="Click to enlarge Remote QR code"
-        className={`group flex items-center gap-2.5 rounded-2xl border border-white/15 bg-slate-950/75 p-2 pr-3 text-left shadow-lg backdrop-blur-md transition hover:border-accent/50 hover:bg-slate-900/85 ${className}`}
+        title="Click to enlarge the remote QR code"
+        className={`group flex items-center gap-2.5 rounded-card border border-line bg-white p-2 pr-3 text-left shadow-soft transition duration-200 ease-brand hover:border-line-strong hover:bg-paper-2 ${className}`}
       >
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1 shadow-sm">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-control border border-line bg-white p-1">
           {svgMarkup ? (
             <div
               className="h-full w-full [&>svg]:h-full [&>svg]:w-full"
               dangerouslySetInnerHTML={{ __html: svgMarkup }}
             />
           ) : (
-            <QrCode className="h-6 w-6 text-slate-700" />
+            <QrCode className="h-6 w-6 text-ink-3" aria-hidden="true" />
           )}
         </div>
 
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 text-[11px] font-semibold text-accent">
-            <span>Phone Remote</span>
-            <span className="inline-flex items-center gap-0.5 rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-white">
-              <Users className="h-2.5 w-2.5 text-emerald-400" />
+            <span>Phone remote</span>
+            <span className="inline-flex items-center gap-0.5 rounded-full bg-paper-2 px-1.5 py-0.5 text-[11px] font-bold text-ink">
+              <Users className="h-2.5 w-2.5 text-ink-3" aria-hidden="true" />
               {connectedClients}
             </span>
           </div>
-          <div className="max-w-[140px] truncate font-mono text-[11px] text-slate-200 group-hover:text-white">
+          <div className="max-w-[140px] truncate font-mono text-[11px] text-ink-2 group-hover:text-ink">
             {displayHost}
           </div>
         </div>
@@ -191,66 +196,68 @@ export function QrBadge({
 
       {modalOpen ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-night/60 p-4"
           onClick={() => setModalOpen(false)}
         >
           <div
-            className="relative w-full max-w-sm rounded-3xl border border-white/15 bg-slate-900/95 p-6 text-center shadow-2xl"
+            className="relative max-h-full w-full max-w-sm overflow-y-auto rounded-card border border-line bg-paper p-6 text-center shadow-soft"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
               onClick={() => setModalOpen(false)}
               aria-label="Close QR modal"
-              className="absolute right-4 top-4 rounded-full p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-white"
+              className="absolute right-4 top-4 rounded-full p-1.5 text-ink-3 transition-colors duration-200 hover:bg-paper-2 hover:text-ink"
             >
-              <X className="h-5 w-5" />
+              <X className="h-5 w-5" aria-hidden="true" />
             </button>
 
-            <div className="mb-1 inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">
-              <Smartphone className="h-3.5 w-3.5" />
-              Scan to Control TV
+            <div className="mb-1 inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent-wash px-3 py-1 text-xs font-semibold text-ink">
+              <Smartphone className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+              Scan to control TV
             </div>
-            <h3 className="mt-2 text-lg font-bold text-white">Phone Denmoku Remote</h3>
-            <p className="mt-1 text-xs text-slate-400">
+            <h3 className="mt-2 text-[17px] font-bold tracking-[-0.01em] text-ink">
+              Phone Denmoku remote
+            </h3>
+            <p className="mt-1 text-sm text-ink-3">
               Connect your phone to the same Wi-Fi and scan below to search &amp; control playback.
             </p>
 
-            <div className="mx-auto mt-5 flex h-56 w-56 items-center justify-center overflow-hidden rounded-2xl bg-white p-3 ">
+            <div className="mx-auto mt-5 flex h-56 w-56 items-center justify-center overflow-hidden rounded-card border border-line bg-white p-3">
               {svgMarkup ? (
                 <div
                   className="h-full w-full [&>svg]:h-full [&>svg]:w-full"
                   dangerouslySetInnerHTML={{ __html: svgMarkup }}
                 />
               ) : (
-                <QrCode className="h-20 w-20 text-slate-400" />
+                <QrCode className="h-20 w-20 animate-pulse text-ink-3" aria-hidden="true" />
               )}
             </div>
 
-            <div className="mt-5 flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-slate-950/90 px-3.5 py-2">
-              <span className="truncate font-mono text-xs text-accent">{remoteUrl}</span>
+            <div className="mt-5 flex items-center justify-center gap-2 rounded-control border border-line bg-paper-2 px-3.5 py-2">
+              <span className="min-w-0 truncate font-mono text-xs text-accent">{remoteUrl}</span>
               <button
                 type="button"
                 onClick={handleCopy}
-                className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1 text-xs font-medium text-white transition hover:bg-white/20"
+                className="inline-flex shrink-0 items-center gap-1 rounded-control bg-accent px-2.5 py-1.5 text-xs font-semibold text-white transition-colors duration-200 hover:bg-accent-strong"
               >
                 {copied ? (
                   <>
-                    <Check className="h-3.5 w-3.5 text-emerald-400" />
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
                     Copied
                   </>
                 ) : (
                   <>
-                    <Copy className="h-3.5 w-3.5" />
+                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                     Copy
                   </>
                 )}
               </button>
             </div>
 
-            <div className="mt-3 text-xs text-slate-400">
+            <div className="mt-3 text-xs text-ink-3">
               Connected clients:{" "}
-              <span className="font-semibold text-emerald-300">{connectedClients}</span>
+              <span className="font-semibold text-ink">{connectedClients}</span>
             </div>
           </div>
         </div>

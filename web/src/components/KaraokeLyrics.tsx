@@ -20,6 +20,11 @@ const GRADIENT_TEXT_STYLE: CSSProperties = {
   WebkitTextFillColor: "transparent",
 };
 
+const COUNTDOWN_DOT_STYLE: CSSProperties = {
+  backgroundImage: "linear-gradient(90deg, #facc15 0%, #38bdf8 100%)",
+  boxShadow: "0 0 16px rgba(250, 204, 21, 0.75)",
+};
+
 const FURIGANA_BASE_STYLE: CSSProperties = {
   WebkitTextStroke: "2px rgba(4, 8, 18, 0.96)",
   paintOrder: "stroke fill",
@@ -165,12 +170,12 @@ function ActiveTokenView({
     <span className="inline-flex flex-col items-center align-bottom">
       <span className="relative inline-block whitespace-pre leading-none">
         {/* Base white + thick high-contrast stroke */}
-        <ruby className="karaoke-ruby karaoke-stroke font-black tracking-wide text-white">
+        <ruby className="karaoke-ruby karaoke-stroke font-bold tracking-wide text-white">
           {token.text}
           {token.ruby ? <rt style={FURIGANA_BASE_STYLE}>{token.ruby}</rt> : null}
         </ruby>
 
-        {/* Gold-to-cyan left-to-right clipped sweep fill */}
+        {/* Left-to-right karaoke sweep fill */}
         {showSweep ? (
           <span
             aria-hidden="true"
@@ -180,7 +185,7 @@ function ActiveTokenView({
             }}
           >
             <ruby
-              className="karaoke-ruby font-black tracking-wide"
+              className="karaoke-ruby font-bold tracking-wide"
               style={{
                 WebkitTextStroke: "0px transparent",
                 textShadow: "none",
@@ -197,7 +202,7 @@ function ActiveTokenView({
         <span
           className="karaoke-stroke-sm mt-1.5 px-0.5 text-xs font-bold tracking-wide sm:text-sm md:text-base"
           style={{
-            color: pct > 10 ? "#7dd3fc" : "rgba(226, 232, 240, 0.9)",
+            color: pct > 10 ? "#7dd3fc" : "rgba(255, 255, 255, 0.9)",
           }}
         >
           {token.roman}
@@ -217,7 +222,7 @@ function PreviewLineView({
   const tokens = getLineTokens(line);
 
   return (
-    <div className="flex flex-wrap items-end justify-center gap-x-0.5 gap-y-2 pt-3 text-center text-xl font-bold tracking-wide text-slate-100/90 sm:text-2xl lg:text-3xl">
+    <div className="flex flex-wrap items-end justify-center gap-x-0.5 gap-y-2 pt-3 text-center text-xl font-bold tracking-wide text-white/90 sm:text-2xl lg:text-3xl">
       {tokens.map((token, idx) => (
         <span key={idx} className="inline-flex flex-col items-center align-bottom">
           <ruby className="karaoke-ruby karaoke-stroke-sm whitespace-pre leading-none">
@@ -230,7 +235,7 @@ function PreviewLineView({
                   paddingBottom: "0.2em",
                   fontSize: "0.42em",
                   lineHeight: 1.15,
-                  color: "rgba(226, 232, 240, 0.9)",
+                  color: "rgba(255, 255, 255, 0.9)",
                 }}
               >
                 {token.ruby}
@@ -238,7 +243,7 @@ function PreviewLineView({
             ) : null}
           </ruby>
           {showRoman && token.roman ? (
-            <span className="karaoke-stroke-sm mt-1 px-0.5 text-[11px] font-semibold text-slate-300/85 sm:text-xs">
+            <span className="karaoke-stroke-sm mt-1 px-0.5 text-[11px] font-semibold text-white/70 sm:text-xs">
               {token.roman}
             </span>
           ) : null}
@@ -262,11 +267,10 @@ function CountdownDots({ timeUntilNext }: { timeUntilNext: number }) {
         return (
           <span
             key={dot}
-            className={`h-3.5 w-3.5 rounded-full border border-slate-950/90 transition-all duration-200 sm:h-4 sm:w-4 ${
-              lit
-                ? "scale-110 bg-gradient-to-r from-yellow-400 to-sky-400 shadow-[0_0_16px_rgba(250,204,21,0.75)]"
-                : "scale-95 bg-white/30"
+            className={`h-3.5 w-3.5 rounded-full border border-night transition-all duration-200 sm:h-4 sm:w-4 ${
+              lit ? "scale-110" : "scale-95 bg-white/30"
             }`}
+            style={lit ? COUNTDOWN_DOT_STYLE : undefined}
           />
         );
       })}
@@ -305,13 +309,13 @@ function UnsyncedLyricsView({
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col items-center">
-      <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-white/10 bg-slate-950/75 px-3 py-1 text-xs font-medium text-slate-300 backdrop-blur-md">
-        <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
-        Unsynced Lyrics · Auto-Scroll
+      <div className="mb-2 inline-flex items-center gap-2 rounded-pill border border-white/10 bg-night/70 px-3 py-1 text-xs font-normal text-white/70 backdrop-blur-md">
+        <span className="h-1.5 w-1.5 rounded-full bg-accent-bright" />
+        Unsynced lyrics · auto-scroll
       </div>
       <div
         ref={containerRef}
-        className="max-h-52 w-full overflow-y-auto rounded-2xl border border-white/10 bg-slate-950/55 px-6 py-5 text-center backdrop-blur-md [mask-image:linear-gradient(to_bottom,transparent,black_18%,black_82%,transparent)] sm:max-h-64"
+        className="max-h-52 w-full overflow-y-auto rounded-card border border-white/10 bg-night/55 px-6 py-5 text-center backdrop-blur-md [mask-image:linear-gradient(to_bottom,transparent,black_18%,black_82%,transparent)] sm:max-h-64"
       >
         <div className="space-y-4 py-8">
           {lines.map((line, idx) => {
@@ -323,8 +327,8 @@ function UnsyncedLyricsView({
                 ref={isFocus ? activeLineRef : null}
                 className={`transition-all duration-300 ${
                   isFocus
-                    ? "scale-[1.03] text-2xl font-extrabold text-yellow-300 sm:text-3xl"
-                    : "text-lg font-semibold text-slate-200/75 sm:text-xl"
+                    ? "scale-[1.03] text-2xl font-bold text-accent-bright-2 sm:text-3xl"
+                    : "text-lg font-semibold text-white/75 sm:text-xl"
                 }`}
               >
                 <div className="flex flex-wrap items-end justify-center gap-x-0.5 gap-y-2 pt-2">
@@ -349,7 +353,7 @@ function UnsyncedLyricsView({
                         ) : null}
                       </ruby>
                       {showRoman && token.roman ? (
-                        <span className="karaoke-stroke-sm mt-1 text-xs font-medium text-sky-200/85">
+                        <span className="karaoke-stroke-sm mt-1 text-xs font-normal text-white/70">
                           {token.roman}
                         </span>
                       ) : null}
@@ -381,7 +385,7 @@ export function KaraokeLyrics({
   if (loading && !lyrics) {
     return (
       <div className={`flex flex-col items-center justify-center py-4 ${className}`}>
-        <div className="rounded-full border border-white/10 bg-slate-950/75 px-4 py-1.5 text-sm font-medium text-slate-300 backdrop-blur-md">
+        <div className="rounded-pill border border-white/10 bg-night/70 px-4 py-1.5 text-sm font-normal text-white/70 backdrop-blur-md">
           Loading lyrics &amp; furigana…
         </div>
       </div>
@@ -391,8 +395,8 @@ export function KaraokeLyrics({
   if (!lyrics || lyrics.lines.length === 0) {
     return (
       <div className={`flex flex-col items-center justify-center py-3 ${className}`}>
-        <div className="rounded-full border border-white/10 bg-slate-950/65 px-4 py-1.5 text-xs font-medium tracking-wide text-slate-300/85 backdrop-blur-md">
-          ♪ Instrumental / No lyrics found
+        <div className="rounded-pill border border-white/10 bg-night/65 px-4 py-1.5 text-xs font-normal tracking-wide text-white/70 backdrop-blur-md">
+          ♪ Instrumental · no lyrics found
         </div>
       </div>
     );
@@ -428,12 +432,12 @@ export function KaraokeLyrics({
           <CountdownDots timeUntilNext={timeUntilNext} />
         </div>
       ) : isInterlude && nextLine ? (
-        <div className="mb-3 rounded-full border border-white/10 bg-slate-950/60 px-3.5 py-1 text-xs font-medium tracking-wider text-sky-300/90 backdrop-blur-md">
-          ♪ {effectiveTime < lyrics.lines[0].start ? "Intro" : "Instrumental Break"} ♪
+        <div className="mb-3 rounded-pill border border-white/10 bg-night/60 px-3.5 py-1 text-xs font-normal tracking-wider text-white/70 backdrop-blur-md">
+          ♪ {effectiveTime < lyrics.lines[0].start ? "Intro" : "Instrumental break"} ♪
         </div>
       ) : null}
 
-      {/* Active line with gold-to-cyan word/furigana sweep */}
+      {/* Active line with karaoke word/furigana sweep */}
       {activeLine ? (
         <div className="flex flex-wrap items-end justify-center gap-x-0.5 gap-y-3 pt-4 text-center text-3xl leading-snug sm:text-4xl lg:text-5xl">
           {getLineTokens(activeLine).map((token, idx) => (
