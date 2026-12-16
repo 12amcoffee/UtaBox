@@ -53,6 +53,36 @@ function foldMidiToReference(midi: number, refMidi: number): number {
   return folded;
 }
 
+function findNearestRefMidi(
+  notes: PitchNote[],
+  timeSec: number,
+  shift: number,
+  fallbackMidi: number,
+): number {
+  if (notes.length === 0) return fallbackMidi;
+  let lo = 0;
+  let hi = notes.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >>> 1;
+    const note = notes[mid];
+    if (timeSec < note.start) {
+      hi = mid - 1;
+    } else if (timeSec > note.end) {
+      lo = mid + 1;
+    } else {
+      return note.midi + shift;
+    }
+  }
+  const prev = hi >= 0 ? notes[hi] : null;
+  const next = lo < notes.length ? notes[lo] : null;
+  if (prev && next) {
+    return (timeSec - prev.end <= next.start - timeSec ? prev.midi : next.midi) + shift;
+  }
+  if (prev) return prev.midi + shift;
+  if (next) return next.midi + shift;
+  return fallbackMidi;
+}
+
 function drawRoundedRect(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -116,6 +146,7 @@ export function PitchGuideBar({
   const trailRef = useRef<TrailSample[]>([]);
   const sparklesRef = useRef<SparkleParticle[]>([]);
   const prevPitchTimeRef = useRef<number>(-1);
+  const smoothedMidiRef = useRef<number | null>(null);
   const lastSparkleAtRef = useRef<number>(0);
 
   // Clear trail when pitch guide changes (new song)
@@ -123,6 +154,7 @@ export function PitchGuideBar({
     trailRef.current = [];
     sparklesRef.current = [];
     prevPitchTimeRef.current = -1;
+    smoothedMidiRef.current = null;
   }, [pitchGuide?.song_id]);
 
   // Retina DPR ResizeObserver
@@ -217,28 +249,42 @@ export function PitchGuideBar({
           const notes: PitchNote[] = guide?.notes ?? [];
           const activeNoteAtEval = findActivePitchNote(notes, pitchEvalTime);
           const activeNoteAtPlayhead = findActivePitchNote(notes, tNow);
-          const refMidi = activeNoteAtEval
-            ? activeNoteAtEval.midi + shift
-            : (minMidi + maxMidi) / 2;
+          const refMidi = findNearestRefMidi(
+            notes,
+            pitchEvalTime,
+            shift,
+            (minMidi + maxMidi) / 2,
+          );
 
           let currentFoldedMidi: number | null = null;
           let currentIsHit = false;
 
           if (isMicOn && pitch && Number.isFinite(pitch.midi)) {
-            currentFoldedMidi = foldMidiToReference(pitch.midi, refMidi);
+            const rawFolded = foldMidiToReference(pitch.midi, refMidi);
+            if (
+              smoothedMidiRef.current !== null &&
+              Math.abs(rawFolded - smoothedMidiRef.current) < 7
+            ) {
+              smoothedMidiRef.current = smoothedMidiRef.current * 0.45 + rawFolded * 0.55;
+            } else {
+              smoothedMidiRef.current = rawFolded;
+            }
+            currentFoldedMidi = smoothedMidiRef.current;
             if (activeNoteAtEval) {
               const dist = octaveInvariantDistance(
                 pitch.midi,
                 activeNoteAtEval.midi + shift,
               );
-              currentIsHit = dist <= 1.2;
+              currentIsHit = dist <= 0.85;
             }
+          } else {
+            smoothedMidiRef.current = null;
           }
 
           if (playing && pitchEvalTime !== prevPitchTimeRef.current) {
             if (currentFoldedMidi !== null) {
               trailRef.current.push({
-                time: pitchEvalTime,
+                time: tNow,
                 midi: currentFoldedMidi,
                 hit: currentIsHit,
               });
@@ -358,11 +404,7 @@ export function PitchGuideBar({
 
           // Draw live user pitch cursor dot & spawn hit sparkles
           if (isMicOn && currentFoldedMidi !== null) {
-            const dotX = clamp(
-              playheadX + (pitchEvalTime - tNow) * pxPerSec,
-              8,
-              width - 8,
-            );
+            const dotX = clamp(playheadX, 8, width - 8);
             const dotY = midiToY(currentFoldedMidi);
 
             ctx.save();

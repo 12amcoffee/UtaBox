@@ -1,5 +1,5 @@
 import type { MicMode } from "../types";
-import { detectPitchYin, type PitchFrame } from "./pitchDetector";
+import { detectPitchYin, PitchSmoother, type PitchFrame } from "./pitchDetector";
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
@@ -43,6 +43,7 @@ export class KaraokeMicEngine {
   private wetGain: GainNode | null = null;
   private monitorMasterGain: GainNode | null = null;
   private auxNodes: AudioNode[] = [];
+  private pitchSmoother = new PitchSmoother();
 
   private active = false;
   private mode: MicMode = "direct";
@@ -219,11 +220,17 @@ export class KaraokeMicEngine {
       return null;
     }
     this.analyser.getFloatTimeDomainData(this.timeDomainBuf);
-    return detectPitchYin(this.timeDomainBuf, this.ctx.sampleRate);
+    const raw = detectPitchYin(
+      this.timeDomainBuf,
+      this.ctx.sampleRate,
+      this.pitchSmoother.getLastMidi(),
+    );
+    return this.pitchSmoother.push(raw);
   }
 
   stop(): void {
     this.active = false;
+    this.pitchSmoother.reset();
     if (this.stream) {
       for (const track of this.stream.getTracks()) {
         track.stop();

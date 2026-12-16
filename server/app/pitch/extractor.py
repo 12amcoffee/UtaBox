@@ -17,12 +17,13 @@ SAMPLE_RATE = 16000
 FRAME_SIZE = 1024
 HOP_SIZE = 320  # 20ms at 16kHz
 MIN_F0_HZ = 75.0
-MAX_F0_HZ = 1000.0
+MAX_F0_HZ = 850.0
 RMS_GATE = 0.012
 CMNDF_THRESHOLD = 0.15
-MEDIAN_FILTER_WIDTH = 5
-MERGE_SEMITONE_TOLERANCE = 0.6
-MIN_NOTE_DURATION_SEC = 0.08
+MEDIAN_FILTER_WIDTH = 7
+MERGE_SEMITONE_TOLERANCE = 0.75
+MIN_NOTE_DURATION_SEC = 0.10
+MAX_BRIDGE_GAP_FRAMES = 2
 
 
 def _decode_audio_pcm_sync(audio_path: Path) -> np.ndarray:
@@ -180,8 +181,69 @@ def _median_filter_voiced(midi_frames: np.ndarray, width: int = MEDIAN_FILTER_WI
     return out
 
 
+def _highpass_80hz(samples: np.ndarray) -> np.ndarray:
+    """First-order 80Hz high-pass filter to remove DC and low-end instrumental bleed."""
+    if samples.size < 2:
+        return samples
+    rc = 1.0 / (2.0 * math.pi * 80.0)
+    dt = 1.0 / SAMPLE_RATE
+    alpha = rc / (rc + dt)
+    out = np.empty_like(samples, dtype=np.float32)
+    out[0] = samples[0]
+    prev_y = float(samples[0])
+    prev_x = float(samples[0])
+    for i in range(1, samples.size):
+        x = float(samples[i])
+        y = alpha * (prev_y + x - prev_x)
+        out[i] = y
+        prev_y = y
+        prev_x = x
+    return out
+
+
+def _bridge_short_unvoiced_gaps(midi_frames: np.ndarray, max_gap: int = MAX_BRIDGE_GAP_FRAMES) -> np.ndarray:
+    """Fill tiny 1-2 frame unvoiced dips inside a sustained note when pitch is stable."""
+    out = midi_frames.copy()
+    n = out.size
+    i = 0
+    while i < n:
+        if not np.isnan(out[i]):
+            i += 1
+            continue
+        gap_start = i
+        while i < n and np.isnan(out[i]):
+            i += 1
+        gap_len = i - gap_start
+        if gap_start > 0 and i < n and gap_len <= max_gap:
+            left_val = out[gap_start - 1]
+            right_val = out[i]
+            if abs(left_val - right_val) <= MERGE_SEMITONE_TOLERANCE:
+                for k in range(gap_start, i):
+                    t = (k - gap_start + 1) / (gap_len + 1)
+                    out[k] = left_val + (right_val - left_val) * t
+    return out
+
+
+def _suppress_octave_glitches(midi_frames: np.ndarray) -> np.ndarray:
+    """Fold isolated 1-octave jumps back toward the local vocal register."""
+    voiced = midi_frames[~np.isnan(midi_frames)]
+    if voiced.size < 5:
+        return midi_frames
+    global_med = float(np.median(voiced))
+    out = midi_frames.copy()
+    for i in range(out.size):
+        val = out[i]
+        if np.isnan(val):
+            continue
+        if val - global_med > 9.0:
+            out[i] = val - 12.0
+        elif global_med - val > 9.0:
+            out[i] = val + 12.0
+    return out
+
+
 def _merge_frames_to_notes(midi_frames: np.ndarray) -> list[PitchNote]:
-    """Merge contiguous voiced frames within MERGE_SEMITONE_TOLERANCE into PitchNote bars."""
+    """Merge contiguous voiced frames within MERGE_SEMITONE_TOLERANCE into semitone-quantized PitchNote bars."""
     hop_sec = HOP_SIZE / SAMPLE_RATE
     notes: list[PitchNote] = []
 
@@ -196,12 +258,13 @@ def _merge_frames_to_notes(midi_frames: np.ndarray) -> list[PitchNote]:
         end_sec = (seg_end_idx + 1) * hop_sec
         if end_sec - start_sec < MIN_NOTE_DURATION_SEC - 1e-6:
             return
-        note_midi = float(np.median(seg_values))
+        # Quantize to nearest semitone like traditional karaoke melody bars
+        note_midi = float(round(float(np.median(seg_values))))
         notes.append(
             PitchNote(
                 start=round(start_sec, 3),
                 end=round(end_sec, 3),
-                midi=round(note_midi, 3),
+                midi=note_midi,
             )
         )
 
@@ -240,6 +303,7 @@ def _extract_pitch_guide_sync(audio_path: Path, song_id: str) -> PitchGuideDocum
     if samples.size == 0:
         return PitchGuideDocument(song_id=song_id, min_midi=48, max_midi=76, notes=[])
 
+    samples = _highpass_80hz(samples)
     f0_frames = _yin_f0_frames(samples)
     if f0_frames.size == 0:
         return PitchGuideDocument(song_id=song_id, min_midi=48, max_midi=76, notes=[])
@@ -249,6 +313,8 @@ def _extract_pitch_guide_sync(audio_path: Path, song_id: str) -> PitchGuideDocum
     midi_frames[voiced] = 69.0 + 12.0 * np.log2(f0_frames[voiced] / 440.0)
 
     smoothed = _median_filter_voiced(midi_frames, width=MEDIAN_FILTER_WIDTH)
+    smoothed = _suppress_octave_glitches(smoothed)
+    smoothed = _bridge_short_unvoiced_gaps(smoothed)
     notes = _merge_frames_to_notes(smoothed)
 
     if not notes:

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import {
   AlertCircle,
   Check,
+  Disc3,
   Eye,
   EyeOff,
   Flame,
@@ -367,6 +368,7 @@ export function Remote() {
   const tempo = playback?.tempo ?? 1.0;
   const showRoman = playback?.show_roman ?? false;
   const hideOverlay = playback?.hide_overlay ?? false;
+  const showAlbumCover = playback?.show_album_cover ?? false;
   const micMode: MicMode = playback?.mic_mode ?? "direct";
   const micLatencyMs = playback?.mic_latency_ms ?? 0;
   const lyricFont: LyricFont = playback?.lyric_font ?? "noto_sans";
@@ -1150,6 +1152,28 @@ export function Remote() {
                       </span>
                     </button>
                   )}
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      sendPlaybackPatch({ show_album_cover: !showAlbumCover })
+                    }
+                    className={cx(
+                      "col-span-2 flex min-h-11 items-center justify-center gap-1.5 rounded-control border px-3 py-2.5 text-[12px] font-semibold transition duration-200",
+                      showAlbumCover
+                        ? "border-accent/50 bg-accent-wash text-ink"
+                        : "border-line bg-paper text-ink-2 hover:border-line-strong"
+                    )}
+                  >
+                    {showAlbumCover ? (
+                      <Disc3 className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                    ) : (
+                      <Video className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    <span>
+                      {showAlbumCover ? "Stage: Album cover" : "Stage: Music video"}
+                    </span>
+                  </button>
                 </div>
 
                 {/* Lyric offset */}

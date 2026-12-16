@@ -427,6 +427,8 @@ class RoomManager:
             updates["hide_overlay"] = bool(patch["hide_overlay"])
         if "show_roman" in patch and patch["show_roman"] is not None:
             updates["show_roman"] = bool(patch["show_roman"])
+        if "show_album_cover" in patch and patch["show_album_cover"] is not None:
+            updates["show_album_cover"] = bool(patch["show_album_cover"])
         if "mic_mode" in patch and patch["mic_mode"] is not None:
             mode = str(patch["mic_mode"])
             if mode not in ("direct", "mixer"):

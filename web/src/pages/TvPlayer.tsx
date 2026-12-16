@@ -1,6 +1,8 @@
 import {
   AlertTriangle,
+  Disc3,
   Eye,
+  Film,
   Home as HomeIcon,
   Loader2,
   Maximize2,
@@ -50,6 +52,7 @@ const DEFAULT_PLAYBACK: PlaybackState = {
   guide_vocal: 0.0,
   hide_overlay: false,
   show_roman: false,
+  show_album_cover: false,
   mic_mode: "direct",
   mic_latency_ms: 0,
   lyric_font: "noto_sans",
@@ -836,9 +839,48 @@ export function TvPlayer() {
         onLoadedMetadata={handleVideoLoadedMetadata}
         onEnded={handleVideoEnded}
         className={`absolute inset-0 h-full w-full object-contain bg-black transition-opacity duration-500 ${
-          isMediaReady ? "opacity-100" : "pointer-events-none opacity-0"
+          isMediaReady && !playback.show_album_cover
+            ? "opacity-100"
+            : "pointer-events-none opacity-0"
         }`}
       />
+
+      {/* Album cover stage when MV is toggled off */}
+      {isMediaReady && playback.show_album_cover && nowPlaying ? (
+        <div className="pointer-events-none absolute inset-0 overflow-hidden bg-night">
+          {nowPlaying.thumbnail_url ? (
+            <img
+              src={nowPlaying.thumbnail_url}
+              alt=""
+              aria-hidden="true"
+              className="h-full w-full scale-110 object-cover opacity-45 blur-3xl saturate-150"
+            />
+          ) : null}
+          <div
+            className="absolute inset-0"
+            style={{
+              background: coverAccentColor
+                ? `radial-gradient(circle at 50% 38%, ${coverAccentColor}33 0%, rgba(10, 12, 18, 0.88) 72%)`
+                : "radial-gradient(circle at 50% 38%, rgba(255,255,255,0.06) 0%, rgba(10, 12, 18, 0.92) 72%)",
+            }}
+          />
+          <div className="relative z-10 flex h-full w-full flex-col items-center justify-start px-6 pt-28 sm:pt-32">
+            <div className="h-44 w-44 overflow-hidden rounded-2xl border border-white/15 bg-night-2 shadow-2xl sm:h-56 sm:w-56 lg:h-64 lg:w-64">
+              {nowPlaying.thumbnail_url ? (
+                <img
+                  src={nowPlaying.thumbnail_url}
+                  alt={nowPlaying.title}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center bg-white/5 text-white/40">
+                  <Music2 className="h-14 w-14" aria-hidden="true" />
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {/* Idle / preparing backdrop */}
       {!isMediaReady ? (
@@ -1122,6 +1164,31 @@ export function TvPlayer() {
               </div>
             ) : null}
           </div>
+
+          {nowPlaying && isMediaReady ? (
+            <button
+              type="button"
+              onClick={() =>
+                sendPlaybackPatch({ show_album_cover: !playback.show_album_cover })
+              }
+              title={
+                playback.show_album_cover
+                  ? "Switch to music video"
+                  : "Switch to album cover"
+              }
+              aria-pressed={Boolean(playback.show_album_cover)}
+              className="inline-flex items-center gap-1.5 rounded-pill border border-white/10 bg-night/75 px-3 py-2.5 text-xs font-semibold text-white backdrop-blur-md transition duration-200 hover:border-accent-bright/50 hover:bg-night-2"
+            >
+              {playback.show_album_cover ? (
+                <Disc3 className="h-4 w-4 text-accent-bright" aria-hidden="true" />
+              ) : (
+                <Film className="h-4 w-4 text-accent-bright" aria-hidden="true" />
+              )}
+              <span className="hidden sm:inline">
+                {playback.show_album_cover ? "Cover" : "MV"}
+              </span>
+            </button>
+          ) : null}
 
           <button
             type="button"

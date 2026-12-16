@@ -127,6 +127,7 @@ class PlaybackState(BaseModel):
     guide_vocal: float = 0.0
     hide_overlay: bool = False
     show_roman: bool = False
+    show_album_cover: bool = False
     mic_mode: MicMode = "direct"
     mic_latency_ms: int = 0
     lyric_font: LyricFont = "noto_sans"

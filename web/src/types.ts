@@ -123,6 +123,7 @@ export interface PlaybackState {
   guide_vocal: number;
   hide_overlay: boolean;
   show_roman: boolean;
+  show_album_cover?: boolean;
   mic_mode: MicMode;
   mic_latency_ms: number;
   lyric_font?: LyricFont;
