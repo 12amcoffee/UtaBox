@@ -58,7 +58,18 @@ class Stage1Preparer:
             logger.exception("Progress callback failed for song_id=%s", song_id)
 
     async def enqueue_stage2_hd(self, song_id: str) -> None:
-        """Enqueue background Stage 2 HD processing if a Stage2Worker is attached."""
+        """Enqueue background Stage 2 HD processing if a Stage2Worker is attached.
+
+        Automatic Stage 2 is opt-in via the persisted ai_scoring_enabled setting;
+        manual HD upgrades go through RoomManager.trigger_hd_upgrade instead.
+        """
+        settings = self.settings_manager.get_settings()
+        if not getattr(settings, "ai_scoring_enabled", False):
+            logger.debug(
+                "AI scoring disabled; skipping automatic Stage 2 enqueue for song_id=%s",
+                song_id,
+            )
+            return
         if self.stage2_worker is not None:
             await self.stage2_worker.enqueue(song_id)
             return

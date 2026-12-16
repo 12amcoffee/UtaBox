@@ -168,6 +168,7 @@ class AppSettings(BaseModel):
     default_mic_mode: MicMode = "direct"
     default_mic_latency_ms: int = 0
     lyric_font: LyricFont = "noto_sans"
+    ai_scoring_enabled: bool = False
 
 
 class StorageStats(BaseModel):

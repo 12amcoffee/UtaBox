@@ -81,7 +81,8 @@ export function TvPlayer() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const engineRef = useRef<KaraokeAudioEngine | null>(null);
   const micEngineRef = useRef<KaraokeMicEngine | null>(null);
-  const scoreAccRef = useRef<ScoreAccumulator>(new ScoreAccumulator());
+  const scoreAccRef = useRef<ScoreAccumulator | null>(null);
+  const stage2ScoringTriggerSongRef = useRef<string | null>(null);
 
   const endedQueueIdRef = useRef<string | null>(null);
   const lastSyncSentAtRef = useRef<number>(0);
@@ -120,6 +121,8 @@ export function TvPlayer() {
   const [micError, setMicError] = useState<string | null>(null);
   const [userPitch, setUserPitch] = useState<PitchFrame | null>(null);
   const [liveScore, setLiveScore] = useState(0);
+  const [aiScoringEnabled, setAiScoringEnabled] = useState(false);
+  const [aiScoringEnabling, setAiScoringEnabling] = useState(false);
 
   // End-of-song Score Overlay state
   const [scoreOverlay, setScoreOverlay] = useState<{
@@ -158,7 +161,40 @@ export function TvPlayer() {
     };
   }, []);
 
-  // Initialize KaraokeAudioEngine & KaraokeMicEngine once on mount
+  // Load the persisted AI scoring setting and keep it fresh while the TV is visible
+  useEffect(() => {
+    let active = true;
+    let requestId = 0;
+
+    const load = () => {
+      const id = ++requestId;
+      void api
+        .getSettings()
+        .then((settings) => {
+          if (active && id === requestId) {
+            setAiScoringEnabled(Boolean(settings.ai_scoring_enabled));
+          }
+        })
+        .catch(() => {
+          // Keep the last known value; the next poll retries.
+        });
+    };
+
+    load();
+    const onFocus = () => load();
+    window.addEventListener("focus", onFocus);
+    const pollId = window.setInterval(() => {
+      if (document.visibilityState === "visible") load();
+    }, 5000);
+
+    return () => {
+      active = false;
+      window.clearInterval(pollId);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, []);
+
+  // Initialize KaraokeAudioEngine once on mount. The mic/scoring engine is created lazily.
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
@@ -166,12 +202,8 @@ export function TvPlayer() {
     if (!engineRef.current) {
       engineRef.current = new KaraokeAudioEngine();
     }
-    if (!micEngineRef.current) {
-      micEngineRef.current = new KaraokeMicEngine();
-    }
 
     const engine = engineRef.current;
-    const micEngine = micEngineRef.current;
 
     void engine
       .attach(video)
@@ -183,7 +215,7 @@ export function TvPlayer() {
       });
 
     return () => {
-      micEngine.stop();
+      micEngineRef.current?.stop();
       engine.dispose();
       engineRef.current = null;
       micEngineRef.current = null;
@@ -231,7 +263,8 @@ export function TvPlayer() {
     setHdBannerSongId(null);
     setScoreOverlay(null);
     autoDualStemQueueIdRef.current = null;
-    scoreAccRef.current.reset();
+    stage2ScoringTriggerSongRef.current = null;
+    scoreAccRef.current?.reset();
     setLiveScore(0);
     setUserPitch(null);
     setPitchGuide(null);
@@ -279,9 +312,10 @@ export function TvPlayer() {
       });
 
     if (
-      nowPlaying.has_pitch_guide ||
-      nowPlaying.stage === "hd_ready" ||
-      lastHdReadyId === nowPlaying.song_id
+      aiScoringEnabled &&
+      (nowPlaying.has_pitch_guide ||
+        nowPlaying.stage === "hd_ready" ||
+        lastHdReadyId === nowPlaying.song_id)
     ) {
       void api
         .getPitchGuide(nowPlaying.song_id)
@@ -296,7 +330,34 @@ export function TvPlayer() {
     return () => {
       active = false;
     };
-  }, [nowPlaying?.song_id, nowPlaying?.queue_id, nowPlaying?.has_pitch_guide, nowPlaying?.stage, lastSongReadyId, lastHdReadyId]);
+  }, [aiScoringEnabled, nowPlaying?.song_id, nowPlaying?.queue_id, nowPlaying?.has_pitch_guide, nowPlaying?.stage, lastSongReadyId, lastHdReadyId]);
+
+  // Lazily create (and discard) the scoring accumulator only while AI scoring is enabled
+  useEffect(() => {
+    if (!aiScoringEnabled) {
+      scoreAccRef.current = null;
+      stage2ScoringTriggerSongRef.current = null;
+      setPitchGuide(null);
+      setLiveScore(0);
+      setUserPitch(null);
+      setScoreOverlay(null);
+      return;
+    }
+    if (!scoreAccRef.current) {
+      scoreAccRef.current = new ScoreAccumulator();
+    }
+  }, [aiScoringEnabled]);
+
+  // Enabling AI scoring for a stage1-only song queues its Stage 2 pitch guide build once
+  useEffect(() => {
+    if (!aiScoringEnabled || !nowPlaying) return;
+    if (nowPlaying.stage !== "stage1_ready" || nowPlaying.has_pitch_guide) return;
+    if (stage2ScoringTriggerSongRef.current === nowPlaying.song_id) return;
+    stage2ScoringTriggerSongRef.current = nowPlaying.song_id;
+    void api.triggerHdUpgrade(nowPlaying.song_id).catch(() => {
+      // Keep the per-song guard so room updates do not spam the upgrade endpoint.
+    });
+  }, [aiScoringEnabled, nowPlaying]);
 
   const activateDualStems = useCallback(
     async (songId: string) => {
@@ -411,7 +472,7 @@ export function TvPlayer() {
           engine.syncDualStems(video);
         }
 
-        if (mic && mic.isActive) {
+        if (mic && mic.isActive && aiScoringEnabled && scoreAccRef.current) {
           const pitch = mic.getCurrentPitch();
           setUserPitch(pitch);
           if (!video.paused) {
@@ -442,6 +503,7 @@ export function TvPlayer() {
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
   }, [
+    aiScoringEnabled,
     isMediaReady,
     pitchGuide,
     playback.duration_sec,
@@ -459,21 +521,26 @@ export function TvPlayer() {
     return () => document.removeEventListener("fullscreenchange", onFsChange);
   }, []);
 
+  const ensureMicEngine = useCallback((): KaraokeMicEngine => {
+    if (!micEngineRef.current) {
+      micEngineRef.current = new KaraokeMicEngine();
+    }
+    return micEngineRef.current;
+  }, []);
+
   const refreshMicDevices = useCallback(async () => {
-    const mic = micEngineRef.current;
-    if (!mic) return;
+    const mic = ensureMicEngine();
     try {
       const devices = await mic.listDevices();
       setMicDevices(devices);
     } catch {
       // Ignore device enumeration errors
     }
-  }, []);
+  }, [ensureMicEngine]);
 
   const startMic = useCallback(
     async (deviceId?: string) => {
-      const mic = micEngineRef.current;
-      if (!mic) return;
+      const mic = ensureMicEngine();
       setMicError(null);
       try {
         await mic.start(deviceId || undefined);
@@ -488,7 +555,7 @@ export function TvPlayer() {
         setMicPopoverOpen(true);
       }
     },
-    [micVolume, playback.mic_mode, refreshMicDevices, reverbMix],
+    [ensureMicEngine, micVolume, playback.mic_mode, refreshMicDevices, reverbMix],
   );
 
   const stopMic = useCallback(() => {
@@ -519,10 +586,10 @@ export function TvPlayer() {
 
   const handleSetMicMode = useCallback(
     (mode: MicMode) => {
-      micEngineRef.current?.setMode(mode);
+      ensureMicEngine().setMode(mode);
       sendPlaybackPatch({ mic_mode: mode });
     },
-    [sendPlaybackPatch],
+    [ensureMicEngine, sendPlaybackPatch],
   );
 
   const showOffsetToast = useCallback((ms: number) => {
@@ -638,10 +705,16 @@ export function TvPlayer() {
     if (endedQueueIdRef.current === nowPlaying.queue_id) return;
     endedQueueIdRef.current = nowPlaying.queue_id;
 
-    const sungSeconds = scoreAccRef.current.getSungSeconds();
+    const acc = scoreAccRef.current;
+    if (!aiScoringEnabled || !acc) {
+      void api.skip().catch(() => {});
+      return;
+    }
+
+    const sungSeconds = acc.getSungSeconds();
     if (sungSeconds >= 5) {
-      const finalScore = scoreAccRef.current.getLiveScore();
-      const accuracyPct = scoreAccRef.current.getAccuracyPct();
+      const finalScore = acc.getLiveScore();
+      const accuracyPct = acc.getAccuracyPct();
       void api.recordScore(nowPlaying.song_id, finalScore).catch(() => {});
       setScoreOverlay({
         songId: nowPlaying.song_id,
@@ -666,7 +739,7 @@ export function TvPlayer() {
     const video = videoRef.current;
     setScoreOverlay(null);
     endedQueueIdRef.current = null;
-    scoreAccRef.current.reset();
+    scoreAccRef.current?.reset();
     setLiveScore(0);
     if (video) {
       video.currentTime = 0;
@@ -676,6 +749,18 @@ export function TvPlayer() {
     }
     sendPlaybackPatch({ position_sec: 0, is_playing: true });
   }, [sendPlaybackPatch]);
+
+  const handleEnableAiScoring = useCallback(async () => {
+    setAiScoringEnabling(true);
+    try {
+      await api.updateSettings({ ai_scoring_enabled: true });
+      setAiScoringEnabled(true);
+    } catch {
+      // Stay off; the settings poll will pick up a phone-side change later.
+    } finally {
+      setAiScoringEnabling(false);
+    }
+  }, []);
 
   const handleProgressBarSeek = (e: MouseEvent<HTMLDivElement>) => {
     const video = videoRef.current;
@@ -1042,19 +1127,37 @@ export function TvPlayer() {
       {nowPlaying && isMediaReady ? (
         <div className="pointer-events-none absolute inset-x-0 top-20 z-20 mx-auto flex max-w-3xl flex-col items-center gap-2 px-4 sm:top-24 lg:max-w-4xl">
           {!playback.hide_overlay ? (
-            <PitchGuideBar
-              pitchGuide={pitchGuide}
-              currentTimeSec={currentTimeSec}
-              isPlaying={playback.is_playing}
-              keyShift={playback.key_shift}
-              micLatencyMs={playback.mic_latency_ms}
-              micActive={micActive}
-              userPitch={userPitch}
-              liveScore={liveScore}
-              stage={nowPlaying.stage}
-              stage2Progress={activeStage2Progress}
-              onEnableMic={() => void startMic(selectedMicId)}
-            />
+            aiScoringEnabled ? (
+              <PitchGuideBar
+                pitchGuide={pitchGuide}
+                currentTimeSec={currentTimeSec}
+                isPlaying={playback.is_playing}
+                keyShift={playback.key_shift}
+                micLatencyMs={playback.mic_latency_ms}
+                micActive={micActive}
+                userPitch={userPitch}
+                liveScore={liveScore}
+                stage={nowPlaying.stage}
+                stage2Progress={activeStage2Progress}
+                onEnableMic={() => void startMic(selectedMicId)}
+              />
+            ) : (
+              <button
+                type="button"
+                role="switch"
+                aria-checked={false}
+                aria-label="Enable AI scoring"
+                disabled={aiScoringEnabling}
+                onClick={() => void handleEnableAiScoring()}
+                className="pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-pill border border-white/10 bg-night/75 px-4 py-2 text-xs font-semibold text-white/70 backdrop-blur-md transition duration-200 hover:border-accent-bright/40 hover:text-white disabled:opacity-50"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-accent-bright" />
+                <span>{aiScoringEnabling ? "Turning on AI scoring…" : "AI scoring off"}</span>
+                <span className="rounded-pill bg-accent-bright/15 px-2 py-0.5 text-[11px] font-semibold text-accent-bright">
+                  Turn on
+                </span>
+              </button>
+            )
           ) : null}
 
           {hdBannerSongId === nowPlaying.song_id && !dualStemActive ? (
@@ -1315,7 +1418,7 @@ export function TvPlayer() {
 
       {/* End-of-Song Final Score Overlay */}
       <ScoreOverlay
-        open={scoreOverlay !== null}
+        open={aiScoringEnabled && scoreOverlay !== null}
         songTitle={scoreOverlay?.title ?? ""}
         songArtist={scoreOverlay?.artist}
         finalScore={scoreOverlay?.finalScore ?? 0}

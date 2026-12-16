@@ -164,6 +164,7 @@ export interface PublicSettings {
   default_mic_mode: MicMode;
   default_mic_latency_ms: number;
   lyric_font?: LyricFont;
+  ai_scoring_enabled: boolean;
 }
 
 export interface StorageStats {

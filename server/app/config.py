@@ -117,6 +117,7 @@ class SettingsManager:
             "default_mic_mode",
             "default_mic_latency_ms",
             "lyric_font",
+            "ai_scoring_enabled",
         ):
             if top_field in patch and patch[top_field] is not None:
                 val = patch[top_field]

@@ -140,6 +140,7 @@ export function Settings() {
   const [defaultMicMode, setDefaultMicMode] = useState<MicMode>("direct");
   const [defaultMicLatency, setDefaultMicLatency] = useState<number>(0);
   const [lyricFont, setLyricFont] = useState<LyricFont>("noto_sans");
+  const [aiScoringEnabled, setAiScoringEnabled] = useState(false);
 
   const [toast, setToast] = useState<{
     message: string;
@@ -178,6 +179,7 @@ export function Settings() {
     setDefaultMicMode(s.default_mic_mode);
     setDefaultMicLatency(s.default_mic_latency_ms);
     setLyricFont(s.lyric_font ?? "noto_sans");
+    setAiScoringEnabled(s.ai_scoring_enabled ?? false);
   }, []);
 
   const loadAll = useCallback(async () => {
@@ -332,6 +334,7 @@ export function Settings() {
         default_mic_mode: defaultMicMode,
         default_mic_latency_ms: defaultMicLatency,
         lyric_font: lyricFont,
+        ai_scoring_enabled: aiScoringEnabled,
       });
 
       applyPublicSettings(updated);
@@ -867,6 +870,52 @@ export function Settings() {
               />
 
               <div className="mt-5 space-y-5">
+                <div className="rounded-card border border-line bg-white p-4">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="min-w-0">
+                      <h3 className="text-[13px] font-semibold text-ink">
+                        AI scoring
+                      </h3>
+                      <p className="mt-1 text-xs leading-relaxed text-ink-3">
+                        Pitch tracking and live score on the TV. Off by default
+                        so songs load faster. Turning it on also runs the Stage
+                        2 stems, pitch guide and word timing.
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span className="text-xs font-semibold text-ink-2">
+                        {aiScoringEnabled ? "On" : "Off"}
+                      </span>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={aiScoringEnabled}
+                        aria-label="AI scoring"
+                        onClick={() =>
+                          setAiScoringEnabled((prev) => !prev)
+                        }
+                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-pill"
+                      >
+                        <span
+                          className={`relative flex h-6 w-11 items-center rounded-full border transition-colors duration-200 ${
+                            aiScoringEnabled
+                              ? "border-accent bg-accent"
+                              : "border-line-strong bg-paper-3"
+                          }`}
+                        >
+                          <span
+                            className={`absolute h-5 w-5 rounded-full bg-white shadow-soft transition-transform duration-200 ${
+                              aiScoringEnabled
+                                ? "translate-x-[22px]"
+                                : "translate-x-[2px]"
+                            }`}
+                          />
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
                 <div>
                   <h3 className="mb-2 block text-[13px] font-semibold tracking-normal text-ink-2">
                     Karaoke lyric font
