@@ -110,6 +110,7 @@ def create_app(
         search_service=search_service,
         settings_manager=settings_manager,
         stage2_worker=stage2_worker,
+        furigana_polisher=furigana_polisher,
     )
     room_manager = RoomManager(
         db=db,
@@ -159,6 +160,7 @@ def create_app(
     app_instance.state.cache_manager = cache_manager
     app_instance.state.search_service = search_service
     app_instance.state.lyrics_service = lyrics_service
+    app_instance.state.furigana_polisher = furigana_polisher
     app_instance.state.stage1_preparer = stage1_preparer
     app_instance.state.stage2_worker = stage2_worker
     app_instance.state.room_manager = room_manager

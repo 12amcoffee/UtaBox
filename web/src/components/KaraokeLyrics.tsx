@@ -179,14 +179,16 @@ function ActiveTokenView({
           {token.ruby ? <rt style={FURIGANA_BASE_STYLE}>{token.ruby}</rt> : null}
         </ruby>
 
-        {/* Left-to-right karaoke sweep fill */}
+        {/* Left-to-right karaoke sweep fill (or full-line highlight when clipRight is 0) */}
         {showSweep ? (
           <span
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 select-none whitespace-pre leading-none"
-            style={{
-              clipPath: `inset(0 ${clipRight.toFixed(2)}% 0 0)`,
-            }}
+            style={
+              clipRight > 0
+                ? { clipPath: `inset(0 ${clipRight.toFixed(2)}% 0 0)` }
+                : undefined
+            }
           >
             <ruby
               className="karaoke-ruby font-bold tracking-wide"
@@ -453,14 +455,18 @@ export function KaraokeLyrics({
         </div>
       ) : null}
 
-      {/* Active line with karaoke word/furigana sweep */}
+      {/* Active line: word-by-word sweep when word timing is available, full-line highlight otherwise */}
       {activeLine ? (
         <div className="flex flex-wrap items-end justify-center gap-x-0.5 gap-y-3 pt-4 text-center text-3xl leading-snug sm:text-4xl lg:text-5xl">
           {getLineTokens(activeLine).map((token, idx) => (
             <ActiveTokenView
               key={`${activeLine.start}-${idx}`}
               token={token}
-              pct={computeTokenProgressPct(token, effectiveTime)}
+              pct={
+                lyrics.has_word_timing
+                  ? computeTokenProgressPct(token, effectiveTime)
+                  : 100
+              }
               showRoman={showRoman}
               accentColor={accent}
             />

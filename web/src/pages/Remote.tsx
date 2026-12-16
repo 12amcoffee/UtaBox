@@ -100,6 +100,7 @@ export function Remote() {
   );
   const [favPending, setFavPending] = useState(false);
   const [offsetPending, setOffsetPending] = useState(false);
+  const [polishingFurigana, setPolishingFurigana] = useState(false);
   const [skipPending, setSkipPending] = useState(false);
   const [retryPending, setRetryPending] = useState(false);
   const [upgradePending, setUpgradePending] = useState(false);
@@ -298,6 +299,22 @@ export function Remote() {
       );
     } finally {
       setOffsetPending(false);
+    }
+  }
+
+  async function handlePolishFurigana() {
+    if (!nowPlaying || polishingFurigana) return;
+    setPolishingFurigana(true);
+    try {
+      const res = await api.polishFurigana(nowPlaying.song_id);
+      notify(res.message || "Furigana polished");
+    } catch (err) {
+      notify(
+        err instanceof Error ? err.message : "Could not polish furigana",
+        "error"
+      );
+    } finally {
+      setPolishingFurigana(false);
     }
   }
 
@@ -1113,6 +1130,26 @@ export function Remote() {
                     )}
                     <span>{hideOverlay ? "Lyrics hidden" : "Hide lyrics"}</span>
                   </button>
+
+                  {(!currentSongMeta ||
+                    currentSongMeta.language === "ja" ||
+                    currentSongMeta.language === "mixed") && (
+                    <button
+                      type="button"
+                      disabled={polishingFurigana}
+                      onClick={() => void handlePolishFurigana()}
+                      className="col-span-2 flex min-h-11 items-center justify-center gap-1.5 rounded-control border border-line bg-paper px-3 py-2.5 text-[12px] font-semibold text-ink-2 transition duration-200 hover:border-line-strong hover:text-ink disabled:opacity-50"
+                    >
+                      {polishingFurigana ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" aria-hidden="true" />
+                      ) : (
+                        <Sparkles className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                      )}
+                      <span>
+                        {polishingFurigana ? "Polishing furigana…" : "Polish furigana (AI)"}
+                      </span>
+                    </button>
+                  )}
                 </div>
 
                 {/* Lyric offset */}

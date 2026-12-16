@@ -66,11 +66,13 @@ def _build_compact_prompt_payload(doc: LyricsDocument, title: str, artist: str) 
     system_prompt = (
         "You are a Japanese song lyrics furigana specialist. "
         "Review the tokenized kanji readings for the specified song. "
-        "Report ONLY poetic, song-specific, or ateji readings (e.g., 宇宙->そら, 運命->さだめ, 本気->マジ) "
-        "where the standard dictionary reading is wrong for how the song is sung. "
-        "Do NOT alter standard readings. Return ONLY strict JSON with no markdown: "
+        "Fix ANY kanji reading that is wrong for how the song is actually sung — including: "
+        "(1) unnatural formal dictionary defaults (e.g., 私->わたし instead of わたくし, 明日->あした instead of あす), "
+        "(2) context-dependent readings (e.g., 何->なに/なん, 方->ほう/かた, 行->い/ゆ, 空->そら/から, 風->かぜ/ふう), and "
+        "(3) poetic, song-specific, or ateji readings (e.g., 宇宙->そら, 運命->さだめ, 本気->マジ). "
+        "Keep already-correct readings unchanged. Return ONLY strict JSON with no markdown: "
         '{"corrections": [{"line": <int>, "text": "<kanji token>", "ruby": "<hiragana reading>"}]} '
-        'or {"corrections": []} if no corrections are needed.'
+        'or {"corrections": []} if all readings are already accurate.'
     )
     user_payload = json.dumps(
         {
@@ -105,22 +107,39 @@ class FuriganaPolisher:
         )
         return provider, api_key, base_url, model, proxy
 
-    async def polish(self, doc: LyricsDocument, title: str, artist: str) -> LyricsDocument:
+    def is_configured(self) -> bool:
+        provider, api_key, base_url, _model, _proxy = self._resolve_provider()
+        if provider == "local":
+            return False
+        if provider in ("opencode_go", "openai", "gemini") and not api_key:
+            return False
+        if provider == "openai_compat" and not base_url:
+            return False
+        return True
+
+    async def polish_with_stats(
+        self,
+        doc: LyricsDocument,
+        title: str,
+        artist: str,
+        *,
+        raise_on_error: bool = False,
+    ) -> tuple[LyricsDocument, int]:
         if doc.language not in ("ja", "mixed") or not doc.lines:
-            return doc
+            return doc, 0
 
         provider, api_key, base_url, model, proxy = self._resolve_provider()
         if provider == "local":
-            return doc
+            return doc, 0
 
         if provider in ("opencode_go", "openai", "gemini") and not api_key:
-            return doc
+            return doc, 0
         if provider == "openai_compat" and not base_url:
-            return doc
+            return doc, 0
 
         system_prompt, user_payload = _build_compact_prompt_payload(doc, title, artist)
         if not user_payload:
-            return doc
+            return doc, 0
 
         try:
             raw_content = await self._call_llm(
@@ -133,10 +152,16 @@ class FuriganaPolisher:
                 user_payload=user_payload,
             )
             parsed = json.loads(_strip_json_fences(raw_content))
-            return self._apply_corrections(doc, parsed)
+            return self._apply_corrections_with_count(doc, parsed)
         except Exception as exc:
             logger.warning("Furigana LLM polish failed (%s); preserving baseline readings: %s", provider, exc)
-            return doc
+            if raise_on_error:
+                raise
+            return doc, 0
+
+    async def polish(self, doc: LyricsDocument, title: str, artist: str) -> LyricsDocument:
+        polished, _count = await self.polish_with_stats(doc, title, artist)
+        return polished
 
     async def _call_llm(
         self,
@@ -211,13 +236,19 @@ class FuriganaPolisher:
 
     @staticmethod
     def _apply_corrections(doc: LyricsDocument, parsed: Any) -> LyricsDocument:
+        updated, _count = FuriganaPolisher._apply_corrections_with_count(doc, parsed)
+        return updated
+
+    @staticmethod
+    def _apply_corrections_with_count(doc: LyricsDocument, parsed: Any) -> tuple[LyricsDocument, int]:
         if not isinstance(parsed, dict):
-            return doc
+            return doc, 0
         corrections = parsed.get("corrections")
         if not isinstance(corrections, list) or not corrections:
-            return doc
+            return doc, 0
 
         new_doc = doc.model_copy(deep=True)
+        applied = 0
         for item in corrections:
             if not isinstance(item, dict):
                 continue
@@ -243,6 +274,8 @@ class FuriganaPolisher:
             line = new_doc.lines[line_idx]
             for i, tok in enumerate(line.tokens):
                 if tok.text == tok_text and _has_kanji(tok.text):
+                    if tok.ruby != normalized_ruby:
+                        applied += 1
                     line.tokens[i] = tok.model_copy(
                         update={
                             "ruby": normalized_ruby,
@@ -250,4 +283,4 @@ class FuriganaPolisher:
                         }
                     )
 
-        return new_doc
+        return new_doc, applied

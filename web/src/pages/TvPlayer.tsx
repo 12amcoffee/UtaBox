@@ -70,6 +70,7 @@ export function TvPlayer() {
     connected,
     lastSongReadyId,
     lastHdReadyId,
+    lyricsUpdatedVersion,
     stage2Progress,
     sendPlaybackPatch,
     refreshRoom,
@@ -359,7 +360,7 @@ export function TvPlayer() {
     return () => {
       active = false;
     };
-  }, [aiScoringEnabled, nowPlaying?.song_id, nowPlaying?.queue_id, nowPlaying?.has_pitch_guide, nowPlaying?.stage, lastSongReadyId, lastHdReadyId]);
+  }, [aiScoringEnabled, nowPlaying?.song_id, nowPlaying?.queue_id, nowPlaying?.has_pitch_guide, nowPlaying?.stage, lastSongReadyId, lastHdReadyId, lyricsUpdatedVersion]);
 
   // Lazily create (and discard) the scoring accumulator only while AI scoring is enabled
   useEffect(() => {

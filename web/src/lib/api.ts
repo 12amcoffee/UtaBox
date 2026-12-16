@@ -232,6 +232,15 @@ export const api = {
     );
   },
 
+  polishFurigana(
+    songId: string,
+  ): Promise<{ ok: boolean; corrections: number; message: string }> {
+    return request<{ ok: boolean; corrections: number; message: string }>(
+      `/api/media/${encodeURIComponent(songId)}/polish-furigana`,
+      { method: "POST" },
+    );
+  },
+
   getVideoUrl(songId: string): string {
     return `/api/media/${encodeURIComponent(songId)}/video`;
   },

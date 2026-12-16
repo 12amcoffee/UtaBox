@@ -91,6 +91,7 @@ export function useRoom(clientType: RoomClientType): {
   connected: boolean;
   lastSongReadyId: string | null;
   lastHdReadyId: string | null;
+  lyricsUpdatedVersion: number;
   stage2Progress: Stage2ProgressPayload | null;
   sendPlaybackPatch: (patch: Partial<PlaybackState>) => void;
   refreshRoom: () => Promise<void>;
@@ -99,6 +100,7 @@ export function useRoom(clientType: RoomClientType): {
   const [connected, setConnected] = useState(false);
   const [lastSongReadyId, setLastSongReadyId] = useState<string | null>(null);
   const [lastHdReadyId, setLastHdReadyId] = useState<string | null>(null);
+  const [lyricsUpdatedVersion, setLyricsUpdatedVersion] = useState(0);
   const [stage2Progress, setStage2Progress] = useState<Stage2ProgressPayload | null>(null);
   const socketRef = useRef<RoomSocketClient | null>(null);
 
@@ -219,6 +221,10 @@ export function useRoom(clientType: RoomClientType): {
           void refreshRoom();
           break;
         }
+        case "lyrics:updated": {
+          setLyricsUpdatedVersion((v) => v + 1);
+          break;
+        }
         default:
           break;
       }
@@ -274,6 +280,7 @@ export function useRoom(clientType: RoomClientType): {
     connected,
     lastSongReadyId,
     lastHdReadyId,
+    lyricsUpdatedVersion,
     stage2Progress,
     sendPlaybackPatch,
     refreshRoom,

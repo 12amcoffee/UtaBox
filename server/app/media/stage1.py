@@ -37,6 +37,7 @@ class Stage1Preparer:
         settings_manager: Any,
         on_progress: Optional[ProgressCallback] = None,
         stage2_worker: Any = None,
+        furigana_polisher: Any = None,
     ) -> None:
         self.db = db
         self.cache_manager = cache_manager
@@ -45,6 +46,7 @@ class Stage1Preparer:
         self.settings_manager = settings_manager
         self.on_progress = on_progress
         self.stage2_worker = stage2_worker
+        self.furigana_polisher = furigana_polisher
         self._inflight: dict[str, asyncio.Task[SongRecord]] = {}
 
     async def _emit_progress(self, song_id: str, pct: int, message: str) -> None:
@@ -261,6 +263,23 @@ class Stage1Preparer:
                 duration_sec=song.duration_sec,
             )
             if doc is not None:
+                if (
+                    self.furigana_polisher is not None
+                    and doc.language in ("ja", "mixed")
+                    and doc.lines
+                ):
+                    try:
+                        polished = await self.furigana_polisher.polish(
+                            doc, song.title, song.artist
+                        )
+                        if polished is not None and polished.lines:
+                            doc = polished
+                    except Exception:
+                        logger.warning(
+                            "Stage 1 furigana polish failed for song_id=%s; keeping baseline",
+                            song.id,
+                            exc_info=True,
+                        )
                 lyrics_path.parent.mkdir(parents=True, exist_ok=True)
                 lyrics_path.write_text(doc.model_dump_json(indent=2), encoding="utf-8")
             return doc
