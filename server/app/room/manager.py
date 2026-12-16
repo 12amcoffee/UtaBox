@@ -160,7 +160,7 @@ class RoomManager:
         for item in self._iter_matching_items(song_id):
             item.stage = "hd_ready"
             item.progress_pct = 100
-            item.status_message = "HD Karaoke Ready!"
+            item.status_message = "HD Karaoke ready"
             item.stems_ready = bool(stems_ready)
             item.has_pitch_guide = bool(has_pitch_guide)
 
@@ -231,7 +231,7 @@ class RoomManager:
             requested_by=requested_by or "Guest",
             stage=song.stage,
             progress_pct=100 if is_ready else 0,
-            status_message="Ready to sing!" if is_ready else "",
+            status_message="Ready to sing" if is_ready else "",
             stems_ready=song.stems_ready,
             has_pitch_guide=song.has_pitch_guide,
         )
@@ -265,7 +265,7 @@ class RoomManager:
                 for item in self._iter_matching_items(song_id):
                     item.stage = prepared.stage
                     item.progress_pct = 100
-                    item.status_message = "Ready to sing!"
+                    item.status_message = "Ready to sing"
                     item.video_url = prepared.video_url
                     item.thumbnail_url = prepared.thumbnail_url or item.thumbnail_url
                     item.stems_ready = prepared.stems_ready
@@ -380,7 +380,7 @@ class RoomManager:
                 next_item.has_pitch_guide = song.has_pitch_guide
                 if song.stage in ("stage1_ready", "stage2_processing", "hd_ready"):
                     next_item.progress_pct = 100
-                    next_item.status_message = "Ready to sing!"
+                    next_item.status_message = "Ready to sing"
             is_ready = next_item.stage in ("stage1_ready", "stage2_processing", "hd_ready")
             self._playback = self._playback.model_copy(
                 update={

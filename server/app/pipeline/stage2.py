@@ -338,12 +338,12 @@ class Stage2Worker:
             await self.cache_manager.enforce_quota()
 
             if final_stage == "hd_ready":
-                await self._emit_progress(song.id, "hd_ready", 100, "HD Karaoke Ready!")
+                await self._emit_progress(song.id, "hd_ready", 100, "HD Karaoke ready")
                 await self._emit_hd_ready(
                     song.id, stems_ready, has_pitch_guide, has_word_timing
                 )
             else:
-                await self._emit_progress(song.id, "stage1_ready", 100, "Ready to sing!")
+                await self._emit_progress(song.id, "stage1_ready", 100, "Ready to sing")
 
             if updated_song is not None:
                 return updated_song
@@ -364,5 +364,5 @@ class Stage2Worker:
                 await self.db.update_song_stage(song.id, "stage1_ready", error_message=None)
             except Exception:
                 pass
-            await self._emit_progress(song.id, "stage1_ready", 100, "Ready to sing!")
+            await self._emit_progress(song.id, "stage1_ready", 100, "Ready to sing")
             return await self.db.get_song(song.id)

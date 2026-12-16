@@ -124,7 +124,7 @@ export function QueueDrawer({
     <>
       {isOpen && (
         <div
-          className="fixed inset-0 z-30 bg-ink/25"
+          className="fixed inset-0 z-40 bg-ink/25"
           onClick={onToggle}
           aria-hidden="true"
         />
@@ -132,7 +132,7 @@ export function QueueDrawer({
 
       <section
         aria-label="Up Next Queue"
-        className="fixed inset-x-0 bottom-20 z-30 mx-auto w-full max-w-2xl px-3 pb-2 sm:px-4"
+        className="fixed inset-x-0 bottom-20 z-40 mx-auto w-full max-w-2xl px-3 pb-2 sm:bottom-6 sm:px-4"
         style={{ marginBottom: "env(safe-area-inset-bottom, 0px)" }}
       >
         <div className="overflow-hidden rounded-card border border-line bg-paper shadow-soft">

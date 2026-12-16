@@ -238,3 +238,24 @@
 .tv-scroll::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.22);
 }
+/* First stop on Tab: a link that appears over the masthead until you move on. */
+.skip-link {
+  position: absolute;
+  top: 8px;
+  left: 16px;
+  z-index: 50;
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: var(--radius-control);
+  background: var(--color-accent);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}

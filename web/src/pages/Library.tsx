@@ -15,6 +15,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import { AppHeader } from "../components/AppHeader";
 import { BottomNav } from "../components/BottomNav";
 import { api } from "../lib/api";
 import type {
@@ -76,13 +77,13 @@ function formatDate(iso?: string | null): string {
 }
 
 const STAGE_PILL =
-  "inline-flex items-center rounded-pill border px-2.5 py-0.5 text-[11px] font-semibold leading-[16px]";
+  "inline-flex h-6 items-center rounded-pill border px-2 text-[11px] font-semibold leading-[16px]";
 
 function StagePill({ song }: { song: SongRecord }) {
   if (song.stage === "hd_ready") {
     return (
       <span className={`${STAGE_PILL} border-sage bg-sage text-ink`}>
-        HD Cached
+        HD cached
       </span>
     );
   }
@@ -132,7 +133,7 @@ function EmptyState({
         {title}
       </h2>
       {description && (
-        <p className="mt-1.5 max-w-sm text-[14px] leading-[20px] text-ink-3">
+        <p className="mt-2 max-w-sm text-[14px] leading-[20px] text-ink-3">
           {description}
         </p>
       )}
@@ -320,20 +321,26 @@ export function Library() {
 
   return (
     <div className="min-h-screen bg-paper text-ink">
+      <AppHeader />
+
       {toast && (
         <div
           role="status"
           aria-live="polite"
-          className="pointer-events-none fixed inset-x-0 top-4 z-50 mx-auto flex max-w-md justify-center px-4"
+          className="pointer-events-none fixed inset-x-0 top-20 z-50 mx-auto flex max-w-md justify-center px-4"
         >
-          <div className="flex items-center gap-2 rounded-pill border border-line bg-paper px-4 py-2.5 text-[13px] font-semibold text-ink shadow-soft">
+          <div className="flex items-center gap-2 rounded-pill border border-line bg-paper px-4 py-2 text-[13px] font-semibold text-ink shadow-soft">
             <Check className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
             <span>{toast}</span>
           </div>
         </div>
       )}
 
-      <main className="mx-auto w-full max-w-5xl px-4 pb-32 pt-8 sm:px-6 sm:pt-12">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-5xl px-5 pb-32 pt-8 sm:px-8 sm:pb-16 sm:pt-12"
+      >
         <header className="mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 sm:mb-8">
           <div className="min-w-0">
             <h1 className="text-[28px] font-bold leading-[1.15] tracking-[-0.02em] text-ink sm:text-[34px]">
@@ -365,13 +372,13 @@ export function Library() {
               onChange={(e) => setSearchText(e.target.value)}
               placeholder="Filter your library by title or artist…"
               aria-label="Filter library by title or artist"
-              className="field h-12 w-full pl-11! pr-11!"
+              className="field h-12 w-full pl-11! pr-12!"
             />
             {searchText && (
               <button
                 type="button"
                 onClick={() => setSearchText("")}
-                className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-ink-3 transition duration-200 ease-out hover:bg-paper-3 hover:text-ink"
+                className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-ink-3 transition duration-200 ease-out hover:bg-paper-3 hover:text-ink"
                 aria-label="Clear filter"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -390,9 +397,9 @@ export function Library() {
                 type="button"
                 onClick={() => setFilter(f.id)}
                 aria-pressed={filter === f.id}
-                className={`rounded-pill border px-4 py-2 text-[13px] font-semibold transition duration-200 ease-out active:scale-[0.98] ${
+                className={`inline-flex h-11 items-center justify-center whitespace-nowrap rounded-pill border px-4 text-[13px] font-semibold transition duration-200 ease-out active:scale-[0.98] ${
                   filter === f.id
-                    ? "border-ink bg-ink text-paper"
+                    ? "border-accent/30 bg-accent-wash text-accent"
                     : "border-line bg-paper-2 text-ink-2 hover:border-line-strong hover:bg-paper-3"
                 }`}
               >
@@ -405,7 +412,7 @@ export function Library() {
         {error && (
           <div
             role="alert"
-            className="mb-4 flex items-start gap-2.5 rounded-card border border-accent/30 bg-accent-wash px-4 py-3 text-[13px] text-ink"
+            className="mb-4 flex items-start gap-2 rounded-card border border-accent/30 bg-accent-wash px-4 py-3 text-[13px] text-ink"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
             <span>{error}</span>
@@ -464,7 +471,7 @@ export function Library() {
                             <h2 className="truncate text-[14px] font-semibold leading-[20px] text-ink">
                               {song.title}
                             </h2>
-                            <p className="mt-0.5 truncate text-[12px] leading-[16px] text-ink-3">
+                            <p className="mt-1 truncate text-[12px] leading-[16px] text-ink-3">
                               {song.artist || "Unknown artist"} · {song.source}
                               {duration ? ` · ${duration}` : ""}
                             </p>
@@ -476,7 +483,7 @@ export function Library() {
                             disabled={Boolean(busyIds[song.id])}
                             aria-label={`Toggle favorite for ${song.title}`}
                             aria-pressed={song.is_favorite}
-                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition duration-200 ease-out active:scale-95 disabled:opacity-40 ${
+                            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition duration-200 ease-out active:scale-95 disabled:opacity-40 ${
                               song.is_favorite
                                 ? "border-accent bg-accent text-white"
                                 : "border-line-strong bg-paper text-ink-3 hover:border-accent hover:text-accent"
@@ -489,21 +496,21 @@ export function Library() {
                           </button>
                         </div>
 
-                        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                        <div className="mt-3 flex flex-wrap items-center gap-2">
                           <StagePill song={song} />
-                          <span className="inline-flex items-center gap-1 rounded-pill border border-line bg-paper px-2.5 py-0.5 text-[11px] leading-[16px] text-ink-3">
+                          <span className="inline-flex h-6 items-center gap-1 rounded-pill border border-line bg-paper px-2 text-[11px] leading-[16px] text-ink-3">
                             <HardDrive className="h-3 w-3" aria-hidden="true" />
                             {formatMb(song.size_bytes)}
                           </span>
                           {song.high_score != null && (
-                            <span className="inline-flex items-center gap-1 rounded-pill bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold leading-[16px] text-ink">
+                            <span className="inline-flex h-6 items-center gap-1 rounded-pill bg-accent-soft px-2 text-[11px] font-semibold leading-[16px] text-ink">
                               <Trophy className="h-3 w-3 text-accent" aria-hidden="true" />
                               <span className="sr-only">High score </span>
                               {song.high_score.toFixed(1)}
                             </span>
                           )}
                           {song.lyric_offset_ms !== 0 && (
-                            <span className="rounded-pill border border-line bg-paper px-2.5 py-0.5 font-mono text-[11px] leading-[16px] text-ink-3">
+                            <span className="rounded-pill border border-line bg-paper px-2 py-1 font-mono text-[11px] leading-[16px] text-ink-3">
                               Offset{" "}
                               {song.lyric_offset_ms > 0
                                 ? `+${song.lyric_offset_ms}`
@@ -521,7 +528,7 @@ export function Library() {
                           type="button"
                           onClick={() => void handleClearCache(song)}
                           disabled={Boolean(busyIds[song.id])}
-                          className="inline-flex h-9 items-center gap-1.5 rounded-pill border border-line-strong bg-paper px-3.5 text-[13px] font-semibold text-ink-2 transition duration-200 ease-out hover:border-accent/40 hover:bg-accent-wash hover:text-accent active:scale-[0.98] disabled:opacity-40"
+                          className="inline-flex h-11 items-center gap-2 rounded-pill border border-line-strong bg-paper px-4 text-[13px] font-semibold text-ink-2 transition duration-200 ease-out hover:border-accent/40 hover:bg-accent-wash hover:text-accent active:scale-[0.98] disabled:opacity-40"
                         >
                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>Clear cache</span>
@@ -530,7 +537,7 @@ export function Library() {
                       <button
                         type="button"
                         onClick={() => void handleQueueSong(song)}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-pill bg-accent px-4 text-[13px] font-semibold text-white transition duration-200 ease-out hover:bg-accent-strong active:scale-[0.98]"
+                        className="inline-flex h-11 items-center gap-2 rounded-pill bg-accent px-4 text-[13px] font-semibold text-white transition duration-200 ease-out hover:bg-accent-strong active:scale-[0.98]"
                       >
                         {queuedIds[song.id] ? (
                           <>
@@ -579,7 +586,7 @@ export function Library() {
                         </span>
                         <span>{formatDate(entry.played_at)}</span>
                         {entry.score != null && (
-                          <span className="rounded-pill bg-paper px-2 py-0.5 text-[11px] font-semibold leading-[16px] text-accent">
+                          <span className="inline-flex h-6 items-center rounded-pill bg-paper px-2 text-[11px] font-semibold leading-[16px] text-accent">
                             {Number(entry.score).toFixed(1)} pts
                           </span>
                         )}
@@ -588,7 +595,7 @@ export function Library() {
                     <button
                       type="button"
                       onClick={() => void handleQueueById(entry.song_id)}
-                      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-pill bg-accent px-3.5 text-[13px] font-semibold text-white transition duration-200 ease-out hover:bg-accent-strong active:scale-[0.98]"
+                      className="inline-flex h-11 shrink-0 items-center gap-2 rounded-pill bg-accent px-4 text-[13px] font-semibold text-white transition duration-200 ease-out hover:bg-accent-strong active:scale-[0.98]"
                     >
                       {queuedIds[entry.song_id] ? (
                         <>
@@ -638,7 +645,7 @@ export function Library() {
                     <p className="truncate text-[14px] font-semibold leading-[20px] text-ink">
                       {entry.title || entry.song_id}
                     </p>
-                    <p className="mt-0.5 truncate text-[12px] leading-[16px] text-ink-3">
+                    <p className="mt-1 truncate text-[12px] leading-[16px] text-ink-3">
                       {entry.artist || "Unknown artist"}
                       {entry.achieved_at
                         ? ` · ${formatDate(entry.achieved_at)}`
@@ -646,7 +653,7 @@ export function Library() {
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    <span className="inline-flex items-center gap-1 rounded-pill bg-accent-soft px-2.5 py-1 text-[12px] font-bold tabular-nums text-ink">
+                    <span className="inline-flex h-8 items-center gap-1 rounded-pill bg-accent-soft px-3 text-[12px] font-bold tabular-nums text-ink">
                       <Trophy className="h-3 w-3 text-accent" aria-hidden="true" />
                       <span className="sr-only">High score </span>
                       {entry.score.toFixed(1)}
@@ -654,7 +661,7 @@ export function Library() {
                     <button
                       type="button"
                       onClick={() => void handleQueueById(entry.song_id)}
-                      className="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-white transition duration-200 ease-out hover:bg-accent-strong active:scale-95"
+                      className="flex h-11 w-11 items-center justify-center rounded-full bg-accent text-white transition duration-200 ease-out hover:bg-accent-strong active:scale-95"
                       aria-label={`Queue ${entry.title ?? entry.song_id}`}
                     >
                       {queuedIds[entry.song_id] ? (

@@ -14,6 +14,7 @@ import {
   Trash2,
   Video,
 } from "lucide-react";
+import { AppHeader } from "../components/AppHeader";
 import { BottomNav } from "../components/BottomNav";
 import { api } from "../lib/api";
 import type {
@@ -367,8 +368,10 @@ export function Settings() {
 
   return (
     <div className="min-h-screen bg-paper text-ink">
+      <AppHeader maxWidth="max-w-4xl" />
+
       {toast && (
-        <div className="pointer-events-none fixed inset-x-0 top-3 z-50 mx-auto flex max-w-md justify-center px-4">
+        <div className="pointer-events-none fixed inset-x-0 top-20 z-50 mx-auto flex max-w-md justify-center px-4">
           <div
             className={`flex items-center gap-2 rounded-pill border px-4 py-2 text-xs font-semibold shadow-soft ${
               toast.kind === "error"
@@ -386,7 +389,11 @@ export function Settings() {
         </div>
       )}
 
-      <main className="mx-auto w-full max-w-4xl px-4 pb-28 pt-6 sm:px-6 sm:pt-10">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-4xl px-5 pb-28 pt-6 sm:px-8 sm:pt-10 sm:pb-16"
+      >
         <header className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
             <h1 className="text-[28px] font-bold leading-[1.15] tracking-[-0.02em] text-ink sm:text-[34px]">
@@ -450,9 +457,9 @@ export function Settings() {
                 </div>
 
                 <div>
-                  <span className="mb-2 block text-[13px] font-semibold text-ink-2">
+                  <h3 className="mb-2 block text-[13px] font-semibold tracking-normal text-ink-2">
                     Smart cache quota
-                  </span>
+                  </h3>
                   <div className="flex flex-wrap gap-2">
                     {QUOTA_PRESETS.map((preset) => {
                       const active = maxCacheGb === preset.gb;
@@ -517,7 +524,7 @@ export function Settings() {
                       type="button"
                       onClick={() => void handlePrune()}
                       disabled={pruning}
-                      className="inline-flex shrink-0 items-center justify-center gap-1.5 self-start rounded-pill border border-line-strong bg-paper px-3.5 py-1.5 text-xs font-semibold text-ink transition duration-200 hover:bg-paper-3 active:scale-[0.98] disabled:opacity-40 sm:self-auto"
+                      className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 self-start rounded-pill border border-line-strong bg-paper px-3.5 py-1.5 text-xs font-semibold text-ink transition duration-200 hover:bg-paper-3 active:scale-[0.98] disabled:opacity-40 sm:self-auto"
                     >
                       {pruning ? (
                         <Loader2
@@ -545,7 +552,7 @@ export function Settings() {
                 <button
                   type="button"
                   onClick={handleApplyOpenCodeGoPreset}
-                  className="shrink-0 self-start rounded-pill border border-accent/30 bg-white px-3.5 py-1.5 text-xs font-semibold text-ink transition duration-200 hover:bg-accent-wash active:scale-[0.98]"
+                  className="inline-flex min-h-11 shrink-0 items-center justify-center self-start rounded-pill border border-accent/30 bg-white px-3.5 py-1.5 text-xs font-semibold text-ink transition duration-200 hover:bg-accent-wash active:scale-[0.98]"
                 >
                   Apply OpenCode Go preset
                 </button>
@@ -597,19 +604,19 @@ export function Settings() {
                 <p className="rounded-control border border-line bg-paper-2 px-3 py-2.5 text-xs leading-relaxed text-ink-2">
                   <strong className="font-semibold text-accent">OpenCode Go</strong>{" "}
                   is a text-LLM service (great for{" "}
-                  <strong className="font-semibold text-ink">Smart Furigana</strong>{" "}
-                  and poetic kanji readings). Vocal Stem Separation and Whisper
-                  Word Timing use audio models not hosted by OpenCode Go, so keep
+                  <strong className="font-semibold text-ink">Smart furigana</strong>{" "}
+                  and poetic kanji readings). Vocal stem separation and Whisper
+                  word timing use audio models not hosted by OpenCode Go, so keep
                   those two on{" "}
-                  <strong className="font-semibold text-ink">Local</strong> (free
+                  <strong className="font-semibold text-ink">local</strong> (free
                   on your Mac). You only need your single OpenCode Go key.
                 </p>
               </div>
 
               <div className="mt-4 space-y-4">
                 <ProviderCard
-                  title="Stem Separation"
-                  subtitle="Phase 3 vocal/instrumental isolation"
+                  title="Stem separation"
+                  subtitle="Vocal and instrumental separation"
                   icon={<Cpu className="h-3.5 w-3.5 text-accent" />}
                   options={[
                     { value: "local", label: "Local" },
@@ -644,7 +651,7 @@ export function Settings() {
   
                 {/* Card 2: Word Timing ASR */}
                 <ProviderCard
-                  title="Word Timing ASR"
+                  title="Word timing ASR"
                   subtitle="Forced alignment & syllable sweep"
                   icon={<Mic className="h-3.5 w-3.5 text-accent" />}
                   options={[
@@ -683,7 +690,7 @@ export function Settings() {
   
                 {/* Card 3: Smart Furigana LLM */}
                 <ProviderCard
-                  title="Smart Furigana LLM"
+                  title="Smart furigana LLM"
                   subtitle="Context-aware ruby & romaji"
                   icon={<KeyRound className="h-3.5 w-3.5 text-accent" />}
                   options={[
@@ -793,7 +800,7 @@ export function Settings() {
                       )
                       .finally(() => setTestingProxy(false));
                   }}
-                  className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-pill border border-line-strong bg-white px-4 py-2 text-xs font-semibold text-ink transition duration-200 hover:bg-paper-3 active:scale-[0.98] disabled:opacity-40"
+                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-pill border border-line-strong bg-white px-4 py-2 text-xs font-semibold text-ink transition duration-200 hover:bg-paper-3 active:scale-[0.98] disabled:opacity-40"
                 >
                   {testingProxy ? (
                     <Loader2
@@ -861,9 +868,9 @@ export function Settings() {
 
               <div className="mt-5 space-y-5">
                 <div>
-                  <span className="mb-2 block text-[13px] font-semibold text-ink-2">
+                  <h3 className="mb-2 block text-[13px] font-semibold tracking-normal text-ink-2">
                     Karaoke lyric font
-                  </span>
+                  </h3>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {LYRIC_FONT_PRESETS.map((preset) => {
                       const active = lyricFont === preset.id;
@@ -873,9 +880,9 @@ export function Settings() {
                           type="button"
                           onClick={() => setLyricFont(preset.id)}
                           aria-pressed={active}
-                          className={`karaoke-font-${preset.id} rounded-card border p-3 text-left transition duration-200 active:scale-[0.99] ${
+                          className={`karaoke-font-${preset.id} min-h-11 rounded-card border p-3 text-left transition duration-200 active:scale-[0.99] ${
                             active
-                              ? "border-accent bg-accent-wash"
+                              ? "border-accent/30 bg-accent-wash"
                               : "border-line bg-white hover:border-line-strong hover:bg-paper-3"
                           }`}
                         >
@@ -886,7 +893,7 @@ export function Settings() {
                             <span
                               className={`shrink-0 rounded-pill px-2 py-0.5 text-[11px] font-semibold ${
                                 active
-                                  ? "bg-accent text-white"
+                                  ? "bg-accent-soft text-accent"
                                   : "bg-paper-2 text-ink-3"
                               }`}
                             >
@@ -901,7 +908,7 @@ export function Settings() {
                   <div
                     className={`karaoke-font-${lyricFont} mt-3 rounded-card border border-line bg-white px-4 py-5 text-center`}
                   >
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-3">
+                    <p className="text-[11px] font-semibold text-ink-3">
                       Preview
                     </p>
                     <p className="mt-2 text-lg font-bold tracking-wide text-ink">
@@ -913,9 +920,9 @@ export function Settings() {
 
                 <div className="grid gap-5 sm:grid-cols-2">
                   <div>
-                    <span className="mb-2 block text-[13px] font-semibold text-ink-2">
+                    <h3 className="mb-2 block text-[13px] font-semibold tracking-normal text-ink-2">
                       Max video resolution
-                    </span>
+                    </h3>
                     <div className="grid grid-cols-2 gap-2">
                       {[720, 1080].map((height) => (
                         <button
@@ -932,9 +939,9 @@ export function Settings() {
                   </div>
 
                   <div>
-                    <span className="mb-2 block text-[13px] font-semibold text-ink-2">
+                    <h3 className="mb-2 block text-[13px] font-semibold tracking-normal text-ink-2">
                       Default mic mode
-                    </span>
+                    </h3>
                     <div className="grid grid-cols-2 gap-2">
                       {[
                         { mode: "direct" as MicMode, label: "Direct USB mic" },
@@ -956,9 +963,9 @@ export function Settings() {
 
                 <div>
                   <div className="mb-2 flex items-center justify-between gap-3">
-                    <span className="text-[13px] font-semibold text-ink-2">
+                    <h3 className="text-[13px] font-semibold tracking-normal text-ink-2">
                       Default mic latency compensation
-                    </span>
+                    </h3>
                     <span className="font-mono text-xs font-semibold text-accent">
                       {defaultMicLatency} ms
                     </span>
@@ -991,7 +998,7 @@ export function Settings() {
                 type="button"
                 onClick={() => void handleSave()}
                 disabled={saving}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-pill bg-accent px-6 py-3 text-sm font-semibold text-white transition duration-200 hover:bg-accent-strong active:scale-[0.98] disabled:opacity-50 sm:w-auto"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-pill bg-accent px-6 py-3 text-sm font-semibold text-white transition duration-200 hover:bg-accent-strong active:scale-[0.98] disabled:opacity-50 sm:w-auto"
               >
                 {saving ? (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -1061,9 +1068,9 @@ function SectionHeading({
 }
 
 function pillClass(active: boolean): string {
-  return `rounded-pill border text-xs font-semibold transition duration-200 active:scale-[0.98] ${
+  return `inline-flex min-h-11 items-center justify-center rounded-pill border text-xs font-semibold transition duration-200 active:scale-[0.98] ${
     active
-      ? "border-accent bg-accent-soft text-ink"
+      ? "border-accent/30 bg-accent-wash text-accent"
       : "border-line-strong bg-white text-ink-2 hover:bg-paper-3 hover:text-ink"
   }`;
 }
@@ -1171,7 +1178,7 @@ function ProviderCard({
           type="button"
           onClick={onTest}
           disabled={testing}
-          className="inline-flex shrink-0 items-center gap-1 rounded-pill border border-line-strong bg-white px-3.5 py-2 text-xs font-semibold text-ink transition duration-200 hover:bg-paper-3 active:scale-[0.98] disabled:opacity-40"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-pill border border-line-strong bg-white px-3.5 py-2 text-xs font-semibold text-ink transition duration-200 hover:bg-paper-3 active:scale-[0.98] disabled:opacity-40"
         >
           {testing ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />

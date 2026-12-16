@@ -205,7 +205,7 @@ export function SoloDrawer({
             </div>
             <div className="min-w-0">
               <h2 className="truncate text-[17px] font-bold leading-tight tracking-[-0.01em] text-white">
-                Solo Mac console
+                Solo controls
               </h2>
               <p className="mt-0.5 text-xs text-white/50">
                 Press <kbd className="rounded-chip bg-white/10 px-1.5 py-0.5 font-mono text-[11px] text-white/75">S</kbd> to toggle
@@ -217,7 +217,7 @@ export function SoloDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close Solo Drawer"
-            className="shrink-0 rounded-control p-2 text-white/55 transition-colors duration-200 hover:bg-white/10 hover:text-white"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-white/55 transition-colors duration-200 hover:bg-white/10 hover:text-white"
           >
             <X className="h-5 w-5" />
           </button>
@@ -228,10 +228,11 @@ export function SoloDrawer({
           <button
             type="button"
             onClick={() => setSection("search")}
-            className={`flex min-w-0 items-center justify-center gap-1.5 rounded-pill px-2 py-2 text-[11px] font-semibold transition-colors duration-200 sm:text-xs ${
+            aria-pressed={section === "search"}
+            className={`flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-pill border px-2 py-2 text-[11px] font-semibold transition-colors duration-200 sm:text-xs ${
               section === "search"
-                ? "bg-accent-bright/15 text-accent-bright ring-1 ring-accent-bright/30"
-                : "text-white/50 hover:bg-white/5 hover:text-white/80"
+                ? "border-accent-bright/30 bg-accent-bright/15 text-accent-bright"
+                : "border-white/10 text-white/55 hover:border-white/20 hover:bg-white/5 hover:text-white"
             }`}
           >
             <Search className="h-3.5 w-3.5 shrink-0" />
@@ -240,22 +241,24 @@ export function SoloDrawer({
           <button
             type="button"
             onClick={() => setSection("controls")}
-            className={`flex min-w-0 items-center justify-center gap-1.5 rounded-pill px-2 py-2 text-[11px] font-semibold transition-colors duration-200 sm:text-xs ${
+            aria-pressed={section === "controls"}
+            className={`flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-pill border px-2 py-2 text-[11px] font-semibold transition-colors duration-200 sm:text-xs ${
               section === "controls"
-                ? "bg-accent-bright/15 text-accent-bright ring-1 ring-accent-bright/30"
-                : "text-white/50 hover:bg-white/5 hover:text-white/80"
+                ? "border-accent-bright/30 bg-accent-bright/15 text-accent-bright"
+                : "border-white/10 text-white/55 hover:border-white/20 hover:bg-white/5 hover:text-white"
             }`}
           >
             <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate">DSP &amp; sync</span>
+            <span className="truncate">Sound &amp; sync</span>
           </button>
           <button
             type="button"
             onClick={() => setSection("queue")}
-            className={`flex min-w-0 items-center justify-center gap-1.5 rounded-pill px-2 py-2 text-[11px] font-semibold transition-colors duration-200 sm:text-xs ${
+            aria-pressed={section === "queue"}
+            className={`flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-pill border px-2 py-2 text-[11px] font-semibold transition-colors duration-200 sm:text-xs ${
               section === "queue"
-                ? "bg-accent-bright/15 text-accent-bright ring-1 ring-accent-bright/30"
-                : "text-white/50 hover:bg-white/5 hover:text-white/80"
+                ? "border-accent-bright/30 bg-accent-bright/15 text-accent-bright"
+                : "border-white/10 text-white/55 hover:border-white/20 hover:bg-white/5 hover:text-white"
             }`}
           >
             <ListMusic className="h-3.5 w-3.5 shrink-0" />
@@ -281,14 +284,15 @@ export function SoloDrawer({
                     type="text"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Song, artist, or paste YouTube/Nico URL..."
-                    className="w-full rounded-control border border-white/10 bg-night-2 py-2 pl-9 pr-3 text-sm text-white placeholder:text-white/50 transition-colors duration-200 focus:border-accent-bright/50 focus:outline-none"
+                    aria-label="Search songs or paste a link"
+                    placeholder="Song, artist, or a YouTube or Nicokara link"
+                    className="h-11 w-full rounded-control border border-white/10 bg-night-2 py-2 pl-9 pr-3 text-sm text-white placeholder:text-white/50 transition-colors duration-200 focus:border-accent-bright/50 focus:outline-none"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={searching || !query.trim()}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-control bg-accent-bright px-3.5 py-2 text-xs font-bold text-night transition-colors duration-200 hover:bg-accent-bright-2 disabled:opacity-50"
+                  className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-control bg-accent-bright px-3.5 py-2 text-xs font-bold text-night transition-colors duration-200 hover:bg-accent-bright-2 disabled:opacity-50"
                 >
                   {searching ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -306,10 +310,11 @@ export function SoloDrawer({
                     key={t.id}
                     type="button"
                     onClick={() => handleTabChange(t.id)}
-                    className={`flex-1 rounded-pill px-2.5 py-1.5 text-xs font-semibold transition-colors duration-200 ${
+                    aria-pressed={tab === t.id}
+                    className={`min-h-11 flex-1 rounded-pill border px-2.5 py-1.5 text-xs font-semibold transition-colors duration-200 ${
                       tab === t.id
-                        ? "bg-white/15 text-white ring-1 ring-white/20"
-                        : "bg-white/5 text-white/55 hover:bg-white/10 hover:text-white"
+                        ? "border-accent-bright/30 bg-accent-bright/15 text-accent-bright"
+                        : "border-white/10 bg-white/5 text-white/55 hover:border-white/20 hover:bg-white/10 hover:text-white"
                     }`}
                   >
                     {t.label}
@@ -381,7 +386,7 @@ export function SoloDrawer({
                             type="button"
                             disabled={isBusy}
                             onClick={() => void handleEnqueue(item, false)}
-                            className="ml-auto inline-flex items-center gap-1 rounded-pill bg-accent-bright/15 px-2.5 py-1 text-[11px] font-semibold text-accent-bright transition-colors duration-200 hover:bg-accent-bright/25 disabled:opacity-50"
+                            className="ml-auto inline-flex min-h-11 items-center gap-1 rounded-pill bg-accent-bright px-3 py-1 text-[11px] font-semibold text-ink transition-colors duration-200 hover:bg-accent-bright-2 disabled:opacity-50"
                           >
                             <Plus className="h-3 w-3" />
                             Queue
@@ -390,7 +395,7 @@ export function SoloDrawer({
                             type="button"
                             disabled={isBusy}
                             onClick={() => void handleEnqueue(item, true)}
-                            className="inline-flex items-center gap-1 rounded-pill border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-white/75 transition-colors duration-200 hover:bg-white/10 hover:text-white disabled:opacity-50"
+                            className="inline-flex min-h-11 items-center gap-1 rounded-pill border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-semibold text-white/75 transition-colors duration-200 hover:bg-white/10 hover:text-white disabled:opacity-50"
                           >
                             Play next
                           </button>
@@ -409,7 +414,7 @@ export function SoloDrawer({
               <div className="rounded-card border border-white/10 bg-night-2/70 p-4">
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <span className="text-xs font-semibold text-white/55">
-                    Transport
+                    Playback
                   </span>
                   {nowPlaying ? (
                     <span className="max-w-[200px] truncate text-xs font-semibold text-accent-bright">
@@ -422,7 +427,7 @@ export function SoloDrawer({
                     type="button"
                     disabled={!nowPlaying}
                     onClick={() => onSendPlaybackPatch({ is_playing: !playback.is_playing })}
-                    className="flex items-center justify-center gap-1.5 rounded-pill bg-white/10 py-2 text-xs font-semibold text-white transition-colors duration-200 hover:bg-white/15 disabled:opacity-40"
+                    className="flex items-center justify-center gap-1.5 min-h-11 rounded-pill bg-white/10 py-2 text-xs font-semibold text-white transition-colors duration-200 hover:bg-white/15 disabled:opacity-40"
                   >
                     {playback.is_playing ? (
                       <>
@@ -438,7 +443,7 @@ export function SoloDrawer({
                     type="button"
                     disabled={!nowPlaying}
                     onClick={() => onSendPlaybackPatch({ position_sec: 0, is_playing: true })}
-                    className="flex items-center justify-center gap-1.5 rounded-pill bg-white/10 py-2 text-xs font-semibold text-white transition-colors duration-200 hover:bg-white/15 disabled:opacity-40"
+                    className="flex items-center justify-center gap-1.5 min-h-11 rounded-pill bg-white/10 py-2 text-xs font-semibold text-white transition-colors duration-200 hover:bg-white/15 disabled:opacity-40"
                   >
                     <RotateCcw className="h-4 w-4" /> Restart
                   </button>
@@ -446,7 +451,7 @@ export function SoloDrawer({
                     type="button"
                     disabled={!nowPlaying}
                     onClick={() => void handleSkip()}
-                    className="flex items-center justify-center gap-1.5 rounded-pill bg-accent-bright/15 py-2 text-xs font-semibold text-accent-bright transition-colors duration-200 hover:bg-accent-bright/25 disabled:opacity-40"
+                    className="flex items-center justify-center gap-1.5 min-h-11 rounded-pill bg-accent-bright/15 py-2 text-xs font-semibold text-accent-bright transition-colors duration-200 hover:bg-accent-bright/25 disabled:opacity-40"
                   >
                     <SkipForward className="h-4 w-4" /> Skip
                   </button>
@@ -472,7 +477,8 @@ export function SoloDrawer({
                       onClick={() =>
                         onSendPlaybackPatch({ key_shift: Math.max(-6, playback.key_shift - 1) })
                       }
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white transition-colors duration-200 hover:bg-white/15"
+                      aria-label="Decrease key"
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white transition-colors duration-200 hover:bg-white/15"
                     >
                       <Minus className="h-4 w-4" />
                     </button>
@@ -484,7 +490,8 @@ export function SoloDrawer({
                       onClick={() =>
                         onSendPlaybackPatch({ key_shift: Math.min(6, playback.key_shift + 1) })
                       }
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white transition-colors duration-200 hover:bg-white/15"
+                      aria-label="Increase key"
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white transition-colors duration-200 hover:bg-white/15"
                     >
                       <Plus className="h-4 w-4" />
                     </button>
@@ -510,7 +517,8 @@ export function SoloDrawer({
                           tempo: Math.max(0.75, Math.round((playback.tempo - 0.05) * 100) / 100),
                         })
                       }
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white transition-colors duration-200 hover:bg-white/15"
+                      aria-label="Decrease tempo"
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white transition-colors duration-200 hover:bg-white/15"
                     >
                       <Minus className="h-4 w-4" />
                     </button>
@@ -524,7 +532,8 @@ export function SoloDrawer({
                           tempo: Math.min(1.25, Math.round((playback.tempo + 0.05) * 100) / 100),
                         })
                       }
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white transition-colors duration-200 hover:bg-white/15"
+                      aria-label="Increase tempo"
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white transition-colors duration-200 hover:bg-white/15"
                     >
                       <Plus className="h-4 w-4" />
                     </button>
@@ -548,6 +557,7 @@ export function SoloDrawer({
                   min={0}
                   max={100}
                   step={5}
+                  aria-label="Guide vocal level"
                   disabled={isOffVocal}
                   value={Math.round(playback.guide_vocal * 100)}
                   onChange={(e) =>
@@ -566,7 +576,7 @@ export function SoloDrawer({
                       type="button"
                       disabled={isOffVocal}
                       onClick={() => onSendPlaybackPatch({ guide_vocal: preset.val })}
-                      className="flex-1 rounded-pill bg-white/5 py-1.5 text-[11px] font-semibold text-white/65 transition-colors duration-200 hover:bg-white/10 hover:text-white disabled:opacity-40"
+                      className="min-h-11 flex-1 rounded-pill bg-white/5 py-1.5 text-[11px] font-semibold text-white/65 transition-colors duration-200 hover:bg-white/10 hover:text-white disabled:opacity-40"
                     >
                       {preset.label}
                     </button>
@@ -590,7 +600,7 @@ export function SoloDrawer({
                   <button
                     type="button"
                     onClick={() => void handleOffsetAdjust(-50)}
-                    className="flex-1 rounded-pill bg-white/10 py-1.5 text-xs font-semibold text-white transition-colors duration-200 hover:bg-white/15"
+                    className="min-h-11 flex-1 rounded-pill bg-white/10 py-1.5 text-xs font-semibold text-white transition-colors duration-200 hover:bg-white/15"
                   >
                     -50 ms
                   </button>
@@ -600,7 +610,7 @@ export function SoloDrawer({
                   <button
                     type="button"
                     onClick={() => void handleOffsetAdjust(50)}
-                    className="flex-1 rounded-pill bg-white/10 py-1.5 text-xs font-semibold text-white transition-colors duration-200 hover:bg-white/15"
+                    className="min-h-11 flex-1 rounded-pill bg-white/10 py-1.5 text-xs font-semibold text-white transition-colors duration-200 hover:bg-white/15"
                   >
                     +50 ms
                   </button>
@@ -612,9 +622,10 @@ export function SoloDrawer({
                 <button
                   type="button"
                   onClick={() => onSendPlaybackPatch({ show_roman: !playback.show_roman })}
-                  className={`flex items-center justify-center gap-2 rounded-card border px-2 py-3 text-xs font-semibold transition-colors duration-200 ${
+                  aria-pressed={playback.show_roman}
+                  className={`flex min-h-11 items-center justify-center gap-2 rounded-card border px-2 py-3 text-xs font-semibold transition-colors duration-200 ${
                     playback.show_roman
-                      ? "border-accent-bright/40 bg-accent-bright/15 text-accent-bright"
+                      ? "border-accent-bright/30 bg-accent-bright/15 text-accent-bright"
                       : "border-white/10 bg-night-2/70 text-white/60 hover:bg-white/10 hover:text-white"
                   }`}
                 >
@@ -625,9 +636,10 @@ export function SoloDrawer({
                 <button
                   type="button"
                   onClick={() => onSendPlaybackPatch({ hide_overlay: !playback.hide_overlay })}
-                  className={`flex items-center justify-center gap-2 rounded-card border px-2 py-3 text-xs font-semibold transition-colors duration-200 ${
+                  aria-pressed={playback.hide_overlay}
+                  className={`flex min-h-11 items-center justify-center gap-2 rounded-card border px-2 py-3 text-xs font-semibold transition-colors duration-200 ${
                     playback.hide_overlay
-                      ? "border-accent-bright/40 bg-accent-bright/15 text-accent-bright"
+                      ? "border-accent-bright/30 bg-accent-bright/15 text-accent-bright"
                       : "border-white/10 bg-night-2/70 text-white/60 hover:bg-white/10 hover:text-white"
                   }`}
                 >
@@ -693,6 +705,7 @@ export function SoloDrawer({
                           type="button"
                           onClick={() => void handleMoveUp(idx)}
                           title="Move up"
+                          aria-label={`Move ${item.title} up`}
                           className="rounded-control p-1.5 text-white/50 transition-colors duration-200 hover:bg-white/10 hover:text-white"
                         >
                           <ArrowUp className="h-3.5 w-3.5" />
@@ -702,6 +715,7 @@ export function SoloDrawer({
                         type="button"
                         onClick={() => void handleRemove(item.queue_id)}
                         title="Remove from queue"
+                        aria-label={`Remove ${item.title} from queue`}
                         className="rounded-control p-1.5 text-white/50 transition-colors duration-200 hover:bg-accent-bright/20 hover:text-accent-bright"
                       >
                         <Trash2 className="h-3.5 w-3.5" />

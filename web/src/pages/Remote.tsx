@@ -27,6 +27,7 @@ import {
   WifiOff,
   X,
 } from "lucide-react";
+import { AppHeader } from "../components/AppHeader";
 import { BottomNav } from "../components/BottomNav";
 import { QueueDrawer } from "../components/QueueDrawer";
 import { SwitchVideoModal } from "../components/SwitchVideoModal";
@@ -370,12 +371,15 @@ export function Remote() {
     nowPlaying && stage2Progress && stage2Progress.song_id === nowPlaying.song_id
       ? stage2Progress
       : null;
+  const connectedClientCount = room?.connected_clients ?? 1;
 
   return (
     <div className="min-h-screen bg-paper text-ink">
+      <AppHeader maxWidth="max-w-3xl" />
+
       {/* Toast banner */}
       {toast && (
-        <div className="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-4">
+        <div className="pointer-events-none fixed inset-x-0 top-20 z-50 flex justify-center px-4">
           <div
             role="status"
             className={cx(
@@ -393,26 +397,26 @@ export function Remote() {
         </div>
       )}
 
-      <main className="mx-auto max-w-3xl px-4 pb-40 pt-6 sm:px-6 sm:pt-10">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto max-w-3xl px-5 pb-40 pt-6 sm:px-8 sm:pb-16 sm:pt-10"
+      >
         {/* Page header */}
-        <header className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control bg-accent text-white">
-              <Sparkles className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <div>
-              <h1 className="text-[28px] font-bold leading-[1.15] tracking-[-0.02em] text-ink sm:text-[34px]">
-                Denmoku remote
-              </h1>
-              <p className="mt-0.5 text-[12px] text-ink-3">
-                {room?.connected_clients ?? 1} connected
-              </p>
-            </div>
+        <header className="mb-6 flex items-center justify-between gap-2 sm:mb-8 sm:gap-3">
+          <div className="min-w-0">
+            <h1 className="text-[28px] font-bold leading-[1.15] tracking-[-0.02em] text-ink sm:text-[34px]">
+              Denmoku remote
+            </h1>
+            <p className="mt-0.5 text-[12px] text-ink-3">
+              {connectedClientCount}{" "}
+              {connectedClientCount === 1 ? "device" : "devices"} connected
+            </p>
           </div>
 
           <div
             className={cx(
-              "inline-flex w-fit items-center gap-1.5 rounded-pill border px-3 py-1.5 text-[12px] font-semibold",
+              "inline-flex w-fit shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill border px-2 py-1.5 text-[12px] font-semibold sm:px-3",
               connected
                 ? "border-sage bg-sage text-ink"
                 : "border-warn/30 bg-warn-wash text-warn"
@@ -444,7 +448,7 @@ export function Remote() {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search songs, artists, or paste a link"
                 aria-label="Search songs, artists, or paste a link"
-                className="w-full rounded-control border border-line-strong bg-paper py-2.5 pl-10 pr-10 text-[14px] leading-5 text-ink outline-none transition duration-200 placeholder:text-ink-4 focus:border-accent focus:ring-2 focus:ring-accent/20"
+                className="min-h-11 w-full rounded-control border border-line-strong bg-paper py-2.5 pl-10 pr-12 text-[14px] leading-5 text-ink outline-none transition duration-200 placeholder:text-ink-4 focus:border-accent focus:ring-2 focus:ring-accent/20"
               />
               {query && (
                 <button
@@ -455,7 +459,7 @@ export function Remote() {
                     setHasSearched(false);
                     setSearchError(null);
                   }}
-                  className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-ink-3 transition duration-200 hover:bg-line hover:text-ink"
+                  className="absolute right-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-ink-3 transition duration-200 hover:bg-line hover:text-ink"
                   aria-label="Clear search"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -502,10 +506,10 @@ export function Remote() {
                   onClick={() => handleTabChange(tab.id)}
                   aria-pressed={active}
                   className={cx(
-                    "rounded-pill px-3 py-1.5 text-[12px] font-semibold transition duration-200",
+                    "flex min-h-11 items-center justify-center rounded-pill border px-3 py-1.5 text-[12px] font-semibold transition duration-200 sm:min-h-0",
                     active
-                      ? "bg-ink text-white shadow-soft"
-                      : "text-ink-3 hover:bg-paper-2 hover:text-ink"
+                      ? "border-accent/30 bg-accent-wash text-accent"
+                      : "border-transparent text-ink-3 hover:bg-paper-2 hover:text-ink"
                   )}
                 >
                   {tab.label}
@@ -625,7 +629,7 @@ export function Remote() {
                         <button
                           type="button"
                           onClick={() => void handleEnqueue(item, false)}
-                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-pill bg-accent px-3 py-2 text-[12px] font-semibold text-white transition duration-200 hover:bg-accent-strong active:scale-[0.98]"
+                          className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-pill bg-accent px-3 py-2 text-[12px] font-semibold text-white transition duration-200 hover:bg-accent-strong active:scale-[0.98] sm:min-h-0"
                         >
                           {feedback === "queue" ? (
                             <>
@@ -642,7 +646,7 @@ export function Remote() {
                         <button
                           type="button"
                           onClick={() => void handleEnqueue(item, true)}
-                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-pill border border-line-strong bg-paper px-3 py-2 text-[12px] font-semibold text-ink transition duration-200 hover:border-accent hover:text-accent active:scale-[0.98]"
+                          className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-pill border border-line-strong bg-paper px-3 py-2 text-[12px] font-semibold text-ink transition duration-200 hover:border-accent hover:text-accent active:scale-[0.98] sm:min-h-0"
                         >
                           {feedback === "next" ? (
                             <>
@@ -685,7 +689,7 @@ export function Remote() {
                     type="button"
                     disabled={upgradePending}
                     onClick={() => void handleUpgradeHd()}
-                    className="inline-flex items-center gap-1 rounded-pill border border-accent/30 bg-accent-wash px-3 py-1 text-[11px] font-semibold text-ink transition duration-200 hover:bg-accent-soft disabled:opacity-50"
+                    className="inline-flex min-h-11 items-center gap-1 rounded-pill border border-accent/30 bg-accent-wash px-3 py-1 text-[11px] font-semibold text-ink transition duration-200 hover:bg-accent-soft disabled:opacity-50 sm:min-h-0"
                   >
                     {upgradePending ? (
                       <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
@@ -708,7 +712,7 @@ export function Remote() {
                 <button
                   type="button"
                   onClick={() => setSwitchModalOpen(true)}
-                  className="inline-flex items-center gap-1 rounded-pill border border-line-strong bg-paper px-3 py-1 text-[11px] font-semibold text-ink-2 transition duration-200 hover:border-accent hover:text-accent"
+                  className="inline-flex min-h-11 items-center gap-1 rounded-pill border border-line-strong bg-paper px-3 py-1 text-[11px] font-semibold text-ink-2 transition duration-200 hover:border-accent hover:text-accent sm:min-h-0"
                 >
                   <Video className="h-3 w-3" aria-hidden="true" />
                   <span>Switch video</span>
@@ -786,7 +790,7 @@ export function Remote() {
                   disabled={favPending}
                   aria-label="Toggle favorite"
                   className={cx(
-                    "flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition duration-200",
+                    "flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition duration-200",
                     currentSongMeta?.is_favorite
                       ? "border-accent bg-accent-wash text-accent"
                       : "border-line-strong bg-paper text-ink-3 hover:border-accent hover:text-accent"
@@ -818,7 +822,7 @@ export function Remote() {
                           type="button"
                           onClick={() => void handleRetry()}
                           disabled={retryPending}
-                          className="inline-flex items-center gap-1.5 rounded-pill bg-accent px-4 py-2 text-[12px] font-semibold text-white transition duration-200 hover:bg-accent-strong active:scale-[0.98] disabled:opacity-50"
+                          className="inline-flex min-h-11 items-center gap-1.5 rounded-pill bg-accent px-4 py-2 text-[12px] font-semibold text-white transition duration-200 hover:bg-accent-strong active:scale-[0.98] disabled:opacity-50 sm:min-h-0"
                         >
                           {retryPending ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -829,7 +833,7 @@ export function Remote() {
                         </button>
                         <Link
                           to="/settings"
-                          className="inline-flex items-center gap-1.5 rounded-pill border border-line-strong bg-paper px-4 py-2 text-[12px] font-semibold text-ink transition duration-200 hover:border-accent hover:text-accent"
+                          className="inline-flex min-h-11 items-center gap-1.5 rounded-pill border border-line-strong bg-paper px-4 py-2 text-[12px] font-semibold text-ink transition duration-200 hover:border-accent hover:text-accent sm:min-h-0"
                         >
                           Proxy settings
                         </Link>
@@ -912,7 +916,8 @@ export function Remote() {
                     <button
                       type="button"
                       onClick={() => sendPlaybackPatch({ key_shift: 0 })}
-                      className="text-[11px] font-semibold text-accent hover:underline"
+                      disabled={keyShift === 0}
+                      className="inline-flex min-h-11 items-center rounded-control px-2 text-[11px] font-semibold text-accent transition duration-200 hover:underline disabled:text-ink-4 disabled:hover:no-underline sm:min-h-0 sm:px-0"
                     >
                       Reset
                     </button>
@@ -926,7 +931,7 @@ export function Remote() {
                           key_shift: Math.max(-6, keyShift - 1),
                         })
                       }
-                      className="flex h-9 w-9 items-center justify-center rounded-full border border-line-strong bg-paper-2 text-ink transition duration-200 hover:bg-line active:scale-95 disabled:opacity-30"
+                      className="flex h-11 w-11 items-center justify-center rounded-full border border-line-strong bg-paper-2 text-ink transition duration-200 hover:bg-line active:scale-95 disabled:opacity-30 sm:h-9 sm:w-9"
                       aria-label="Lower key"
                     >
                       <Minus className="h-4 w-4" aria-hidden="true" />
@@ -947,7 +952,7 @@ export function Remote() {
                           key_shift: Math.min(6, keyShift + 1),
                         })
                       }
-                      className="flex h-9 w-9 items-center justify-center rounded-full border border-line-strong bg-paper-2 text-ink transition duration-200 hover:bg-line active:scale-95 disabled:opacity-30"
+                      className="flex h-11 w-11 items-center justify-center rounded-full border border-line-strong bg-paper-2 text-ink transition duration-200 hover:bg-line active:scale-95 disabled:opacity-30 sm:h-9 sm:w-9"
                       aria-label="Raise key"
                     >
                       <Plus className="h-4 w-4" aria-hidden="true" />
@@ -962,9 +967,10 @@ export function Remote() {
                     <button
                       type="button"
                       onClick={() => sendPlaybackPatch({ tempo: 1.0 })}
-                      className="text-[11px] font-semibold text-accent hover:underline"
+                      disabled={Math.abs(tempo - 1) < 0.01}
+                      className="inline-flex min-h-11 items-center rounded-control px-2 text-[11px] font-semibold text-accent transition duration-200 hover:underline disabled:text-ink-4 disabled:hover:no-underline sm:min-h-0 sm:px-0"
                     >
-                      1.00x
+                      Reset
                     </button>
                   </div>
                   <div className="flex items-center justify-between gap-2">
@@ -976,7 +982,7 @@ export function Remote() {
                           tempo: Math.max(0.75, Number((tempo - 0.05).toFixed(2))),
                         })
                       }
-                      className="flex h-9 w-9 items-center justify-center rounded-full border border-line-strong bg-paper-2 text-ink transition duration-200 hover:bg-line active:scale-95 disabled:opacity-30"
+                      className="flex h-11 w-11 items-center justify-center rounded-full border border-line-strong bg-paper-2 text-ink transition duration-200 hover:bg-line active:scale-95 disabled:opacity-30 sm:h-9 sm:w-9"
                       aria-label="Decrease tempo"
                     >
                       <Minus className="h-4 w-4" aria-hidden="true" />
@@ -997,7 +1003,7 @@ export function Remote() {
                           tempo: Math.min(1.25, Number((tempo + 0.05).toFixed(2))),
                         })
                       }
-                      className="flex h-9 w-9 items-center justify-center rounded-full border border-line-strong bg-paper-2 text-ink transition duration-200 hover:bg-line active:scale-95 disabled:opacity-30"
+                      className="flex h-11 w-11 items-center justify-center rounded-full border border-line-strong bg-paper-2 text-ink transition duration-200 hover:bg-line active:scale-95 disabled:opacity-30 sm:h-9 sm:w-9"
                       aria-label="Increase tempo"
                     >
                       <Plus className="h-4 w-4" aria-hidden="true" />
@@ -1059,7 +1065,7 @@ export function Remote() {
                           sendPlaybackPatch({ guide_vocal: preset.val / 100 });
                         }}
                         className={cx(
-                          "rounded-pill px-2 py-1.5 text-[11px] font-semibold transition duration-200",
+                          "min-h-11 rounded-pill px-2 py-1.5 text-[11px] font-semibold transition duration-200 sm:min-h-0",
                           Math.abs(guideSlider - preset.val) <= 3
                             ? "bg-accent text-white"
                             : "bg-paper-2 text-ink-3 hover:text-ink"
@@ -1077,7 +1083,7 @@ export function Remote() {
                     type="button"
                     onClick={() => sendPlaybackPatch({ show_roman: !showRoman })}
                     className={cx(
-                      "flex items-center justify-center gap-1.5 rounded-control border px-3 py-2.5 text-[12px] font-semibold transition duration-200",
+                      "flex min-h-11 items-center justify-center gap-1.5 rounded-control border px-3 py-2.5 text-[12px] font-semibold transition duration-200",
                       showRoman
                         ? "border-accent/50 bg-accent-wash text-ink"
                         : "border-line bg-paper text-ink-2 hover:border-line-strong"
@@ -1093,7 +1099,7 @@ export function Remote() {
                       sendPlaybackPatch({ hide_overlay: !hideOverlay })
                     }
                     className={cx(
-                      "flex items-center justify-center gap-1.5 rounded-control border px-3 py-2.5 text-[12px] font-semibold transition duration-200",
+                      "flex min-h-11 items-center justify-center gap-1.5 rounded-control border px-3 py-2.5 text-[12px] font-semibold transition duration-200",
                       hideOverlay
                         ? "border-accent/50 bg-accent-wash text-ink"
                         : "border-line bg-paper text-ink-2 hover:border-line-strong"
@@ -1126,7 +1132,7 @@ export function Remote() {
                         type="button"
                         disabled={offsetPending}
                         onClick={() => void handleLyricOffset(lyricOffsetMs - 50)}
-                        className="rounded-control border border-line-strong bg-paper-2 px-2.5 py-1 text-[12px] font-semibold text-ink transition duration-200 hover:bg-line disabled:opacity-40"
+                        className="min-h-11 rounded-control border border-line-strong bg-paper-2 px-2.5 py-1 text-[12px] font-semibold text-ink transition duration-200 hover:bg-line sm:min-h-0 disabled:opacity-40"
                       >
                         -50ms
                       </button>
@@ -1134,7 +1140,7 @@ export function Remote() {
                         type="button"
                         disabled={offsetPending || lyricOffsetMs === 0}
                         onClick={() => void handleLyricOffset(0)}
-                        className="rounded-control border border-line-strong bg-paper-2 px-2 py-1 text-[12px] font-semibold text-ink transition duration-200 hover:bg-line disabled:opacity-40"
+                        className="min-h-11 rounded-control border border-line-strong bg-paper-2 px-2 py-1 text-[12px] font-semibold text-ink transition duration-200 hover:bg-line disabled:opacity-40 sm:min-h-0"
                       >
                         0
                       </button>
@@ -1142,7 +1148,7 @@ export function Remote() {
                         type="button"
                         disabled={offsetPending}
                         onClick={() => void handleLyricOffset(lyricOffsetMs + 50)}
-                        className="rounded-control border border-line-strong bg-paper-2 px-2.5 py-1 text-[12px] font-semibold text-ink transition duration-200 hover:bg-line disabled:opacity-40"
+                        className="min-h-11 rounded-control border border-line-strong bg-paper-2 px-2.5 py-1 text-[12px] font-semibold text-ink transition duration-200 hover:bg-line sm:min-h-0 disabled:opacity-40"
                       >
                         +50ms
                       </button>
@@ -1165,7 +1171,7 @@ export function Remote() {
                             type="button"
                             onClick={() => sendPlaybackPatch({ mic_mode: mode })}
                             className={cx(
-                              "rounded-pill px-2.5 py-1 text-[11px] font-semibold capitalize transition duration-200",
+                              "min-h-11 rounded-pill px-2.5 py-1 text-[11px] font-semibold capitalize transition duration-200 sm:min-h-0",
                               micMode === mode
                                 ? "bg-accent text-white"
                                 : "text-ink-3 hover:text-ink"
@@ -1194,7 +1200,7 @@ export function Remote() {
                               mic_latency_ms: Math.max(-200, micLatencyMs - 10),
                             })
                           }
-                          className="rounded-control border border-line-strong bg-paper-2 px-2.5 py-1 text-[12px] font-semibold text-ink transition duration-200 hover:bg-line"
+                          className="min-h-11 rounded-control border border-line-strong bg-paper-2 px-2.5 py-1 text-[12px] font-semibold text-ink transition duration-200 hover:bg-line sm:min-h-0"
                         >
                           -10ms
                         </button>
@@ -1202,7 +1208,7 @@ export function Remote() {
                           type="button"
                           disabled={micLatencyMs === 0}
                           onClick={() => sendPlaybackPatch({ mic_latency_ms: 0 })}
-                          className="rounded-control border border-line-strong bg-paper-2 px-2 py-1 text-[12px] font-semibold text-ink transition duration-200 hover:bg-line disabled:opacity-40"
+                          className="min-h-11 rounded-control border border-line-strong bg-paper-2 px-2 py-1 text-[12px] font-semibold text-ink transition duration-200 hover:bg-line disabled:opacity-40 sm:min-h-0"
                         >
                           0
                         </button>
@@ -1213,7 +1219,7 @@ export function Remote() {
                               mic_latency_ms: Math.min(300, micLatencyMs + 10),
                             })
                           }
-                          className="rounded-control border border-line-strong bg-paper-2 px-2.5 py-1 text-[12px] font-semibold text-ink transition duration-200 hover:bg-line"
+                          className="min-h-11 rounded-control border border-line-strong bg-paper-2 px-2.5 py-1 text-[12px] font-semibold text-ink transition duration-200 hover:bg-line sm:min-h-0"
                         >
                           +10ms
                         </button>

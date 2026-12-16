@@ -80,7 +80,7 @@ function updateItemHdReady(
     ...item,
     stage: "hd_ready",
     progress_pct: 100,
-    status_message: "HD Karaoke Ready!",
+    status_message: "HD Karaoke ready",
     stems_ready: Boolean(payload.stems_ready),
     has_pitch_guide: Boolean(payload.has_pitch_guide),
   };

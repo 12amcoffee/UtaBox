@@ -527,9 +527,9 @@ export function TvPlayer() {
 
   const showOffsetToast = useCallback((ms: number) => {
     const label = ms > 0 ? `+${ms} ms` : `${ms} ms`;
-    setOffsetToast(`Lyric Offset: ${label}`);
+    setOffsetToast(`Lyric offset: ${label}`);
     window.setTimeout(() => {
-      setOffsetToast((prev) => (prev === `Lyric Offset: ${label}` ? null : prev));
+      setOffsetToast((prev) => (prev === `Lyric offset: ${label}` ? null : prev));
     }, 1800);
   }, []);
 
@@ -763,7 +763,7 @@ export function TvPlayer() {
                       (activeStage2Progress && activeStage2Progress.progress_pct < 100)) && (
                       <Loader2 className="h-2.5 w-2.5 animate-spin text-accent-bright" />
                     )}
-                    Instant filter
+                    Quick vocal filter
                   </span>
                 ) : isHdActive ? (
                   <span className="inline-flex items-center gap-1 rounded-chip bg-accent-bright px-1.5 py-0.5 text-[11px] font-semibold text-ink">
@@ -828,6 +828,7 @@ export function TvPlayer() {
               type="button"
               onClick={() => setMuted((m) => !m)}
               title={muted ? "Unmute" : "Mute"}
+              aria-label={muted ? "Unmute" : "Mute"}
               className="rounded-full p-1 text-white/70 transition duration-200 hover:bg-white/10 hover:text-white"
             >
               {muted || volume === 0 ? (
@@ -845,7 +846,7 @@ export function TvPlayer() {
                 setMuted(false);
                 setVolume(Number(e.target.value) / 100);
               }}
-              aria-label="Master Volume"
+              aria-label="Master volume"
               className="w-16 accent-accent-bright"
             />
           </div>
@@ -859,6 +860,7 @@ export function TvPlayer() {
                 void refreshMicDevices();
               }}
               title="Microphone and pitch scoring controls"
+              aria-expanded={micPopoverOpen}
               className={`inline-flex items-center gap-1.5 rounded-pill border px-3 py-2.5 text-xs font-semibold backdrop-blur-md transition duration-200 ${
                 micActive
                   ? "border-sage bg-sage text-ink"
@@ -883,12 +885,13 @@ export function TvPlayer() {
                 <div className="mb-3 flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5 text-xs font-bold text-accent-bright">
                     <Mic className="h-3.5 w-3.5" />
-                    Microphone DSP
+                    Microphone settings
                   </span>
                   <button
                     type="button"
                     onClick={() => setMicPopoverOpen(false)}
-                    className="rounded-full p-1 text-white/70 hover:bg-white/10 hover:text-white"
+                    aria-label="Close microphone settings"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-white"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -898,7 +901,7 @@ export function TvPlayer() {
                 <button
                   type="button"
                   onClick={handleToggleMic}
-                  className={`flex w-full items-center justify-center gap-2 rounded-control py-2 text-xs font-semibold transition duration-200 ${
+                  className={`flex min-h-11 w-full items-center justify-center gap-2 rounded-control py-2 text-xs font-semibold transition duration-200 ${
                     micActive
                       ? "border border-accent-bright/30 bg-accent-bright/10 text-accent-bright hover:bg-accent-bright/20"
                       : "bg-accent-bright text-ink hover:brightness-110"
@@ -916,10 +919,14 @@ export function TvPlayer() {
 
                 {/* Input device Selector */}
                 <div className="mt-3">
-                  <label className="mb-1 block text-[11px] font-semibold text-white/70">
+                  <label
+                    htmlFor="tv-mic-device"
+                    className="mb-1 block text-[11px] font-semibold text-white/70"
+                  >
                     Input device
                   </label>
                   <select
+                    id="tv-mic-device"
                     value={selectedMicId}
                     onChange={(e) => handleSelectMicDevice(e.target.value)}
                     className="w-full rounded-control border border-white/10 bg-night-3 px-2.5 py-1.5 text-xs text-white focus:border-accent-bright focus:outline-none"
@@ -938,7 +945,7 @@ export function TvPlayer() {
                   <div className="mb-1 flex items-center justify-between text-[11px]">
                     <span className="font-semibold text-white/70">Monitoring mode</span>
                     <span className="text-[11px] text-white/70">
-                      {playback.mic_mode === "mixer" ? "Zero TV passthrough" : "Live speaker DSP"}
+                      {playback.mic_mode === "mixer" ? "Muted on TV" : "Plays through TV"}
                     </span>
                   </div>
                   <div className="grid grid-cols-2 gap-1.5 rounded-control bg-night-3 p-1">
@@ -947,9 +954,10 @@ export function TvPlayer() {
                         key={mode}
                         type="button"
                         onClick={() => handleSetMicMode(mode)}
-                        className={`rounded-control py-1.5 text-xs font-bold capitalize transition ${
+                        aria-pressed={playback.mic_mode === mode}
+                        className={`min-h-11 rounded-control py-1.5 text-xs font-bold capitalize transition ${
                           playback.mic_mode === mode
-                            ? "bg-accent-bright text-ink"
+                            ? "bg-accent-bright/15 text-accent-bright ring-1 ring-accent-bright/30"
                             : "text-white/70 hover:text-white"
                         }`}
                       >
@@ -972,6 +980,7 @@ export function TvPlayer() {
                     min={0}
                     max={100}
                     disabled={playback.mic_mode === "mixer"}
+                    aria-label="Mic volume"
                     value={Math.round(micVolume * 100)}
                     onChange={(e) => setMicVolume(Number(e.target.value) / 100)}
                     className="w-full accent-accent-bright disabled:opacity-40"
@@ -989,6 +998,7 @@ export function TvPlayer() {
                     min={0}
                     max={100}
                     disabled={playback.mic_mode === "mixer"}
+                    aria-label="Echo and reverb"
                     value={Math.round(reverbMix * 100)}
                     onChange={(e) => setReverbMix(Number(e.target.value) / 100)}
                     className="w-full accent-accent-bright disabled:opacity-40"
@@ -1002,6 +1012,7 @@ export function TvPlayer() {
             type="button"
             onClick={() => setDrawerOpen((prev) => !prev)}
             title="Solo search and controls (hotkey S)"
+            aria-expanded={drawerOpen}
             className="inline-flex items-center gap-1.5 rounded-pill border border-white/10 bg-night/75 px-3.5 py-2.5 text-xs font-semibold text-white backdrop-blur-md transition duration-200 hover:border-accent-bright/50 hover:bg-night-2"
           >
             <SlidersHorizontal className="h-4 w-4 text-accent-bright" />
@@ -1019,7 +1030,7 @@ export function TvPlayer() {
 
           <Link
             to="/"
-            title="Back to launcher"
+            title="Back to home"
             className="hidden rounded-full border border-white/10 bg-night/75 p-2.5 text-white backdrop-blur-md transition duration-200 hover:border-white/20 hover:text-white sm:inline-flex"
           >
             <HomeIcon className="h-4 w-4" />
@@ -1056,7 +1067,7 @@ export function TvPlayer() {
                 type="button"
                 disabled={switchingToHd}
                 onClick={() => void activateDualStems(nowPlaying.song_id)}
-                className="rounded-pill bg-accent-bright px-3 py-1 text-[11px] font-semibold text-ink transition duration-200 hover:brightness-110 disabled:opacity-50"
+                className="min-h-11 rounded-pill bg-accent-bright px-4 py-1 text-[11px] font-semibold text-ink transition duration-200 hover:brightness-110 disabled:opacity-50"
               >
                 {switchingToHd ? "Switching..." : "Switch"}
               </button>
@@ -1064,7 +1075,7 @@ export function TvPlayer() {
                 type="button"
                 onClick={() => setHdBannerSongId(null)}
                 aria-label="Dismiss HD stem banner"
-                className="rounded-full p-0.5 text-white/70 hover:bg-white/10 hover:text-white"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-white"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -1075,7 +1086,11 @@ export function TvPlayer() {
 
       {/* Center Stage: Idle View OR Preparing View */}
       {!nowPlaying ? (
-        <main className="relative z-10 flex h-full w-full flex-col items-center justify-center px-6">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="relative z-10 flex h-full w-full flex-col items-center justify-center px-5 sm:px-8"
+        >
           <div className="flex max-w-4xl flex-col items-center gap-10 md:flex-row md:items-center md:gap-16">
             <div className="flex-1 text-center md:text-left">
               <div className="inline-flex items-center gap-2 rounded-pill border border-accent-bright/30 bg-accent-bright/10 px-3 py-1 text-xs font-semibold text-accent-bright">
@@ -1086,8 +1101,7 @@ export function TvPlayer() {
                 Pick a song to sing
               </h2>
               <p className="mx-auto mt-4 max-w-lg text-sm leading-relaxed text-white/70 sm:text-base md:mx-0">
-                Scan the Phone Remote QR code to queue songs from your phone, or open solo search
-                right here on this Mac.
+                Scan the QR code to queue songs from your phone, or open solo search on this Mac.
               </p>
 
               <div className="mt-7 flex flex-wrap items-center justify-center gap-3 md:justify-start">
@@ -1118,7 +1132,11 @@ export function TvPlayer() {
           </div>
         </main>
       ) : !isMediaReady ? (
-        <main className="relative z-10 flex h-full w-full flex-col items-center justify-center px-6">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="relative z-10 flex h-full w-full flex-col items-center justify-center px-5 sm:px-8"
+        >
           <div className="w-full max-w-md rounded-card border border-white/10 bg-night-2/90 p-6 text-center shadow-soft backdrop-blur-xl sm:p-8">
             <div className="relative mx-auto h-40 w-64 overflow-hidden rounded-card bg-night-3">
               {nowPlaying.thumbnail_url ? (
@@ -1189,9 +1207,9 @@ export function TvPlayer() {
             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-accent-bright text-ink">
               <Volume2 className="h-7 w-7" />
             </div>
-            <div className="text-lg font-bold text-white">Click to enable karaoke audio</div>
+            <div className="text-lg font-bold text-white">Enable karaoke audio</div>
             <div className="text-xs text-white/70">
-              Turns on real-time key shift, guide vocal crossfade and stage audio
+              Turns on key shift, guide vocal and TV sound.
             </div>
           </button>
         </div>
@@ -1212,7 +1230,7 @@ export function TvPlayer() {
               <button
                 type="button"
                 onClick={() => sendPlaybackPatch({ hide_overlay: false })}
-                className="inline-flex items-center gap-1.5 rounded-pill border border-white/10 bg-night/75 px-3 py-1.5 text-xs font-semibold text-white/70 backdrop-blur-md transition duration-200 hover:border-accent-bright/40 hover:text-white"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-pill border border-white/10 bg-night/75 px-3 py-1.5 text-xs font-semibold text-white/70 backdrop-blur-md transition duration-200 hover:border-accent-bright/40 hover:text-white"
               >
                 <Eye className="h-3.5 w-3.5 text-accent-bright" />
                 {nowPlaying.vocal_type === "off_vocal"
@@ -1241,7 +1259,7 @@ export function TvPlayer() {
                 type="button"
                 onClick={() => sendPlaybackPatch({ is_playing: !playback.is_playing })}
                 title={playback.is_playing ? "Pause (Space)" : "Play (Space)"}
-                className="rounded-full bg-white/10 p-1.5 text-white transition duration-200 hover:bg-white/20"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white transition duration-200 hover:bg-white/20"
               >
                 {playback.is_playing ? (
                   <Pause className="h-3.5 w-3.5" />
@@ -1253,7 +1271,7 @@ export function TvPlayer() {
                 type="button"
                 onClick={() => sendPlaybackPatch({ position_sec: 0, is_playing: true })}
                 title="Restart"
-                className="rounded-full bg-white/10 p-1.5 text-white transition duration-200 hover:bg-white/20 hover:text-white"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white transition duration-200 hover:bg-white/20 hover:text-white"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
               </button>
@@ -1261,7 +1279,7 @@ export function TvPlayer() {
                 type="button"
                 onClick={() => void api.skip()}
                 title="Skip"
-                className="rounded-full bg-white/10 p-1.5 text-white transition duration-200 hover:bg-white/20 hover:text-white"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white transition duration-200 hover:bg-white/20 hover:text-white"
               >
                 <SkipForward className="h-3.5 w-3.5" />
               </button>

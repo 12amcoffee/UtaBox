@@ -55,7 +55,7 @@ export function BottomNav({ queueCount }: BottomNavProps) {
   return (
     <nav
       aria-label="Mobile navigation"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 sm:hidden"
       style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)" }}
     >
       <div className="pointer-events-auto mx-auto flex h-16 max-w-md items-center justify-around gap-1 rounded-pill border border-line bg-paper px-2 shadow-soft">

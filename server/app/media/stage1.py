@@ -105,7 +105,7 @@ class Stage1Preparer:
             if existing_video.is_file() and existing_video.stat().st_size > 0:
                 if current.stage == "stage1_ready":
                     await self.enqueue_stage2_hd(current.id)
-                await self._emit_progress(current.id, 100, "Ready to sing!")
+                await self._emit_progress(current.id, 100, "Ready to sing")
                 return current
 
         await self._emit_progress(current.id, 5, "Finding video...")
@@ -190,7 +190,7 @@ class Stage1Preparer:
 
             await self.cache_manager.enforce_quota()
             await self.enqueue_stage2_hd(current.id)
-            await self._emit_progress(current.id, 100, "Ready to sing!")
+            await self._emit_progress(current.id, 100, "Ready to sing")
 
             if updated_song is not None:
                 return updated_song
