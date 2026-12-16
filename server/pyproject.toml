@@ -27,6 +27,11 @@ dev = [
     "pytest>=8.3.0",
     "pytest-asyncio>=0.24.0",
 ]
+desktop = [
+    "pyinstaller>=6.11.0",
+    "rumps>=0.4.0",
+    "imageio-ffmpeg>=0.5.1",
+]
 
 [build-system]
 requires = ["hatchling"]

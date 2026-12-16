@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import os
 import socket
+import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Optional
@@ -68,13 +69,37 @@ async def _stop_mdns(azc: Any, info: Any) -> None:
         logger.debug("Ignoring mDNS close error during shutdown", exc_info=True)
 
 
+def _resolve_default_data_dir(server_root: Path) -> Path:
+    env_dir = os.environ.get("UTABOX_DATA_DIR", "").strip()
+    if env_dir:
+        return Path(env_dir).expanduser()
+    if getattr(sys, "frozen", False):
+        if sys.platform == "darwin":
+            return Path.home() / "Library" / "Application Support" / "UtaBox"
+        if sys.platform == "win32":
+            appdata = os.environ.get("APPDATA")
+            base = Path(appdata) if appdata else Path.home()
+            return base / "UtaBox"
+        return Path.home() / ".local" / "share" / "UtaBox"
+    return server_root / "data"
+
+
+def _resolve_web_dist(server_root: Path) -> Path:
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        bundled = Path(sys._MEIPASS) / "web" / "dist"
+        if bundled.is_dir():
+            return bundled
+    return server_root.parent / "web" / "dist"
+
+
 def create_app(
     db_path: Optional[Path] = None,
     config_path: Optional[Path] = None,
     enable_mdns: bool = True,
 ) -> FastAPI:
     server_root = Path(__file__).resolve().parent.parent
-    data_dir = server_root / "data"
+    data_dir = _resolve_default_data_dir(server_root)
+    data_dir.mkdir(parents=True, exist_ok=True)
     resolved_db_path = Path(db_path) if db_path is not None else data_dir / "karaoke.db"
     resolved_config_path = (
         Path(config_path) if config_path is not None else data_dir / "settings.json"
@@ -176,7 +201,7 @@ def create_app(
     async def health_check() -> dict[str, str]:
         return {"status": "ok", "version": "0.1.0"}
 
-    web_dist = server_root.parent / "web" / "dist"
+    web_dist = _resolve_web_dist(server_root)
     index_html = web_dist / "index.html"
     if web_dist.is_dir() and index_html.is_file():
         web_dist_resolved = web_dist.resolve()
