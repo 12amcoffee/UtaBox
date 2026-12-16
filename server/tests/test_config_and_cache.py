@@ -429,3 +429,38 @@ async def test_network_proxy_setting_and_probe(tmp_path: Path) -> None:
         get_resp = client.get("/api/settings")
         assert get_resp.status_code == 200
         assert get_resp.json()["network_proxy"] == "http://127.0.0.1:7890"
+
+
+def test_ytdlp_cookies_settings_and_opts(tmp_path: Path) -> None:
+    from app.media.ytdlp_opts import apply_ytdlp_auth_and_proxy, strip_ansi
+
+    assert strip_ansi("\x1b[0;31mERROR:\x1b[0m Sign in to confirm") == "ERROR: Sign in to confirm"
+
+    config_path = tmp_path / "settings.json"
+    sm = SettingsManager(config_path)
+    assert sm.get_effective_ytdlp_cookies() == (None, None)
+
+    sm.update_settings({"ytdlp_cookies_browser": "Chrome"})
+    assert sm.get_effective_ytdlp_cookies() == ("chrome", None)
+
+    opts: dict = {}
+    apply_ytdlp_auth_and_proxy(opts, proxy="http://127.0.0.1:7890", cookies_browser="chrome")
+    assert opts["proxy"] == "http://127.0.0.1:7890"
+    assert opts["cookiesfrombrowser"] == ("chrome",)
+    assert "cookiefile" not in opts
+
+    cookie_file = tmp_path / "cookies.txt"
+    cookie_file.write_text("# Netscape HTTP Cookie File\n", encoding="utf-8")
+    sm.update_settings({"ytdlp_cookies_file": str(cookie_file)})
+    assert sm.get_effective_ytdlp_cookies() == ("chrome", str(cookie_file))
+
+    opts_file: dict = {}
+    apply_ytdlp_auth_and_proxy(
+        opts_file, cookies_browser="chrome", cookies_file=str(cookie_file)
+    )
+    assert opts_file["cookiefile"] == str(cookie_file)
+    assert "cookiesfrombrowser" not in opts_file
+
+    with pytest.raises(FileNotFoundError):
+        apply_ytdlp_auth_and_proxy({}, cookies_file=str(tmp_path / "missing.txt"))
+

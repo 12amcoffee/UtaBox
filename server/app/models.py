@@ -160,10 +160,15 @@ class AIProviderConfig(BaseModel):
     llm_model: str = ""
 
 
+YtDlpBrowser = Literal["", "chrome", "firefox", "safari", "brave", "edge"]
+
+
 class AppSettings(BaseModel):
     storage: StorageConfig = Field(default_factory=StorageConfig)
     ai: AIProviderConfig = Field(default_factory=AIProviderConfig)
     network_proxy: str = ""
+    ytdlp_cookies_browser: YtDlpBrowser = ""
+    ytdlp_cookies_file: str = ""
     video_max_height: int = 1080
     default_mic_mode: MicMode = "direct"
     default_mic_latency_ms: int = 0

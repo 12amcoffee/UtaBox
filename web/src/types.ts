@@ -137,6 +137,8 @@ export interface RoomState {
   connected_clients: number;
 }
 
+export type YtDlpBrowser = "" | "chrome" | "firefox" | "safari" | "brave" | "edge";
+
 export interface PublicSettings {
   storage: {
     cache_dir: string;
@@ -160,6 +162,8 @@ export interface PublicSettings {
     llm_model: string;
   };
   network_proxy: string;
+  ytdlp_cookies_browser: YtDlpBrowser;
+  ytdlp_cookies_file: string;
   video_max_height: number;
   default_mic_mode: MicMode;
   default_mic_latency_ms: number;

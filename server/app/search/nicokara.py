@@ -84,6 +84,8 @@ async def search_nicokara(
     query: str,
     limit: int = 12,
     proxy: Optional[str] = None,
+    cookies_browser: Optional[str] = None,
+    cookies_file: Optional[str] = None,
 ) -> list[SearchResult]:
     """Search NicoNico Snapshot v2 + YouTube for Nicokara off-vocal/on-vocal videos."""
     cleaned = (query or "").strip()
@@ -95,7 +97,14 @@ async def search_nicokara(
     half = max(1, (count + 1) // 2)
 
     nico_task = _search_niconico_snapshot(nico_query, limit=count, proxy=proxy)
-    yt_task = search_youtube(nico_query, limit=count, source="nicokara", proxy=proxy)
+    yt_task = search_youtube(
+        nico_query,
+        limit=count,
+        source="nicokara",
+        proxy=proxy,
+        cookies_browser=cookies_browser,
+        cookies_file=cookies_file,
+    )
 
     nico_res, yt_res = await asyncio.gather(nico_task, yt_task, return_exceptions=True)
 

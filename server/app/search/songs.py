@@ -229,6 +229,8 @@ async def resolve_video_alternatives(
     artist: str = "",
     limit: int = 6,
     proxy: Optional[str] = None,
+    cookies_browser: Optional[str] = None,
+    cookies_file: Optional[str] = None,
 ) -> list[SearchResult]:
     """Find YouTube MV / live / alternate video candidates for Switch Video."""
     clean_title = (title or "").strip()
@@ -238,7 +240,12 @@ async def resolve_video_alternatives(
 
     query = f"{clean_artist} {clean_title}".strip()
     candidates = await search_youtube(
-        query, limit=max(1, min(limit, 20)), source="youtube", proxy=proxy
+        query,
+        limit=max(1, min(limit, 20)),
+        source="youtube",
+        proxy=proxy,
+        cookies_browser=cookies_browser,
+        cookies_file=cookies_file,
     )
     return sorted(
         candidates,
@@ -251,6 +258,8 @@ async def resolve_best_mv(
     title: str,
     artist: str = "",
     proxy: Optional[str] = None,
+    cookies_browser: Optional[str] = None,
+    cookies_file: Optional[str] = None,
 ) -> Optional[SearchResult]:
     """Resolve the best matching official MV on YouTube for a clean song."""
     clean_title = (title or "").strip()
@@ -259,10 +268,22 @@ async def resolve_best_mv(
         return None
 
     mv_query = f"{clean_artist} {clean_title} official MV".strip()
-    candidates = await search_youtube(mv_query, limit=5, source="youtube", proxy=proxy)
+    candidates = await search_youtube(
+        mv_query,
+        limit=5,
+        source="youtube",
+        proxy=proxy,
+        cookies_browser=cookies_browser,
+        cookies_file=cookies_file,
+    )
     if not candidates:
         candidates = await resolve_video_alternatives(
-            clean_title, clean_artist, limit=5, proxy=proxy
+            clean_title,
+            clean_artist,
+            limit=5,
+            proxy=proxy,
+            cookies_browser=cookies_browser,
+            cookies_file=cookies_file,
         )
     if not candidates:
         return None

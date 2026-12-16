@@ -65,6 +65,11 @@ class SettingsManager:
         raw = (self._settings.network_proxy or "").strip()
         return raw or None
 
+    def get_effective_ytdlp_cookies(self) -> tuple[str | None, str | None]:
+        browser = (self._settings.ytdlp_cookies_browser or "").strip().lower() or None
+        cookie_file = (self._settings.ytdlp_cookies_file or "").strip() or None
+        return browser, cookie_file
+
     def get_public_settings(self) -> dict[str, Any]:
         data = self._settings.model_dump()
         ai = data.get("ai", {})
@@ -113,6 +118,8 @@ class SettingsManager:
 
         for top_field in (
             "network_proxy",
+            "ytdlp_cookies_browser",
+            "ytdlp_cookies_file",
             "video_max_height",
             "default_mic_mode",
             "default_mic_latency_ms",
@@ -121,7 +128,10 @@ class SettingsManager:
         ):
             if top_field in patch and patch[top_field] is not None:
                 val = patch[top_field]
-                current[top_field] = val.strip() if isinstance(val, str) else val
+                if top_field == "ytdlp_cookies_browser" and isinstance(val, str):
+                    current[top_field] = val.strip().lower()
+                else:
+                    current[top_field] = val.strip() if isinstance(val, str) else val
 
         self._settings = AppSettings.model_validate(current)
         self._save()

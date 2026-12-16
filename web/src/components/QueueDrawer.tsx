@@ -20,6 +20,8 @@ interface QueueDrawerProps {
   onToggle: () => void;
   onQueueUpdated?: (room: RoomState) => void;
   onNotify?: (message: string, kind?: "success" | "error") => void;
+  /** Offset above a persistent bottom navigation bar at all screen sizes. */
+  aboveBottomNav?: boolean;
 }
 
 function StageBadge({ item }: { item: QueueItem }) {
@@ -76,6 +78,7 @@ export function QueueDrawer({
   onToggle,
   onQueueUpdated,
   onNotify,
+  aboveBottomNav = true,
 }: QueueDrawerProps) {
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -132,30 +135,32 @@ export function QueueDrawer({
 
       <section
         aria-label="Up Next Queue"
-        className="fixed inset-x-0 bottom-20 z-40 mx-auto w-full max-w-2xl px-3 pb-2 sm:bottom-6 sm:px-4"
+        className={`pointer-events-none fixed inset-x-0 mx-auto w-full px-3 transition-[max-width] duration-200 ${
+          isOpen ? "z-50 max-w-2xl" : "z-40 max-w-md"
+        } ${aboveBottomNav ? "bottom-[5.25rem]" : "bottom-20 sm:bottom-6"}`}
         style={{ marginBottom: "env(safe-area-inset-bottom, 0px)" }}
       >
-        <div className="overflow-hidden rounded-card border border-line bg-paper shadow-soft">
+        <div className="pointer-events-auto overflow-hidden rounded-card border border-line bg-paper shadow-soft">
           {/* Drawer handle / collapsed preview bar */}
           <button
             type="button"
             onClick={onToggle}
-            className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors duration-200 hover:bg-paper-3 sm:px-5 sm:py-4"
+            className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors duration-200 hover:bg-paper-3"
           >
-            <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-accent text-white">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-accent text-white">
                 <ListMusic className="h-4 w-4" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-[17px] font-semibold tracking-[-0.01em] text-ink">
+                  <span className="text-[15px] font-semibold tracking-[-0.01em] text-ink">
                     Up next
                   </span>
                   <span className="rounded-pill bg-accent-soft px-2 py-0.5 text-[11px] font-bold tabular-nums text-ink">
                     {queue.length}
                   </span>
                 </div>
-                <p className="mt-0.5 truncate text-xs text-ink-3">
+                <p className="truncate text-xs text-ink-3">
                   {nextItem
                     ? `Next: ${nextItem.title}${
                         nextItem.artist ? ` — ${nextItem.artist}` : ""
@@ -164,7 +169,7 @@ export function QueueDrawer({
                 </p>
               </div>
             </div>
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-paper-2 text-ink-3">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-control bg-paper-2 text-ink-3">
               {isOpen ? (
                 <ChevronDown className="h-4 w-4" />
               ) : (

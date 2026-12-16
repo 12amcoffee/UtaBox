@@ -375,7 +375,7 @@ export function Remote() {
 
   return (
     <div className="min-h-screen bg-paper text-ink">
-      <AppHeader maxWidth="max-w-3xl" />
+      <AppHeader maxWidth="max-w-3xl" hideNav />
 
       {/* Toast banner */}
       {toast && (
@@ -400,7 +400,8 @@ export function Remote() {
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto max-w-3xl px-5 pb-40 pt-6 sm:px-8 sm:pb-16 sm:pt-10"
+        className="mx-auto max-w-3xl px-5 pb-48 pt-6 sm:px-8 sm:pt-10"
+        style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 12rem)" }}
       >
         {/* Page header */}
         <header className="mb-6 flex items-center justify-between gap-2 sm:mb-8 sm:gap-3">
@@ -1286,6 +1287,7 @@ export function Remote() {
           void refreshRoom();
         }}
         onNotify={notify}
+        aboveBottomNav
       />
 
       {/* Switch video modal */}
@@ -1306,7 +1308,7 @@ export function Remote() {
       )}
 
       {/* Bottom mobile navigation */}
-      <BottomNav queueCount={queue.length} />
+      <BottomNav queueCount={queue.length} alwaysVisible />
     </div>
   );
 }

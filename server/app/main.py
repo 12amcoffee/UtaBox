@@ -85,7 +85,10 @@ def create_app(
     settings_manager = SettingsManager(resolved_config_path)
     db = Database(resolved_db_path)
     cache_manager = CacheManager(db, settings_manager)
-    search_service = SearchService(proxy_getter=settings_manager.get_effective_proxy)
+    search_service = SearchService(
+        proxy_getter=settings_manager.get_effective_proxy,
+        ytdlp_cookies_getter=settings_manager.get_effective_ytdlp_cookies,
+    )
     lyrics_service = LyricsService(proxy_getter=settings_manager.get_effective_proxy)
     ws_manager = ConnectionManager()
 

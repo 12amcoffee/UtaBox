@@ -11,10 +11,12 @@ const NAV_ITEMS = [
 interface AppHeaderProps {
   /** Match the page content width so the wordmark and page line stay on one edge. */
   maxWidth?: string;
+  /** Hide the top navigation links (e.g. on mobile-first pages using BottomNav at all widths). */
+  hideNav?: boolean;
 }
 
 /** Shared masthead for the four pages that sit outside the TV stage. */
-export function AppHeader({ maxWidth = "max-w-5xl" }: AppHeaderProps) {
+export function AppHeader({ maxWidth = "max-w-5xl", hideNav = false }: AppHeaderProps) {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-paper">
       <a href="#main-content" className="skip-link">
@@ -36,23 +38,25 @@ export function AppHeader({ maxWidth = "max-w-5xl" }: AppHeaderProps) {
           </span>
         </Link>
 
-        <nav aria-label="Primary" className="hidden items-center gap-0.5 sm:flex">
-          {NAV_ITEMS.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className={({ isActive }) =>
-                `rounded-pill px-3 py-2 text-[14px] transition-colors duration-200 ${
-                  isActive
-                    ? "bg-accent-wash font-semibold text-accent"
-                    : "font-medium text-ink-3 hover:bg-paper-2 hover:text-ink"
-                }`
-              }
-            >
-              {item.label}
-            </NavLink>
-          ))}
-        </nav>
+        {!hideNav && (
+          <nav aria-label="Primary" className="hidden items-center gap-0.5 sm:flex">
+            {NAV_ITEMS.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                className={({ isActive }) =>
+                  `rounded-pill px-3 py-2 text-[14px] transition-colors duration-200 ${
+                    isActive
+                      ? "bg-accent-wash font-semibold text-accent"
+                      : "font-medium text-ink-3 hover:bg-paper-2 hover:text-ink"
+                  }`
+                }
+              >
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+        )}
       </div>
     </header>
   );

@@ -10,6 +10,7 @@ from typing import Any, Awaitable, Callable, Optional
 
 import yt_dlp
 
+from app.media.ytdlp_opts import apply_ytdlp_auth_and_proxy, strip_ansi
 from app.models import LyricsDocument, SearchResult, SongRecord
 
 logger = logging.getLogger(__name__)
@@ -160,6 +161,11 @@ class Stage1Preparer:
                 if hasattr(self.settings_manager, "get_effective_proxy")
                 else (getattr(settings, "network_proxy", "") or "").strip() or None
             )
+            if hasattr(self.settings_manager, "get_effective_ytdlp_cookies"):
+                cookies_browser, cookies_file = self.settings_manager.get_effective_ytdlp_cookies()
+            else:
+                cookies_browser = (getattr(settings, "ytdlp_cookies_browser", "") or "").strip() or None
+                cookies_file = (getattr(settings, "ytdlp_cookies_file", "") or "").strip() or None
 
             await self._emit_progress(current.id, 15, "Downloading MV & syncing lyrics...")
 
@@ -171,6 +177,8 @@ class Stage1Preparer:
                 target_path=video_path,
                 max_height=max_height,
                 proxy=proxy,
+                cookies_browser=cookies_browser,
+                cookies_file=cookies_file,
             )
             lyrics_coro = self._fetch_and_save_lyrics(
                 song=current,
@@ -220,12 +228,13 @@ class Stage1Preparer:
             raise
         except Exception as exc:
             logger.exception("Stage 1 preparation failed for song_id=%s", current.id)
+            clean_error = strip_ansi(str(exc))
             await self.db.update_song_stage(
                 current.id,
                 "error",
-                error_message=str(exc),
+                error_message=clean_error,
             )
-            await self._emit_progress(current.id, 0, f"Preparation failed: {exc}")
+            await self._emit_progress(current.id, 0, f"Preparation failed: {clean_error}")
             raise
 
     async def _fetch_and_save_lyrics(
@@ -267,6 +276,8 @@ class Stage1Preparer:
         target_path: Path,
         max_height: int,
         proxy: Optional[str] = None,
+        cookies_browser: Optional[str] = None,
+        cookies_file: Optional[str] = None,
     ) -> dict[str, Any]:
         loop = asyncio.get_running_loop()
         last_pct = 15
@@ -305,8 +316,12 @@ class Stage1Preparer:
                 "overwrites": True,
                 "progress_hooks": [progress_hook],
             }
-            if proxy:
-                ydl_opts["proxy"] = proxy
+            apply_ytdlp_auth_and_proxy(
+                ydl_opts,
+                proxy=proxy,
+                cookies_browser=cookies_browser,
+                cookies_file=cookies_file,
+            )
 
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                 info = ydl.extract_info(video_url, download=True)

@@ -23,6 +23,7 @@ import type {
   PublicSettings,
   StorageStats,
   SystemInfo,
+  YtDlpBrowser,
 } from "../types";
 
 const LYRIC_FONT_PRESETS: {
@@ -135,6 +136,8 @@ export function Settings() {
   const [networkProxy, setNetworkProxy] = useState("");
   const [testingProxy, setTestingProxy] = useState(false);
   const [proxyTestResult, setProxyTestResult] = useState<KeyTestResult | null>(null);
+  const [ytdlpCookiesBrowser, setYtdlpCookiesBrowser] = useState<YtDlpBrowser>("");
+  const [ytdlpCookiesFile, setYtdlpCookiesFile] = useState("");
 
   const [videoMaxHeight, setVideoMaxHeight] = useState<number>(1080);
   const [defaultMicMode, setDefaultMicMode] = useState<MicMode>("direct");
@@ -175,6 +178,8 @@ export function Settings() {
     setLlmBaseUrl(s.ai.llm_base_url ?? "");
     setLlmModel(s.ai.llm_model ?? "");
     setNetworkProxy(s.network_proxy ?? "");
+    setYtdlpCookiesBrowser(s.ytdlp_cookies_browser ?? "");
+    setYtdlpCookiesFile(s.ytdlp_cookies_file ?? "");
     setVideoMaxHeight(s.video_max_height);
     setDefaultMicMode(s.default_mic_mode);
     setDefaultMicLatency(s.default_mic_latency_ms);
@@ -330,6 +335,8 @@ export function Settings() {
         },
         ai: aiPatch,
         network_proxy: networkProxy.trim(),
+        ytdlp_cookies_browser: ytdlpCookiesBrowser,
+        ytdlp_cookies_file: ytdlpCookiesFile.trim(),
         video_max_height: videoMaxHeight,
         default_mic_mode: defaultMicMode,
         default_mic_latency_ms: defaultMicLatency,
@@ -859,6 +866,68 @@ export function Settings() {
                   <span>{proxyTestResult.message}</span>
                 </div>
               )}
+            </section>
+
+            {/* 2.6 YouTube cookies */}
+            <section className="rounded-card border border-line bg-paper-2 p-4 shadow-soft sm:p-5">
+              <SectionHeading
+                icon={<KeyRound className="h-4 w-4" aria-hidden="true" />}
+                title="YouTube cookies"
+                description="Fixes “Sign in to confirm you’re not a bot” errors from yt-dlp by reusing a logged-in browser session or an exported cookies.txt file."
+              />
+
+              <div className="mt-5 space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-ink">
+                    Read cookies from local browser
+                  </label>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {(
+                      [
+                        { label: "None", value: "" },
+                        { label: "Firefox", value: "firefox" },
+                        { label: "Chrome", value: "chrome" },
+                        { label: "Safari", value: "safari" },
+                        { label: "Brave", value: "brave" },
+                        { label: "Edge", value: "edge" },
+                      ] as { label: string; value: YtDlpBrowser }[]
+                    ).map((opt) => {
+                      const active = ytdlpCookiesBrowser === opt.value;
+                      return (
+                        <button
+                          key={opt.label}
+                          type="button"
+                          onClick={() => setYtdlpCookiesBrowser(opt.value)}
+                          aria-pressed={active}
+                          className={`${pillClass(active)} px-3 py-1.5`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="mt-2 text-xs text-ink-soft">
+                    On macOS, Firefox works without Keychain prompts. Chrome/Brave/Edge will ask once for Keychain access (click Always Allow); Safari needs Full Disk Access.
+                  </p>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="ytdlp-cookies-file"
+                    className="block text-xs font-semibold text-ink"
+                  >
+                    Or cookies.txt file path (optional — overrides browser)
+                  </label>
+                  <input
+                    id="ytdlp-cookies-file"
+                    type="text"
+                    value={ytdlpCookiesFile}
+                    onChange={(e) => setYtdlpCookiesFile(e.target.value)}
+                    placeholder="~/cookies.txt (leave blank to use browser above)"
+                    className="field mt-2 w-full font-mono"
+                  />
+                </div>
+              </div>
             </section>
 
             {/* 3. Video & mic defaults */}

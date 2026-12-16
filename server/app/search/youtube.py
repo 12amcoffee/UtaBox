@@ -7,6 +7,7 @@ import re
 from typing import Any, Optional
 
 from app.lyrics.furigana import detect_language
+from app.media.ytdlp_opts import apply_ytdlp_auth_and_proxy, strip_ansi
 from app.models import SearchResult, SearchTab, VocalType
 
 logger = logging.getLogger(__name__)
@@ -134,6 +135,8 @@ def _ytdlp_extract_sync(
     target: str,
     extract_flat: bool = True,
     proxy: Optional[str] = None,
+    cookies_browser: Optional[str] = None,
+    cookies_file: Optional[str] = None,
 ) -> Optional[dict[str, Any]]:
     import yt_dlp
 
@@ -146,10 +149,14 @@ def _ytdlp_extract_sync(
     }
     if extract_flat:
         opts["extract_flat"] = "in_playlist"
-    if proxy:
-        opts["proxy"] = proxy
 
     try:
+        apply_ytdlp_auth_and_proxy(
+            opts,
+            proxy=proxy,
+            cookies_browser=cookies_browser,
+            cookies_file=cookies_file,
+        )
         with yt_dlp.YoutubeDL(opts) as ydl:
             info = ydl.extract_info(target, download=False)
             if not isinstance(info, dict):
@@ -157,7 +164,7 @@ def _ytdlp_extract_sync(
                 return None
             return info
     except Exception as exc:
-        logger.warning("yt-dlp extract_info failed for target=%r: %s", target, exc)
+        logger.warning("yt-dlp extract_info failed for target=%r: %s", target, strip_ansi(str(exc)))
         return None
 
 
@@ -166,6 +173,8 @@ async def search_youtube(
     limit: int = 12,
     source: SearchTab = "youtube",
     proxy: Optional[str] = None,
+    cookies_browser: Optional[str] = None,
+    cookies_file: Optional[str] = None,
 ) -> list[SearchResult]:
     """Search YouTube via yt-dlp in a worker thread."""
     cleaned = (query or "").strip()
@@ -175,8 +184,10 @@ async def search_youtube(
     count = max(1, min(int(limit), 50))
     target = f"ytsearch{count}:{cleaned}"
     info = (
-        await asyncio.to_thread(_ytdlp_extract_sync, target, True, proxy)
-        if proxy
+        await asyncio.to_thread(
+            _ytdlp_extract_sync, target, True, proxy, cookies_browser, cookies_file
+        )
+        if (proxy or cookies_browser or cookies_file)
         else await asyncio.to_thread(_ytdlp_extract_sync, target, True)
     )
     if not info:
@@ -195,15 +206,22 @@ async def search_youtube(
     return results
 
 
-async def resolve_url(url: str, proxy: Optional[str] = None) -> SearchResult:
+async def resolve_url(
+    url: str,
+    proxy: Optional[str] = None,
+    cookies_browser: Optional[str] = None,
+    cookies_file: Optional[str] = None,
+) -> SearchResult:
     """Resolve a direct YouTube or NicoNico (or yt-dlp supported) URL into a SearchResult."""
     target = (url or "").strip()
     if not target:
         raise ValueError("URL must not be empty")
 
     info = (
-        await asyncio.to_thread(_ytdlp_extract_sync, target, False, proxy)
-        if proxy
+        await asyncio.to_thread(
+            _ytdlp_extract_sync, target, False, proxy, cookies_browser, cookies_file
+        )
+        if (proxy or cookies_browser or cookies_file)
         else await asyncio.to_thread(_ytdlp_extract_sync, target, False)
     )
     if not info:

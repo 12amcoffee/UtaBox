@@ -5,9 +5,11 @@ import { api } from "../lib/api";
 
 interface BottomNavProps {
   queueCount?: number;
+  /** Keep the bottom navigation bar visible at all viewport widths (not hidden on sm:+). */
+  alwaysVisible?: boolean;
 }
 
-export function BottomNav({ queueCount }: BottomNavProps) {
+export function BottomNav({ queueCount, alwaysVisible = false }: BottomNavProps) {
   const [fetchedCount, setFetchedCount] = useState<number>(0);
 
   useEffect(() => {
@@ -55,7 +57,9 @@ export function BottomNav({ queueCount }: BottomNavProps) {
   return (
     <nav
       aria-label="Mobile navigation"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 sm:hidden"
+      className={`pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 ${
+        alwaysVisible ? "" : "sm:hidden"
+      }`}
       style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)" }}
     >
       <div className="pointer-events-auto mx-auto flex h-16 max-w-md items-center justify-around gap-1 rounded-pill border border-line bg-paper px-2 shadow-soft">

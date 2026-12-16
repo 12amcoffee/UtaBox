@@ -15,14 +15,25 @@ logger = logging.getLogger(__name__)
 class SearchService:
     """Unified 3-tab search service (songs, youtube, nicokara) and MV/URL resolver."""
 
-    def __init__(self, proxy_getter: Optional[Callable[[], Optional[str]]] = None) -> None:
+    def __init__(
+        self,
+        proxy_getter: Optional[Callable[[], Optional[str]]] = None,
+        ytdlp_cookies_getter: Optional[Callable[[], tuple[Optional[str], Optional[str]]]] = None,
+    ) -> None:
         self.proxy_getter = proxy_getter
+        self.ytdlp_cookies_getter = ytdlp_cookies_getter
 
     def _get_proxy(self) -> Optional[str]:
         if self.proxy_getter is None:
             return None
         val = (self.proxy_getter() or "").strip()
         return val or None
+
+    def _get_ytdlp_cookies(self) -> tuple[Optional[str], Optional[str]]:
+        if self.ytdlp_cookies_getter is None:
+            return None, None
+        browser, cookie_file = self.ytdlp_cookies_getter()
+        return ((browser or "").strip() or None, (cookie_file or "").strip() or None)
 
     async def search(
         self,
@@ -36,12 +47,26 @@ class SearchService:
 
         count = max(1, min(int(limit), 50))
         proxy = self._get_proxy()
+        cookies_browser, cookies_file = self._get_ytdlp_cookies()
         if tab == "songs":
             return await search_songs(cleaned, limit=count, proxy=proxy)
         if tab == "youtube":
-            return await search_youtube(cleaned, limit=count, source="youtube", proxy=proxy)
+            return await search_youtube(
+                cleaned,
+                limit=count,
+                source="youtube",
+                proxy=proxy,
+                cookies_browser=cookies_browser,
+                cookies_file=cookies_file,
+            )
         if tab == "nicokara":
-            return await search_nicokara(cleaned, limit=count, proxy=proxy)
+            return await search_nicokara(
+                cleaned,
+                limit=count,
+                proxy=proxy,
+                cookies_browser=cookies_browser,
+                cookies_file=cookies_file,
+            )
         raise ValueError(f"Unsupported search tab: {tab!r}")
 
     async def resolve_video_alternatives(
@@ -50,19 +75,38 @@ class SearchService:
         artist: str = "",
         limit: int = 6,
     ) -> list[SearchResult]:
+        cookies_browser, cookies_file = self._get_ytdlp_cookies()
         return await resolve_video_alternatives(
-            title=title, artist=artist, limit=limit, proxy=self._get_proxy()
+            title=title,
+            artist=artist,
+            limit=limit,
+            proxy=self._get_proxy(),
+            cookies_browser=cookies_browser,
+            cookies_file=cookies_file,
         )
 
     async def resolve_url(self, url: str) -> SearchResult:
-        return await _resolve_url(url, proxy=self._get_proxy())
+        cookies_browser, cookies_file = self._get_ytdlp_cookies()
+        return await _resolve_url(
+            url,
+            proxy=self._get_proxy(),
+            cookies_browser=cookies_browser,
+            cookies_file=cookies_file,
+        )
 
     async def ensure_video_url(self, result: SearchResult) -> SearchResult:
         """Populate video_url for a clean-song SearchResult if not yet resolved."""
         if result.video_url:
             return result
 
-        best = await resolve_best_mv(result.title, result.artist, proxy=self._get_proxy())
+        cookies_browser, cookies_file = self._get_ytdlp_cookies()
+        best = await resolve_best_mv(
+            result.title,
+            result.artist,
+            proxy=self._get_proxy(),
+            cookies_browser=cookies_browser,
+            cookies_file=cookies_file,
+        )
         if best is None or not best.video_url:
             logger.warning("Could not resolve MV for %r (%r)", result.title, result.artist)
             return result
