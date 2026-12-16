@@ -182,6 +182,18 @@ export function SoloDrawer({
 
   const isOffVocal = nowPlaying?.vocal_type === "off_vocal";
 
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+
   return (
     <>
       {open ? (
@@ -194,7 +206,7 @@ export function SoloDrawer({
       <aside
         aria-label="Mac Solo Karaoke Drawer"
         className={`glass-dark fixed bottom-0 right-0 top-0 z-50 flex w-full max-w-md flex-col border-l border-white/15 text-white transition-transform duration-300 ease-out [&_button:focus-visible]:outline-accent-bright [&_input:focus-visible]:outline-accent-bright sm:max-w-lg lg:max-w-xl ${
-          open ? "translate-x-0" : "pointer-events-none translate-x-full"
+          open ? "translate-x-0" : "invisible pointer-events-none translate-x-full"
         }`}
       >
         {/* Header */}

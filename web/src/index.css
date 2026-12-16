@@ -166,7 +166,6 @@
 }
 
 .glass-pill {
-  position: relative;
   background:
     radial-gradient(
       140px circle at var(--lg-x, 50%) var(--lg-y, 0%),
@@ -186,7 +185,6 @@
 }
 
 .glass-dark {
-  position: relative;
   background:
     radial-gradient(
       160px circle at var(--lg-x, 50%) var(--lg-y, 0%),
@@ -252,6 +250,167 @@
     backdrop-filter: none;
     border-color: rgba(255, 255, 255, 0.15);
   }
+
+  .btn-glass-primary {
+    background: var(--color-accent);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .btn-glass-secondary {
+    background: var(--color-paper);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Mobile-first Liquid Glass & borderless glyph button primitives */
+.btn-glass-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  border-radius: var(--radius-pill);
+  background: rgba(163, 30, 17, 0.9);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  backdrop-filter: blur(14px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.35),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.16),
+    0 8px 20px -6px rgba(163, 30, 17, 0.42);
+  transition:
+    transform 180ms var(--ease-brand),
+    background-color 180ms var(--ease-brand),
+    box-shadow 180ms var(--ease-brand),
+    opacity 180ms var(--ease-brand);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn-glass-primary:hover:not(:disabled) {
+  background: rgba(128, 28, 18, 0.94);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.42),
+    0 10px 24px -6px rgba(163, 30, 17, 0.48);
+}
+
+.btn-glass-primary:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.dark .btn-glass-primary {
+  background: rgba(250, 59, 79, 0.85);
+  border-color: rgba(255, 255, 255, 0.25);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.38),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.2),
+    0 8px 22px -6px rgba(250, 59, 79, 0.45);
+}
+
+.dark .btn-glass-primary:hover:not(:disabled) {
+  background: rgba(255, 86, 104, 0.9);
+}
+
+.btn-glass-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.64);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  color: var(--color-ink);
+  font-weight: 600;
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.9),
+    0 4px 12px -4px rgba(0, 0, 0, 0.08);
+  transition:
+    transform 180ms var(--ease-brand),
+    background-color 180ms var(--ease-brand),
+    border-color 180ms var(--ease-brand),
+    box-shadow 180ms var(--ease-brand),
+    opacity 180ms var(--ease-brand);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn-glass-secondary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.84);
+  border-color: rgba(0, 0, 0, 0.14);
+}
+
+.btn-glass-secondary:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.dark .btn-glass-secondary {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.2),
+    0 4px 14px -4px rgba(0, 0, 0, 0.35);
+}
+
+.dark .btn-glass-secondary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.btn-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  border: none;
+  background: transparent;
+  color: var(--color-ink-3);
+  transition:
+    transform 160ms var(--ease-brand),
+    background-color 160ms var(--ease-brand),
+    color 160ms var(--ease-brand),
+    opacity 160ms var(--ease-brand);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn-glyph:hover:not(:disabled) {
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--color-ink);
+}
+
+.btn-glyph:active:not(:disabled) {
+  transform: scale(0.92);
+  background: rgba(0, 0, 0, 0.1);
+}
+
+.dark .btn-glyph:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.11);
+  color: var(--color-ink);
+}
+
+.dark .btn-glyph:active:not(:disabled) {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.btn-glyph-accent {
+  color: var(--color-accent);
+}
+
+.btn-glyph-accent:hover:not(:disabled) {
+  background: var(--color-accent-wash);
+  color: var(--color-accent);
+}
+
+.btn-glyph-accent:active:not(:disabled) {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
 }
 
 /* Text inputs sit on a white well inside raised surfaces. */

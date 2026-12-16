@@ -14,7 +14,6 @@ import {
   Trash2,
   Video,
 } from "lucide-react";
-import { AmbientBackdrop } from "../components/AmbientBackdrop";
 import { AppHeader } from "../components/AppHeader";
 import { BottomNav } from "../components/BottomNav";
 import { api } from "../lib/api";
@@ -379,7 +378,6 @@ export function Settings() {
 
   return (
     <div className="relative z-0 min-h-screen bg-transparent text-ink">
-      <AmbientBackdrop />
       <AppHeader maxWidth="max-w-4xl" />
 
       {toast && (
@@ -536,7 +534,7 @@ export function Settings() {
                       type="button"
                       onClick={() => void handlePrune()}
                       disabled={pruning}
-                      className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 self-start rounded-pill border border-line-strong bg-paper px-3.5 py-1.5 text-xs font-semibold text-ink transition duration-200 hover:bg-paper-3 active:scale-[0.98] disabled:opacity-40 sm:self-auto"
+                      className="btn-glass-secondary shrink-0 self-start px-4 text-xs disabled:opacity-40 sm:self-auto"
                     >
                       {pruning ? (
                         <Loader2
@@ -1118,7 +1116,7 @@ export function Settings() {
                 type="button"
                 onClick={() => void handleSave()}
                 disabled={saving}
-                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-pill bg-accent px-5 text-[13px] font-semibold text-white transition duration-200 hover:bg-accent-strong active:scale-[0.98] disabled:opacity-50 sm:w-auto"
+                className="btn-glass-primary w-full px-5 text-[13px] disabled:opacity-50 sm:w-auto"
               >
                 {saving ? (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -1188,10 +1186,10 @@ function SectionHeading({
 }
 
 function pillClass(active: boolean): string {
-  return `inline-flex min-h-11 items-center justify-center rounded-pill border text-xs font-semibold transition duration-200 active:scale-[0.98] ${
+  return `inline-flex min-h-11 items-center justify-center rounded-pill border text-xs font-semibold transition duration-200 active:scale-[0.97] ${
     active
-      ? "border-accent/30 bg-accent-wash text-accent"
-      : "border-line-strong bg-paper text-ink-2 hover:bg-paper-3 hover:text-ink"
+      ? "border-accent/35 bg-accent-wash text-accent shadow-soft"
+      : "border-line bg-paper-2/70 text-ink-2 hover:bg-paper-3 hover:text-ink"
   }`;
 }
 
@@ -1298,7 +1296,7 @@ function ProviderCard({
           type="button"
           onClick={onTest}
           disabled={testing}
-          className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-pill border border-line-strong bg-paper px-3.5 py-2 text-xs font-semibold text-ink transition duration-200 hover:bg-paper-3 active:scale-[0.98] disabled:opacity-40"
+          className="btn-glass-secondary shrink-0 px-4 text-xs disabled:opacity-40"
         >
           {testing ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />

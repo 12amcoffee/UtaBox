@@ -146,7 +146,7 @@ export function Home() {
             <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
               <Link
                 to="/tv"
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-pill bg-accent px-6 text-[14px] font-semibold text-white shadow-soft transition duration-200 ease-brand hover:bg-accent-strong active:scale-[0.98] sm:w-auto"
+                className="btn-glass-primary w-full px-6 text-[14px] sm:w-auto"
               >
                 <Tv className="h-4 w-4" aria-hidden="true" />
                 Open TV player
@@ -154,7 +154,7 @@ export function Home() {
               </Link>
               <Link
                 to="/remote"
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-pill bg-paper px-6 text-[14px] font-semibold text-ink shadow-soft transition duration-200 ease-brand hover:bg-paper-3 active:scale-[0.98] sm:w-auto"
+                className="btn-glass-secondary w-full px-6 text-[14px] sm:w-auto"
               >
                 <Smartphone className="h-4 w-4" aria-hidden="true" />
                 {nowPlaying ? "Open phone remote" : "Pick a song"}

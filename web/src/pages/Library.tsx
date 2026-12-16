@@ -15,7 +15,6 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { AmbientBackdrop } from "../components/AmbientBackdrop";
 import { AppHeader } from "../components/AppHeader";
 import { BottomNav } from "../components/BottomNav";
 import { api } from "../lib/api";
@@ -320,12 +319,8 @@ export function Library() {
       ? `Showing ${filteredHistory.length} ${filteredHistory.length === 1 ? "play" : "plays"}`
       : `Showing ${filteredScores.length} ${filteredScores.length === 1 ? "high score" : "high scores"}`;
 
-  const ambientArt =
-    songs.find((s) => s.thumbnail_url)?.thumbnail_url || "/studio-art.svg";
-
   return (
     <div className="relative z-0 min-h-screen bg-transparent text-ink">
-      <AmbientBackdrop imageUrl={ambientArt} />
       <AppHeader />
 
       {toast && (
@@ -502,21 +497,21 @@ export function Library() {
                       </div>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-1.5">
+                    <div className="flex shrink-0 items-center gap-0.5">
                       <button
                         type="button"
                         onClick={() => void handleToggleFavorite(song)}
                         disabled={Boolean(busyIds[song.id])}
                         aria-label={`Toggle favorite for ${song.title}`}
                         aria-pressed={song.is_favorite}
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition duration-200 ease-out active:scale-95 disabled:opacity-40 ${
+                        className={`btn-glyph disabled:opacity-40 ${
                           song.is_favorite
-                            ? "border-accent bg-accent text-white"
-                            : "border-line-strong bg-paper text-ink-3 hover:border-accent hover:text-accent"
+                            ? "btn-glyph-accent bg-accent-wash"
+                            : ""
                         }`}
                       >
                         <Heart
-                          className={`h-4 w-4 ${song.is_favorite ? "fill-current" : ""}`}
+                          className={`h-4.5 w-4.5 ${song.is_favorite ? "fill-current" : ""}`}
                           aria-hidden="true"
                         />
                       </button>
@@ -528,27 +523,25 @@ export function Library() {
                           disabled={Boolean(busyIds[song.id])}
                           aria-label={`Clear cache for ${song.title}`}
                           title="Clear cache"
-                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line-strong bg-paper text-ink-3 transition duration-200 ease-out hover:border-accent/40 hover:bg-accent-wash hover:text-accent active:scale-95 disabled:opacity-40"
+                          className="btn-glyph hover:text-accent disabled:opacity-40"
                         >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </button>
                       )}
 
                       <button
                         type="button"
                         onClick={() => void handleQueueSong(song)}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-pill bg-accent px-3.5 text-[12px] font-semibold text-white transition duration-200 ease-out hover:bg-accent-strong active:scale-[0.98]"
+                        aria-label={`Queue ${song.title}`}
+                        title="Add to queue"
+                        className={`btn-glyph btn-glyph-accent ${
+                          queuedIds[song.id] ? "bg-accent-wash" : ""
+                        }`}
                       >
                         {queuedIds[song.id] ? (
-                          <>
-                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>Queued</span>
-                          </>
+                          <Check className="h-5 w-5" aria-hidden="true" />
                         ) : (
-                          <>
-                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>Queue</span>
-                          </>
+                          <Plus className="h-5 w-5" aria-hidden="true" />
                         )}
                       </button>
                     </div>

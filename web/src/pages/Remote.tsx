@@ -26,7 +26,6 @@ import {
   Volume2,
   X,
 } from "lucide-react";
-import { AmbientBackdrop } from "../components/AmbientBackdrop";
 import { AppHeader } from "../components/AppHeader";
 import { BottomNav } from "../components/BottomNav";
 import { QueueDrawer } from "../components/QueueDrawer";
@@ -393,7 +392,6 @@ export function Remote() {
 
   return (
     <div className="relative z-0 min-h-screen bg-transparent text-ink">
-      <AmbientBackdrop imageUrl={nowPlaying?.thumbnail_url || "/studio-art.svg"} />
       <AppHeader maxWidth="max-w-3xl" hideNav />
 
       {/* Toast banner */}
@@ -484,7 +482,7 @@ export function Remote() {
               <button
                 type="submit"
                 disabled={resolving}
-                className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-pill bg-accent px-5 text-[13px] font-semibold text-white transition duration-200 hover:bg-accent-strong active:scale-[0.98] disabled:opacity-50 sm:w-auto"
+                className="btn-glass-primary w-full shrink-0 px-5 text-[13px] disabled:opacity-50 sm:w-auto"
               >
                 {resolving ? (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -497,7 +495,7 @@ export function Remote() {
               <button
                 type="submit"
                 disabled={searching || !trimmedQuery}
-                className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-pill bg-accent px-6 text-[13px] font-semibold text-white transition duration-200 hover:bg-accent-strong active:scale-[0.98] disabled:opacity-40 sm:w-auto"
+                className="btn-glass-primary w-full shrink-0 px-6 text-[13px] disabled:opacity-40 sm:w-auto"
               >
                 {searching ? (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -630,40 +628,37 @@ export function Remote() {
                         </div>
                       </div>
 
-                      <div className="flex shrink-0 items-center gap-1.5">
+                      <div className="flex shrink-0 items-center gap-0.5">
                         <button
                           type="button"
                           onClick={() => void handleEnqueue(item, true)}
-                          className="inline-flex h-9 items-center justify-center gap-1 rounded-pill border border-line-strong bg-paper px-3 text-[12px] font-semibold text-ink transition duration-200 hover:border-accent hover:text-accent active:scale-[0.98]"
+                          className={cx(
+                            "btn-glyph",
+                            feedback === "next" && "bg-accent-wash text-accent"
+                          )}
                           title="Play next"
+                          aria-label={`Play ${item.title} next`}
                         >
                           {feedback === "next" ? (
-                            <>
-                              <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span className="hidden sm:inline">Next</span>
-                            </>
+                            <Check className="h-4.5 w-4.5" aria-hidden="true" />
                           ) : (
-                            <>
-                              <Flame className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span className="hidden sm:inline">Play next</span>
-                            </>
+                            <Flame className="h-4.5 w-4.5" aria-hidden="true" />
                           )}
                         </button>
                         <button
                           type="button"
                           onClick={() => void handleEnqueue(item, false)}
-                          className="inline-flex h-9 items-center justify-center gap-1 rounded-pill bg-accent px-3.5 text-[12px] font-semibold text-white transition duration-200 hover:bg-accent-strong active:scale-[0.98]"
+                          className={cx(
+                            "btn-glyph btn-glyph-accent",
+                            feedback === "queue" && "bg-accent-wash"
+                          )}
+                          title="Add to queue"
+                          aria-label={`Queue ${item.title}`}
                         >
                           {feedback === "queue" ? (
-                            <>
-                              <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>Queued</span>
-                            </>
+                            <Check className="h-5 w-5" aria-hidden="true" />
                           ) : (
-                            <>
-                              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>Queue</span>
-                            </>
+                            <Plus className="h-5 w-5" aria-hidden="true" />
                           )}
                         </button>
                       </div>
@@ -676,8 +671,20 @@ export function Remote() {
         )}
 
         {/* Now playing control card */}
-        <section className="rounded-card border border-line bg-paper-2 p-4 shadow-soft sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <section className="relative overflow-hidden rounded-card border border-line bg-paper-2 p-4 shadow-soft sm:p-6">
+          {nowPlaying?.thumbnail_url && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-12 -top-12 h-64 w-64 rounded-full opacity-20 blur-3xl dark:opacity-25"
+            >
+              <img
+                src={nowPlaying.thumbnail_url}
+                alt=""
+                className="h-full w-full object-cover"
+              />
+            </div>
+          )}
+          <div className="relative flex flex-wrap items-center justify-between gap-3">
             <span className="inline-flex items-center gap-1.5 text-ink-3">
               <Mic className="h-4 w-4 text-accent" aria-hidden="true" />
               <span className="text-[12px] font-semibold">Now playing</span>
@@ -695,12 +702,12 @@ export function Remote() {
                     type="button"
                     disabled={upgradePending}
                     onClick={() => void handleUpgradeHd()}
-                    className="inline-flex min-h-11 items-center gap-1 rounded-pill border border-accent/30 bg-accent-wash px-3 py-1 text-[11px] font-semibold text-ink transition duration-200 hover:bg-accent-soft disabled:opacity-50 sm:min-h-0"
+                    className="btn-glass-secondary px-3.5 text-[12px] text-accent disabled:opacity-50"
                   >
                     {upgradePending ? (
-                      <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                     ) : (
-                      <Sparkles className="h-3 w-3" aria-hidden="true" />
+                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                     )}
                     <span>Upgrade HD</span>
                   </button>
@@ -718,9 +725,9 @@ export function Remote() {
                 <button
                   type="button"
                   onClick={() => setSwitchModalOpen(true)}
-                  className="inline-flex min-h-11 items-center gap-1 rounded-pill border border-line-strong bg-paper px-3 py-1 text-[11px] font-semibold text-ink-2 transition duration-200 hover:border-accent hover:text-accent sm:min-h-0"
+                  className="btn-glass-secondary px-3.5 text-[12px]"
                 >
-                  <Video className="h-3 w-3" aria-hidden="true" />
+                  <Video className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Switch video</span>
                 </button>
               </div>
@@ -796,10 +803,8 @@ export function Remote() {
                   disabled={favPending}
                   aria-label="Toggle favorite"
                   className={cx(
-                    "flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition duration-200",
-                    currentSongMeta?.is_favorite
-                      ? "border-accent bg-accent-wash text-accent"
-                      : "border-line-strong bg-paper text-ink-3 hover:border-accent hover:text-accent"
+                    "btn-glyph",
+                    currentSongMeta?.is_favorite && "btn-glyph-accent bg-accent-wash"
                   )}
                 >
                   <Heart
