@@ -4,6 +4,9 @@ import hashlib
 import json
 import re
 import shutil
+import subprocess
+import urllib.parse
+import urllib.request
 from pathlib import Path
 from typing import Any, Optional
 
@@ -191,6 +194,57 @@ class CacheManager:
                 return artist.strip(), title.strip()
         return "", stem.strip() or "Untitled Track"
 
+    @staticmethod
+    def _probe_media_metadata(media_path: Path) -> tuple[Optional[float], str, str]:
+        ffprobe_bin = shutil.which("ffprobe")
+        if not ffprobe_bin:
+            return None, "", ""
+        try:
+            proc = subprocess.run(
+                [
+                    ffprobe_bin,
+                    "-v",
+                    "quiet",
+                    "-print_format",
+                    "json",
+                    "-show_format",
+                    str(media_path),
+                ],
+                capture_output=True,
+                text=True,
+                timeout=4,
+                check=False,
+            )
+            if proc.returncode != 0 or not proc.stdout:
+                return None, "", ""
+            fmt = json.loads(proc.stdout).get("format") or {}
+            duration_raw = fmt.get("duration")
+            duration_sec = float(duration_raw) if duration_raw is not None else None
+            tags = fmt.get("tags") or {}
+            title = str(tags.get("title") or tags.get("TITLE") or "").strip()
+            artist = str(tags.get("artist") or tags.get("ARTIST") or "").strip()
+            return duration_sec, title, artist
+        except Exception:
+            return None, "", ""
+
+    @staticmethod
+    def _fetch_youtube_oembed(video_id: str) -> dict[str, Any]:
+        url = (
+            "https://www.youtube.com/oembed?url="
+            + urllib.parse.quote(f"https://www.youtube.com/watch?v={video_id}", safe="")
+            + "&format=json"
+        )
+        try:
+            with urllib.request.urlopen(url, timeout=3) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                return data if isinstance(data, dict) else {}
+        except Exception:
+            return {}
+
+    @staticmethod
+    def _is_placeholder_title(title: str, dir_name: str) -> bool:
+        return not title or title == dir_name or title.startswith(("song_", "yt_", "bili_", "nico_"))
+
     async def scan_library_folder(self, folder_path: Optional[Path | str] = None) -> dict[str, Any]:
         """Discover existing cached song directories and loose media files in the target folder."""
         root = Path(folder_path).expanduser() if folder_path else self.get_cache_root()
@@ -217,12 +271,20 @@ class CacheManager:
                 added += 1
                 return
 
-            # Preserve existing title/artist/source/metadata when already in DB
+            # Preserve existing title/artist/source/metadata when already in DB,
+            # unless the DB only holds a raw folder-name placeholder.
+            use_candidate_title = (
+                self._is_placeholder_title(existing.title, candidate.title)
+                and not self._is_placeholder_title(candidate.title, "")
+            )
             merged = candidate.model_copy(
                 update={
-                    "title": existing.title or candidate.title,
-                    "artist": existing.artist or candidate.artist,
+                    "title": candidate.title if use_candidate_title else (existing.title or candidate.title),
+                    "artist": candidate.artist if (use_candidate_title and candidate.artist) else (existing.artist or candidate.artist),
                     "source": existing.source or candidate.source,
+                    "duration_sec": existing.duration_sec if existing.duration_sec is not None else candidate.duration_sec,
+                    "thumbnail_url": existing.thumbnail_url or candidate.thumbnail_url,
+                    "video_url": existing.video_url or candidate.video_url,
                     "language": existing.language if existing.language != "unknown" else candidate.language,
                     "is_favorite": existing.is_favorite,
                     "lyric_offset_ms": existing.lyric_offset_ms,
@@ -233,7 +295,11 @@ class CacheManager:
                 }
             )
             changed = (
-                existing.video_path != merged.video_path
+                existing.title != merged.title
+                or existing.artist != merged.artist
+                or existing.duration_sec != merged.duration_sec
+                or existing.thumbnail_url != merged.thumbnail_url
+                or existing.video_path != merged.video_path
                 or existing.lyrics_path != merged.lyrics_path
                 or existing.instrumental_path != merged.instrumental_path
                 or existing.vocals_path != merged.vocals_path
@@ -284,7 +350,8 @@ class CacheManager:
                     continue
 
                 lyrics_meta = self._read_json_dict(lyrics_file) if lyrics_file else {}
-                meta_json = self._read_json_dict(entry / "meta.json")
+                meta_path = entry / "meta.json"
+                meta_json = self._read_json_dict(meta_path)
                 sid, inferred_source = self._infer_song_id_and_source(entry.name, lyrics_meta)
 
                 stems_ready = bool(inst_file and vocals_file)
@@ -293,15 +360,69 @@ class CacheManager:
                 language = str(lyrics_meta.get("language") or meta_json.get("language") or "unknown")
                 stage = "hd_ready" if stems_ready else "stage1_ready"
 
-                title = str(meta_json.get("title") or "").strip() or entry.name
+                title = str(meta_json.get("title") or "").strip()
                 artist = str(meta_json.get("artist") or "").strip()
                 source = str(meta_json.get("source") or inferred_source)
+                duration_sec_raw = meta_json.get("duration_sec")
+                duration_sec = float(duration_sec_raw) if duration_sec_raw is not None else None
+                thumbnail_url = meta_json.get("thumbnail_url")
+                video_url = meta_json.get("video_url")
+
+                # Enrich missing metadata from YouTube oEmbed / ffprobe
+                if (not title or duration_sec is None) and (video_file or inst_file):
+                    probe_target = video_file or inst_file
+                    if probe_target is not None:
+                        p_dur, p_title, p_artist = self._probe_media_metadata(probe_target)
+                        if duration_sec is None and p_dur is not None:
+                            duration_sec = p_dur
+                        if not title and p_title:
+                            title = p_title
+                        if not artist and p_artist:
+                            artist = p_artist
+
+                if not title and sid.startswith("yt:"):
+                    yt_id = sid[3:]
+                    oembed = self._fetch_youtube_oembed(yt_id)
+                    if oembed.get("title"):
+                        title = str(oembed["title"]).strip()
+                        if not artist and oembed.get("author_name"):
+                            artist = str(oembed["author_name"]).strip()
+                        if not thumbnail_url and oembed.get("thumbnail_url"):
+                            thumbnail_url = str(oembed["thumbnail_url"]).strip()
+                        if not video_url:
+                            video_url = f"https://www.youtube.com/watch?v={yt_id}"
+                        try:
+                            meta_path.write_text(
+                                json.dumps(
+                                    {
+                                        "song_id": sid,
+                                        "title": title,
+                                        "artist": artist,
+                                        "source": source,
+                                        "duration_sec": duration_sec,
+                                        "thumbnail_url": thumbnail_url,
+                                        "video_url": video_url,
+                                        "language": language,
+                                    },
+                                    ensure_ascii=False,
+                                    indent=2,
+                                ),
+                                encoding="utf-8",
+                            )
+                        except OSError:
+                            pass
+
+                if not title:
+                    title = entry.name
 
                 record = SongRecord(
                     id=sid,
                     title=title,
                     artist=artist,
                     source=source,
+                    video_url=video_url,
+                    duration_sec=duration_sec,
+                    thumbnail_url=thumbnail_url,
                     language=language,
                     stage=stage,
                     size_bytes=self.compute_dir_size(entry),

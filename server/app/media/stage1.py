@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+import json
 import logging
 import shutil
 import subprocess
@@ -117,6 +118,8 @@ class Stage1Preparer:
         if not force_redownload and current.stage in ("stage1_ready", "stage2_processing", "hd_ready"):
             existing_video = Path(current.video_path) if current.video_path else video_path
             if existing_video.is_file() and existing_video.stat().st_size > 0:
+                if not (song_dir / "meta.json").is_file():
+                    self._write_meta_json(song_dir, current)
                 if current.stage == "stage1_ready":
                     await self.enqueue_stage2_hd(current.id)
                 await self._emit_progress(current.id, 100, "Ready to sing")
@@ -209,14 +212,7 @@ class Stage1Preparer:
                 error_message=None,
             )
 
-            await self.cache_manager.enforce_quota(protected_song_ids={song.id})
-            await self.enqueue_stage2_hd(current.id)
-            await self._emit_progress(current.id, 100, "Ready to sing")
-
-            if updated_song is not None:
-                return updated_song
-            refetched = await self.db.get_song(current.id)
-            return refetched or current.model_copy(
+            final_song = updated_song or await self.db.get_song(current.id) or current.model_copy(
                 update={
                     "stage": "stage1_ready",
                     "video_path": str(video_path),
@@ -226,6 +222,12 @@ class Stage1Preparer:
                     "language": detected_language,
                 }
             )
+            self._write_meta_json(song_dir, final_song)
+
+            await self.cache_manager.enforce_quota(protected_song_ids={song.id})
+            await self.enqueue_stage2_hd(current.id)
+            await self._emit_progress(current.id, 100, "Ready to sing")
+            return final_song
         except asyncio.CancelledError:
             raise
         except Exception as exc:
@@ -238,6 +240,27 @@ class Stage1Preparer:
             )
             await self._emit_progress(current.id, 0, f"Preparation failed: {clean_error}")
             raise
+
+    @staticmethod
+    def _write_meta_json(song_dir: Path, song: SongRecord) -> None:
+        meta = {
+            "song_id": song.id,
+            "title": song.title,
+            "artist": song.artist,
+            "source": song.source,
+            "duration_sec": song.duration_sec,
+            "thumbnail_url": song.thumbnail_url,
+            "video_url": song.video_url,
+            "vocal_type": song.vocal_type,
+            "language": song.language,
+        }
+        try:
+            (song_dir / "meta.json").write_text(
+                json.dumps(meta, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
+        except OSError:
+            logger.debug("Could not write meta.json in %s", song_dir, exc_info=True)
 
     async def _fetch_and_save_lyrics(
         self,
