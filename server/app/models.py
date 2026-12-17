@@ -5,6 +5,7 @@ from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
 SearchTab = Literal["songs", "youtube", "nicokara", "bilibili"]
+SongSource = Literal["songs", "youtube", "nicokara", "bilibili", "local"]
 RegionMode = Literal["global", "china"]
 VocalType = Literal["full", "off_vocal", "on_vocal"]
 MicMode = Literal["direct", "mixer"]
@@ -21,7 +22,7 @@ MediaStage = Literal[
 
 class SearchResult(BaseModel):
     id: str
-    source: SearchTab
+    source: SongSource
     title: str
     artist: str = ""
     duration_sec: Optional[float] = None
@@ -75,7 +76,7 @@ class SongRecord(BaseModel):
     id: str
     title: str
     artist: str = ""
-    source: SearchTab = "songs"
+    source: SongSource = "songs"
     video_url: Optional[str] = None
     duration_sec: Optional[float] = None
     thumbnail_url: Optional[str] = None
@@ -107,7 +108,7 @@ class QueueItem(BaseModel):
     title: str
     artist: str = ""
     thumbnail_url: Optional[str] = None
-    source: SearchTab = "songs"
+    source: SongSource = "songs"
     video_url: Optional[str] = None
     vocal_type: VocalType = "full"
     default_hide_overlay: bool = False

@@ -65,10 +65,14 @@ async def get_settings(request: Request) -> dict[str, Any]:
 @router.patch("/api/settings")
 async def update_settings(request: Request, patch: dict[str, Any] = Body(...)) -> dict[str, Any]:
     settings_manager = request.app.state.settings_manager
+    prev_cache_dir = settings_manager.get_settings().storage.cache_dir
     try:
         settings_manager.update_settings(patch)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    new_cache_dir = settings_manager.get_settings().storage.cache_dir
+    if new_cache_dir != prev_cache_dir and hasattr(request.app.state, "cache_manager"):
+        await request.app.state.cache_manager.scan_library_folder(new_cache_dir)
     return settings_manager.get_public_settings()
 
 

@@ -532,3 +532,58 @@ def test_cookies_file_upload_clear_and_netscape_formatter(tmp_path: Path) -> Non
         time.sleep(0.25)
         assert called is True
 
+
+def test_scan_library_folder_discovers_cached_and_loose_tracks(tmp_path: Path) -> None:
+    data_dir = tmp_path / "data"
+    cache_dir = tmp_path / "KaraokeLibrary"
+    cache_dir.mkdir(parents=True)
+
+    # 1. Existing UtaBox cached song folder with stems + lyrics.json
+    cached_song = cache_dir / "song_abc123"
+    cached_song.mkdir()
+    (cached_song / "video.mp4").write_bytes(b"video-bytes")
+    (cached_song / "instrumental.m4a").write_bytes(b"inst-bytes")
+    (cached_song / "vocals.m4a").write_bytes(b"vocals-bytes")
+    (cached_song / "lyrics.json").write_text(
+        '{"song_id": "song:abc123", "language": "ja", "has_word_timing": true, "lines": []}',
+        encoding="utf-8",
+    )
+
+    # 2. Loose media file with Artist - Title.mp4 and matching .lrc
+    (cache_dir / "YOASOBI - Idol.mp4").write_bytes(b"loose-mp4")
+    (cache_dir / "YOASOBI - Idol.lrc").write_text("[00:01.00]Test", encoding="utf-8")
+
+    app = create_app(
+        db_path=data_dir / "karaoke.db",
+        config_path=data_dir / "settings.json",
+        enable_mdns=False,
+    )
+    with TestClient(app) as client:
+        patch_resp = client.patch(
+            "/api/settings",
+            json={"storage": {"cache_dir": str(cache_dir)}},
+        )
+        assert patch_resp.status_code == 200
+
+        # Scanning via endpoint should report both tracks
+        scan_resp = client.post("/api/library/scan", json={})
+        assert scan_resp.status_code == 200
+        scan_data = scan_resp.json()
+        assert scan_data["ok"] is True
+        assert scan_data["scanned"] == 2
+
+        songs = client.get("/api/library/songs").json()
+        by_id = {s["id"]: s for s in songs}
+        assert "song:abc123" in by_id
+        assert by_id["song:abc123"]["stage"] == "hd_ready"
+        assert by_id["song:abc123"]["stems_ready"] is True
+        assert by_id["song:abc123"]["language"] == "ja"
+
+        local_songs = [s for s in songs if s["id"].startswith("local:")]
+        assert len(local_songs) == 1
+        assert local_songs[0]["artist"] == "YOASOBI"
+        assert local_songs[0]["title"] == "Idol"
+        assert local_songs[0]["stage"] == "stage1_ready"
+        assert local_songs[0]["lyrics_path"].endswith("YOASOBI - Idol.lrc")
+
+

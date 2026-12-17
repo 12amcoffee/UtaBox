@@ -107,6 +107,8 @@ export function Settings() {
 
   // Editable form state
   const [cacheDir, setCacheDir] = useState("~/KaraokeLibrary");
+  const [scanningFolder, setScanningFolder] = useState(false);
+  const [scanNotice, setScanNotice] = useState<string | null>(null);
   const [maxCacheGb, setMaxCacheGb] = useState<number>(5);
 
   const [useSharedKey, setUseSharedKey] = useState(false);
@@ -480,6 +482,34 @@ export function Settings() {
                     onChange={(e) => setCacheDir(e.target.value)}
                     className="field w-full font-mono"
                   />
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={scanningFolder}
+                      onClick={async () => {
+                        setScanningFolder(true);
+                        setScanNotice(null);
+                        try {
+                          const res = await api.scanLibrary(cacheDir.trim() || undefined);
+                          setScanNotice(
+                            `Scanned ${res.scanned} ${res.scanned === 1 ? "track" : "tracks"} (${res.added} new, ${res.updated} updated).`
+                          );
+                        } catch (err) {
+                          setScanNotice(
+                            err instanceof Error ? err.message : "Could not scan folder."
+                          );
+                        } finally {
+                          setScanningFolder(false);
+                        }
+                      }}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-pill border border-line bg-paper px-3 text-[12px] font-semibold text-ink-2 transition hover:border-line-strong hover:text-ink disabled:opacity-60"
+                    >
+                      {scanningFolder ? "Scanning…" : "Scan folder for tracks"}
+                    </button>
+                    {scanNotice && (
+                      <span className="text-[12px] text-ink-3">{scanNotice}</span>
+                    )}
+                  </div>
                 </div>
 
                 <div>

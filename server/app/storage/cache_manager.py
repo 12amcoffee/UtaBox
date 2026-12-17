@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 import shutil
 from pathlib import Path
@@ -8,9 +9,12 @@ from typing import Any, Optional
 
 from app.config import SettingsManager
 from app.db import Database
-from app.models import StorageStats
+from app.models import SongRecord, StorageStats
 
 _SAFE_SLUG_RE = re.compile(r"[^A-Za-z0-9._-]+")
+_VIDEO_EXTS = (".mp4", ".mkv", ".webm", ".mov", ".m4v")
+_AUDIO_EXTS = (".m4a", ".wav", ".mp3", ".flac", ".ogg")
+_MEDIA_EXTS = set(_VIDEO_EXTS + _AUDIO_EXTS)
 
 
 def _slugify_song_id(song_id: str) -> str:
@@ -132,3 +136,207 @@ class CacheManager:
         if song is not None:
             await self.db.clear_song_media(song_id)
         return existed
+
+    @staticmethod
+    def _infer_song_id_and_source(dir_name: str, lyrics_meta: dict[str, Any]) -> tuple[str, str]:
+        raw_id = lyrics_meta.get("song_id")
+        if isinstance(raw_id, str) and raw_id.strip():
+            sid = raw_id.strip()
+        elif dir_name.startswith("yt_"):
+            sid = f"yt:{dir_name[3:]}"
+        elif dir_name.startswith("bili_"):
+            sid = f"bili:{dir_name[5:]}"
+        elif dir_name.startswith("nico_"):
+            sid = f"nico:{dir_name[5:]}"
+        elif dir_name.startswith("song_"):
+            sid = f"song:{dir_name[5:]}"
+        else:
+            sid = f"local:{dir_name}"
+
+        if sid.startswith("yt:"):
+            source = "youtube"
+        elif sid.startswith("bili:"):
+            source = "bilibili"
+        elif sid.startswith("nico:"):
+            source = "nicokara"
+        elif sid.startswith("song:"):
+            source = "songs"
+        else:
+            source = "local"
+        return sid, source
+
+    @staticmethod
+    def _find_first_file(directory: Path, stem: str, exts: tuple[str, ...]) -> Optional[Path]:
+        for ext in exts:
+            candidate = directory / f"{stem}{ext}"
+            if candidate.is_file():
+                return candidate
+        return None
+
+    @staticmethod
+    def _read_json_dict(path: Path) -> dict[str, Any]:
+        if not path.is_file():
+            return {}
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            return data if isinstance(data, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    @staticmethod
+    def _parse_artist_title(stem: str) -> tuple[str, str]:
+        if " - " in stem:
+            artist, title = stem.split(" - ", 1)
+            if artist.strip() and title.strip():
+                return artist.strip(), title.strip()
+        return "", stem.strip() or "Untitled Track"
+
+    async def scan_library_folder(self, folder_path: Optional[Path | str] = None) -> dict[str, Any]:
+        """Discover existing cached song directories and loose media files in the target folder."""
+        root = Path(folder_path).expanduser() if folder_path else self.get_cache_root()
+        if not root.exists() or not root.is_dir():
+            return {
+                "cache_dir": str(root),
+                "scanned": 0,
+                "added": 0,
+                "updated": 0,
+                "unchanged": 0,
+            }
+
+        scanned = 0
+        added = 0
+        updated = 0
+        unchanged = 0
+
+        async def _upsert_discovered(candidate: SongRecord) -> None:
+            nonlocal scanned, added, updated, unchanged
+            scanned += 1
+            existing = await self.db.get_song(candidate.id)
+            if existing is None:
+                await self.db.upsert_song(candidate)
+                added += 1
+                return
+
+            # Preserve existing title/artist/source/metadata when already in DB
+            merged = candidate.model_copy(
+                update={
+                    "title": existing.title or candidate.title,
+                    "artist": existing.artist or candidate.artist,
+                    "source": existing.source or candidate.source,
+                    "language": existing.language if existing.language != "unknown" else candidate.language,
+                    "is_favorite": existing.is_favorite,
+                    "lyric_offset_ms": existing.lyric_offset_ms,
+                    "high_score": existing.high_score,
+                    "play_count": existing.play_count,
+                    "last_played_at": existing.last_played_at,
+                    "created_at": existing.created_at,
+                }
+            )
+            changed = (
+                existing.video_path != merged.video_path
+                or existing.lyrics_path != merged.lyrics_path
+                or existing.instrumental_path != merged.instrumental_path
+                or existing.vocals_path != merged.vocals_path
+                or existing.pitch_guide_path != merged.pitch_guide_path
+                or existing.stems_ready != merged.stems_ready
+                or existing.has_pitch_guide != merged.has_pitch_guide
+                or existing.size_bytes != merged.size_bytes
+                or existing.stage != merged.stage
+            )
+            if changed:
+                await self.db.upsert_song(merged)
+                updated += 1
+            else:
+                unchanged += 1
+
+        for entry in sorted(root.iterdir(), key=lambda p: p.name.lower()):
+            if entry.name.startswith("."):
+                continue
+
+            if entry.is_dir():
+                video_file = self._find_first_file(entry, "video", _VIDEO_EXTS)
+                inst_file = self._find_first_file(entry, "instrumental", _AUDIO_EXTS)
+                vocals_file = self._find_first_file(entry, "vocals", _AUDIO_EXTS)
+                lyrics_file = entry / "lyrics.json" if (entry / "lyrics.json").is_file() else None
+                pitch_file = (
+                    entry / "pitch_guide.json" if (entry / "pitch_guide.json").is_file() else None
+                )
+
+                # If this directory isn't a UtaBox song cache folder, skip or scan loose media inside
+                if not any((video_file, inst_file, vocals_file)):
+                    for sub_file in sorted(entry.rglob("*"), key=lambda p: p.name.lower()):
+                        if sub_file.is_file() and not sub_file.name.startswith(".") and sub_file.suffix.lower() in _MEDIA_EXTS:
+                            rel = sub_file.relative_to(root).as_posix()
+                            sid = f"local:{hashlib.sha1(rel.encode('utf-8')).hexdigest()[:12]}"
+                            artist, title = self._parse_artist_title(sub_file.stem)
+                            lrc_sidecar = sub_file.with_suffix(".lrc")
+                            record = SongRecord(
+                                id=sid,
+                                title=title,
+                                artist=artist,
+                                source="local",
+                                stage="stage1_ready",
+                                size_bytes=sub_file.stat().st_size,
+                                video_path=str(sub_file),
+                                lyrics_path=str(lrc_sidecar) if lrc_sidecar.is_file() else None,
+                            )
+                            await _upsert_discovered(record)
+                    continue
+
+                lyrics_meta = self._read_json_dict(lyrics_file) if lyrics_file else {}
+                meta_json = self._read_json_dict(entry / "meta.json")
+                sid, inferred_source = self._infer_song_id_and_source(entry.name, lyrics_meta)
+
+                stems_ready = bool(inst_file and vocals_file)
+                has_pitch_guide = pitch_file is not None
+                has_word_timing = bool(lyrics_meta.get("has_word_timing", False))
+                language = str(lyrics_meta.get("language") or meta_json.get("language") or "unknown")
+                stage = "hd_ready" if stems_ready else "stage1_ready"
+
+                title = str(meta_json.get("title") or "").strip() or entry.name
+                artist = str(meta_json.get("artist") or "").strip()
+                source = str(meta_json.get("source") or inferred_source)
+
+                record = SongRecord(
+                    id=sid,
+                    title=title,
+                    artist=artist,
+                    source=source,
+                    language=language,
+                    stage=stage,
+                    size_bytes=self.compute_dir_size(entry),
+                    video_path=str(video_file) if video_file else None,
+                    lyrics_path=str(lyrics_file) if lyrics_file else None,
+                    instrumental_path=str(inst_file) if inst_file else None,
+                    vocals_path=str(vocals_file) if vocals_file else None,
+                    pitch_guide_path=str(pitch_file) if pitch_file else None,
+                    stems_ready=stems_ready,
+                    has_pitch_guide=has_pitch_guide,
+                    has_word_timing=has_word_timing,
+                )
+                await _upsert_discovered(record)
+
+            elif entry.is_file() and entry.suffix.lower() in _MEDIA_EXTS:
+                rel = entry.relative_to(root).as_posix()
+                sid = f"local:{hashlib.sha1(rel.encode('utf-8')).hexdigest()[:12]}"
+                artist, title = self._parse_artist_title(entry.stem)
+                lrc_sidecar = entry.with_suffix(".lrc")
+                record = SongRecord(
+                    id=sid,
+                    title=title,
+                    artist=artist,
+                    source="local",
+                    stage="stage1_ready",
+                    size_bytes=entry.stat().st_size,
+                    video_path=str(entry),
+                    lyrics_path=str(lrc_sidecar) if lrc_sidecar.is_file() else None,
+                )
+                await _upsert_discovered(record)
+
+        return {
+            "cache_dir": str(root),
+            "scanned": scanned,
+            "added": added,
+            "updated": updated,
+            "unchanged": unchanged,
+        }

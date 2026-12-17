@@ -23,6 +23,10 @@ class ScoreBody(BaseModel):
     score: Optional[float] = None
 
 
+class ScanBody(BaseModel):
+    path: Optional[str] = None
+
+
 @router.get("/songs", response_model=list[SongRecord])
 async def list_songs(
     request: Request,
@@ -78,6 +82,14 @@ async def record_score(request: Request, song_id: str, body: ScoreBody) -> dict[
         "score": body.score,
         "song": updated.model_dump(mode="json") if updated else None,
     }
+
+
+@router.post("/scan")
+async def scan_library(request: Request, body: Optional[ScanBody] = None) -> dict[str, Any]:
+    cache_manager = request.app.state.cache_manager
+    target = body.path if body and body.path else None
+    result = await cache_manager.scan_library_folder(target)
+    return {"ok": True, **result}
 
 
 @router.delete("/songs/{song_id}/cache")

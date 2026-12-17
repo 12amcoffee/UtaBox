@@ -216,6 +216,20 @@ export const api = {
     );
   },
 
+  scanLibrary(path?: string): Promise<{
+    ok: boolean;
+    cache_dir: string;
+    scanned: number;
+    added: number;
+    updated: number;
+    unchanged: number;
+  }> {
+    return request("/api/library/scan", {
+      method: "POST",
+      body: JSON.stringify(path ? { path } : {}),
+    });
+  },
+
   getHistory(limit = 50): Promise<HistoryEntry[]> {
     return request<HistoryEntry[]>(`/api/library/history${buildQuery({ limit })}`);
   },

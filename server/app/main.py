@@ -150,6 +150,10 @@ def create_app(
     @asynccontextmanager
     async def lifespan(app_instance: FastAPI):
         await db.init()
+        try:
+            await cache_manager.scan_library_folder()
+        except Exception as exc:
+            logger.warning("Initial library folder scan failed: %s", exc)
         await stage2_worker.start()
         azc = None
         mdns_info = None

@@ -1,4 +1,5 @@
 export type SearchTab = "songs" | "youtube" | "nicokara" | "bilibili";
+export type SongSource = SearchTab | "local";
 export type RegionMode = "global" | "china";
 
 export type VocalType = "full" | "off_vocal" | "on_vocal";
@@ -17,7 +18,7 @@ export type MediaStage =
 
 export interface SearchResult {
   id: string;
-  source: SearchTab;
+  source: SongSource;
   title: string;
   artist: string;
   duration_sec: number | null;
@@ -71,7 +72,7 @@ export interface SongRecord {
   id: string;
   title: string;
   artist: string;
-  source: SearchTab;
+  source: SongSource;
   video_url: string | null;
   duration_sec: number | null;
   thumbnail_url: string | null;
@@ -103,7 +104,7 @@ export interface QueueItem {
   title: string;
   artist: string;
   thumbnail_url: string | null;
-  source: SearchTab;
+  source: SongSource;
   video_url: string | null;
   vocal_type: VocalType;
   default_hide_overlay: boolean;

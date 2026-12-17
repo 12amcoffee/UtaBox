@@ -3,6 +3,7 @@ import {
   AlertCircle,
   Check,
   Clock,
+  FolderSearch,
   HardDrive,
   Heart,
   History,
@@ -153,6 +154,7 @@ export function Library() {
   const [queuedIds, setQueuedIds] = useState<Record<string, boolean>>({});
   const [busyIds, setBusyIds] = useState<Record<string, boolean>>({});
   const [toast, setToast] = useState<string | null>(null);
+  const [scanning, setScanning] = useState(false);
   const toastRef = useRef<number | null>(null);
 
   const showToast = useCallback((msg: string) => {
@@ -220,6 +222,28 @@ export function Library() {
         s.song_id.toLowerCase().includes(q)
     );
   }, [scores, searchText]);
+
+  async function handleScanFolder() {
+    if (scanning) return;
+    setScanning(true);
+    try {
+      const res = await api.scanLibrary();
+      await loadData();
+      if (res.added > 0 || res.updated > 0) {
+        showToast(
+          `Found ${res.scanned} ${res.scanned === 1 ? "track" : "tracks"} (${res.added} new, ${res.updated} updated)`
+        );
+      } else {
+        showToast(
+          `Scanned ${res.scanned} ${res.scanned === 1 ? "track" : "tracks"} — all up to date`
+        );
+      }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Could not scan folder");
+    } finally {
+      setScanning(false);
+    }
+  }
 
   async function handleQueueSong(song: SongRecord) {
     try {
@@ -351,14 +375,29 @@ export function Library() {
               Cached tracks, pinned favorites, play history and high scores.
             </p>
           </div>
-          {!loading && (
-            <p
-              className="pb-1 text-[12px] font-semibold tabular-nums text-ink-3"
-              aria-live="polite"
+          <div className="flex items-center gap-3 pb-1">
+            {!loading && (
+              <p
+                className="text-[12px] font-semibold tabular-nums text-ink-3"
+                aria-live="polite"
+              >
+                {summaryLabel}
+              </p>
+            )}
+            <button
+              type="button"
+              disabled={scanning}
+              onClick={() => void handleScanFolder()}
+              className="inline-flex h-8 items-center gap-1.5 rounded-pill border border-line bg-paper-2/85 px-3 text-[12px] font-semibold text-ink-2 transition duration-200 ease-brand hover:border-line-strong hover:text-ink active:scale-95 disabled:opacity-60"
             >
-              {summaryLabel}
-            </p>
-          )}
+              {scanning ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" aria-hidden="true" />
+              ) : (
+                <FolderSearch className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              <span>{scanning ? "Scanning…" : "Scan folder"}</span>
+            </button>
+          </div>
         </header>
 
         <section className="glass-light sticky top-[4.5rem] z-20 mb-6 flex flex-col gap-2.5 rounded-card p-3 md:flex-row md:items-center md:justify-between md:p-3.5">
