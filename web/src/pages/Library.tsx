@@ -10,6 +10,7 @@ import {
   Music2,
   Plus,
   Search,
+  Sparkles,
   Trash2,
   Trophy,
   X,
@@ -515,6 +516,39 @@ export function Library() {
                           aria-hidden="true"
                         />
                       </button>
+
+                      {song.stage === "stage1_ready" && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            setBusyIds((prev) => ({ ...prev, [song.id]: true }));
+                            try {
+                              await api.triggerHdUpgrade(song.id);
+                              setSongs((prev) =>
+                                prev.map((s) =>
+                                  s.id === song.id ? { ...s, stage: "stage2_processing" } : s,
+                                ),
+                              );
+                            } catch (err) {
+                              setError(
+                                err instanceof Error ? err.message : "Could not queue Studio AI",
+                              );
+                            } finally {
+                              setBusyIds((prev) => {
+                                const copy = { ...prev };
+                                delete copy[song.id];
+                                return copy;
+                              });
+                            }
+                          }}
+                          disabled={Boolean(busyIds[song.id])}
+                          aria-label={`Upgrade ${song.title} to Studio AI`}
+                          title="Upgrade to Studio AI"
+                          className="btn-glyph hover:text-accent disabled:opacity-40"
+                        >
+                          <Sparkles className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      )}
 
                       {hasCache && (
                         <button

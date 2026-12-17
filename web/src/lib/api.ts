@@ -100,6 +100,7 @@ export const api = {
     result: SearchResult,
     requestedBy = "Guest",
     playNext = false,
+    upgradeHd = false,
   ): Promise<QueueItem> {
     return request<QueueItem>("/api/room/queue", {
       method: "POST",
@@ -107,6 +108,7 @@ export const api = {
         result,
         requested_by: requestedBy,
         play_next: playNext,
+        upgrade_hd: upgradeHd,
       }),
     });
   },

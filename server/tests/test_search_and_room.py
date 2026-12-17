@@ -742,3 +742,48 @@ def test_china_mode_uses_itunes_and_bilibili(
             SearchResult.model_validate(songs_data[0]),
         )
         assert resolved_mv.video_url == "https://www.bilibili.com/video/BV1xx411c7mD"
+
+
+def test_enqueue_with_upgrade_hd_triggers_stage2_after_stage1(tmp_path: Path) -> None:
+    app = create_app(
+        db_path=tmp_path / "karaoke.db",
+        config_path=tmp_path / "settings.json",
+        enable_mdns=False,
+    )
+    app.state.settings_manager.update_settings({"storage": {"cache_dir": str(tmp_path / "cache")}})
+    _make_fake_stage1(app)
+
+    enqueued_stage2: list[str] = []
+
+    class FakeStage2Worker:
+        async def enqueue(self, song_id: str) -> bool:
+            enqueued_stage2.append(song_id)
+            return True
+
+        async def stop(self) -> None:
+            return None
+
+    app.state.room_manager.stage2_worker = FakeStage2Worker()
+
+    with TestClient(app) as client:
+        resp = client.post(
+            "/api/room/queue",
+            json={
+                "id": "song:studio_ai_enqueue",
+                "source": "songs",
+                "title": "Test Studio AI",
+                "artist": "Artist",
+                "upgrade_hd": True,
+            },
+        )
+        assert resp.status_code == 200
+
+        async def wait_for_stage2() -> None:
+            for _ in range(50):
+                if "song:studio_ai_enqueue" in enqueued_stage2:
+                    return
+                await asyncio.sleep(0.02)
+            raise AssertionError("Timed out waiting for Stage 2 enqueue after Stage 1")
+
+        client.portal.call(wait_for_stage2)
+        assert enqueued_stage2 == ["song:studio_ai_enqueue"]

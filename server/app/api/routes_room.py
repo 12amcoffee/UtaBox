@@ -25,6 +25,7 @@ class EnqueueBody(BaseModel):
     result: Optional[SearchResult] = None
     requested_by: str = "Guest"
     play_next: bool = False
+    upgrade_hd: bool = False
     # Optional flat SearchResult fields for convenience
     id: Optional[str] = None
     source: Optional[SearchTab] = None
@@ -86,6 +87,7 @@ async def enqueue_song(request: Request, body: EnqueueBody) -> QueueItem:
         search_result,
         requested_by=body.requested_by,
         play_next=body.play_next,
+        upgrade_hd=body.upgrade_hd,
     )
 
 

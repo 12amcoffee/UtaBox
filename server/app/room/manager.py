@@ -91,6 +91,7 @@ class RoomManager:
         )
         self._connected_clients: int = 0
         self._prep_tasks: dict[str, asyncio.Task[None]] = {}
+        self._pending_hd_songs: set[str] = set()
 
     def set_broadcaster(self, callback: BroadcastCallback) -> None:
         if callback not in self._broadcasters:
@@ -299,6 +300,10 @@ class RoomManager:
                         "song": prepared.model_dump(mode="json"),
                     },
                 )
+                if song_id in self._pending_hd_songs:
+                    self._pending_hd_songs.discard(song_id)
+                    if prepared.stage == "stage1_ready":
+                        await self.trigger_hd_upgrade(song_id)
                 await self._broadcast_room_state()
             except asyncio.CancelledError:
                 raise
@@ -333,6 +338,7 @@ class RoomManager:
         result: SearchResult,
         requested_by: str = "Guest",
         play_next: bool = False,
+        upgrade_hd: bool = False,
     ) -> QueueItem:
         song = await self._upsert_from_result(result)
         item = self._song_to_queue_item(song, requested_by=requested_by)
@@ -350,12 +356,21 @@ class RoomManager:
                 }
             )
             if not is_ready:
+                if upgrade_hd:
+                    self._pending_hd_songs.add(song.id)
                 self._schedule_prep(song.id, auto_play_when_ready=True)
+            elif upgrade_hd and song.stage == "stage1_ready":
+                await self.trigger_hd_upgrade(song.id)
         else:
             if play_next:
                 self._queue.insert(0, item)
             else:
                 self._queue.append(item)
+            if upgrade_hd:
+                if song.stage == "stage1_ready":
+                    await self.trigger_hd_upgrade(song.id)
+                elif song.stage not in ("stage2_processing", "hd_ready"):
+                    self._pending_hd_songs.add(song.id)
             self._prewarm_next()
 
         await self._broadcast_room_state()
@@ -506,6 +521,9 @@ class RoomManager:
         song = await self.db.get_song(song_id)
         if song is None:
             raise KeyError(f"Song not found: {song_id}")
+        if song.stage not in ("stage1_ready", "stage2_processing", "hd_ready"):
+            self._pending_hd_songs.add(song_id)
+            return True
         if self.stage2_worker is None:
             return False
         return bool(await self.stage2_worker.enqueue(song_id))

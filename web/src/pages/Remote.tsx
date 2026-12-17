@@ -94,7 +94,7 @@ export function Remote() {
   const [searchError, setSearchError] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
   const [enqueuedFeedback, setEnqueuedFeedback] = useState<
-    Record<string, "queue" | "next">
+    Record<string, "queue" | "next" | "studio_ai">
   >({});
 
   // Now playing song metadata (favorite & lyric offset)
@@ -282,14 +282,20 @@ export function Remote() {
     }
   }
 
-  async function handleEnqueue(item: SearchResult, playNext: boolean) {
+  async function handleEnqueue(item: SearchResult, playNext: boolean, upgradeHd = false) {
     try {
       setEnqueuedFeedback((prev) => ({
         ...prev,
-        [item.id]: playNext ? "next" : "queue",
+        [item.id]: upgradeHd ? "studio_ai" : playNext ? "next" : "queue",
       }));
-      notify(playNext ? "Added to play next" : "Added to queue");
-      await api.enqueue(item, "Phone", playNext);
+      notify(
+        upgradeHd
+          ? "Added with Studio AI"
+          : playNext
+            ? "Added to play next"
+            : "Added to queue",
+      );
+      await api.enqueue(item, "Phone", playNext, upgradeHd);
       await refreshRoom();
       window.setTimeout(() => {
         setEnqueuedFeedback((prev) => {
@@ -685,6 +691,22 @@ export function Remote() {
                       </div>
 
                       <div className="flex shrink-0 items-center gap-0.5">
+                        <button
+                          type="button"
+                          onClick={() => void handleEnqueue(item, false, true)}
+                          className={cx(
+                            "btn-glyph",
+                            feedback === "studio_ai" && "bg-accent-wash text-accent"
+                          )}
+                          title="Add & process Studio AI"
+                          aria-label={`Queue ${item.title} with Studio AI`}
+                        >
+                          {feedback === "studio_ai" ? (
+                            <Check className="h-4.5 w-4.5" aria-hidden="true" />
+                          ) : (
+                            <Sparkles className="h-4.5 w-4.5" aria-hidden="true" />
+                          )}
+                        </button>
                         <button
                           type="button"
                           onClick={() => void handleEnqueue(item, true)}
