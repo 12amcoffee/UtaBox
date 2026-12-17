@@ -19,10 +19,14 @@ def apply_ytdlp_auth_and_proxy(
     cookies_browser: Optional[str] = None,
     cookies_file: Optional[str] = None,
 ) -> dict[str, Any]:
-    """Attach optional proxy and YouTube cookie authentication to yt-dlp options.
+    """Attach optional proxy, YouTube cookie auth, and EJS solver options to yt-dlp.
 
     If ``cookies_file`` is configured, it takes precedence over ``cookies_browser``.
+    Enables ``ejs:github`` remote components by default so YouTube JS challenges
+    can be solved even when a local challenge solver package is unavailable.
     """
+    opts.setdefault("remote_components", ["ejs:github"])
+
     clean_proxy = (proxy or "").strip()
     if clean_proxy:
         opts["proxy"] = clean_proxy

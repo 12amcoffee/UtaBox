@@ -447,6 +447,7 @@ def test_ytdlp_cookies_settings_and_opts(tmp_path: Path) -> None:
     apply_ytdlp_auth_and_proxy(opts, proxy="http://127.0.0.1:7890", cookies_browser="chrome")
     assert opts["proxy"] == "http://127.0.0.1:7890"
     assert opts["cookiesfrombrowser"] == ("chrome",)
+    assert opts["remote_components"] == ["ejs:github"]
     assert "cookiefile" not in opts
 
     cookie_file = tmp_path / "cookies.txt"

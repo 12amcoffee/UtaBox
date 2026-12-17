@@ -16,6 +16,7 @@ for pkg in (
     "faster_whisper",
     "demucs",
     "certifi",
+    "yt_dlp_ejs",
     "ytmusicapi",
 ):
     datas += collect_data_files(pkg)
@@ -43,6 +44,7 @@ hiddenimports = [
     "pykakasi",
     "pypinyin",
     "yt_dlp",
+    "yt_dlp_ejs",
     "ytmusicapi",
     "soundfile",
     "faster_whisper",
