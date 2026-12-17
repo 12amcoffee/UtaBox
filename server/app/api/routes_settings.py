@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import asyncio
 import importlib.util
+import os
 import shutil
+import signal
 import socket
 from typing import Any, Optional
 
@@ -203,3 +206,19 @@ async def get_system_info(request: Request) -> dict[str, Any]:
         "faster_whisper_available": faster_whisper_available,
         "mps_available": mps_available,
     }
+
+
+@router.post("/api/system/quit")
+async def quit_server(request: Request) -> dict[str, Any]:
+    """Gracefully terminate the running UtaBox server process."""
+    shutdown_handler = getattr(request.app.state, "shutdown_handler", None)
+
+    async def _delayed_shutdown() -> None:
+        await asyncio.sleep(0.15)
+        if callable(shutdown_handler):
+            shutdown_handler()
+        else:
+            os.kill(os.getpid(), signal.SIGTERM)
+
+    asyncio.create_task(_delayed_shutdown())
+    return {"ok": True, "message": "Shutting down server..."}

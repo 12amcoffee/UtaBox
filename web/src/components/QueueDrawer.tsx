@@ -51,7 +51,7 @@ function StageBadge({ item }: { item: QueueItem }) {
     return (
       <span className="mt-1.5 inline-flex items-center gap-1 rounded-pill border border-sage bg-sage px-2 py-0.5 text-[11px] font-semibold text-ink">
         <CheckCircle2 className="h-3 w-3" />
-        {item.stage === "hd_ready" ? "HD Ready" : "Ready"}
+        {item.stage === "hd_ready" ? "Studio AI" : "Ready"}
       </span>
     );
   }

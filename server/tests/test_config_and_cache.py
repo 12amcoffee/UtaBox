@@ -517,3 +517,18 @@ def test_cookies_file_upload_clear_and_netscape_formatter(tmp_path: Path) -> Non
         assert not saved_path.exists()
         assert cleared.json()["settings"]["ytdlp_cookies_file"] == ""
 
+        called = False
+
+        def fake_shutdown() -> None:
+            nonlocal called
+            called = True
+
+        app.state.shutdown_handler = fake_shutdown
+        quit_resp = client.post("/api/system/quit")
+        assert quit_resp.status_code == 200
+        assert quit_resp.json()["ok"] is True
+        import time
+
+        time.sleep(0.25)
+        assert called is True
+

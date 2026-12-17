@@ -379,4 +379,10 @@ export const api = {
   getSystemInfo(): Promise<SystemInfo> {
     return request<SystemInfo>("/api/system/info");
   },
+
+  quitServer(): Promise<{ ok: boolean; message: string }> {
+    return request<{ ok: boolean; message: string }>("/api/system/quit", {
+      method: "POST",
+    });
+  },
 };

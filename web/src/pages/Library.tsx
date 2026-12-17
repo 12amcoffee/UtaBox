@@ -83,7 +83,7 @@ function StagePill({ song }: { song: SongRecord }) {
   if (song.stage === "hd_ready") {
     return (
       <span className={`${STAGE_PILL} border-sage bg-sage text-ink`}>
-        HD cached
+        Studio AI
       </span>
     );
   }

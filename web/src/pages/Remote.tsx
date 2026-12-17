@@ -393,11 +393,11 @@ export function Remote() {
     setUpgradePending(true);
     try {
       await api.triggerHdUpgrade(nowPlaying.song_id);
-      notify("Queued HD AI stem and pitch extraction");
+      notify("Queued Studio AI stems & lyric sync");
       await refreshRoom();
     } catch (err) {
       notify(
-        err instanceof Error ? err.message : "Could not queue HD upgrade",
+        err instanceof Error ? err.message : "Could not queue Studio AI",
         "error"
       );
     } finally {
@@ -751,7 +751,7 @@ export function Remote() {
                 {isHdReady ? (
                   <span className="inline-flex items-center gap-1 rounded-pill bg-sage px-2.5 py-1 text-[11px] font-semibold text-ink">
                     <Sparkles className="h-3 w-3" aria-hidden="true" />
-                    HD AI
+                    Studio AI
                   </span>
                 ) : nowPlaying.stage === "stage1_ready" && !activeStage2 ? (
                   <button
@@ -765,7 +765,7 @@ export function Remote() {
                     ) : (
                       <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                     )}
-                    <span>Upgrade HD</span>
+                    <span>Studio AI</span>
                   </button>
                 ) : null}
                 {nowPlaying.vocal_type === "off_vocal" && (

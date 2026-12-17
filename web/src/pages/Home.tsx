@@ -1,5 +1,5 @@
-import { ArrowRight, Check, Music2, Plus, Smartphone, Tv } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ArrowRight, Check, ChevronDown, Music2, Plus, Smartphone, Tv } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AmbientBackdrop } from "../components/AmbientBackdrop";
 import { AppHeader } from "../components/AppHeader";
@@ -33,6 +33,26 @@ export function Home() {
   const [queuedId, setQueuedId] = useState<string | null>(null);
   const [regionMode, setRegionMode] = useState<RegionMode>("global");
   const [savingRegion, setSavingRegion] = useState(false);
+  const [regionMenuOpen, setRegionMenuOpen] = useState(false);
+  const regionDropdownRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!regionMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (regionDropdownRef.current && !regionDropdownRef.current.contains(e.target as Node)) {
+        setRegionMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setRegionMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [regionMenuOpen]);
 
   useEffect(() => {
     let active = true;
@@ -75,7 +95,9 @@ export function Home() {
     "/studio-art.svg";
 
   const handleRegionChange = async (next: RegionMode) => {
+    setRegionMenuOpen(false);
     if (savingRegion || next === regionMode) return;
+    const prev = regionMode;
     setRegionMode(next);
     setSavingRegion(true);
     try {
@@ -86,7 +108,7 @@ export function Home() {
       await api.updateSettings(patch);
     } catch {
       // Revert if save fails
-      setRegionMode(regionMode);
+      setRegionMode(prev);
     } finally {
       setSavingRegion(false);
     }
@@ -120,16 +142,72 @@ export function Home() {
             {nowPlaying ? "Now Playing" : "Studio"}
           </h1>
           <div className="flex items-center gap-3">
-            <select
-              aria-label="Region mode"
-              value={regionMode}
-              disabled={savingRegion}
-              onChange={(e) => void handleRegionChange(e.target.value as RegionMode)}
-              className="cursor-pointer rounded-pill border border-ink/10 bg-paper-2/90 px-3 py-1.5 text-[12px] font-semibold text-ink shadow-soft transition hover:bg-paper focus:border-accent focus:outline-none disabled:opacity-60"
-            >
-              <option value="global">🌐 Global</option>
-              <option value="china">🇨🇳 China</option>
-            </select>
+            <div ref={regionDropdownRef} className="relative">
+              <button
+                type="button"
+                aria-haspopup="listbox"
+                aria-expanded={regionMenuOpen}
+                aria-label="Region mode"
+                disabled={savingRegion}
+                onClick={() => setRegionMenuOpen((prev) => !prev)}
+                className="inline-flex h-9 items-center gap-2 rounded-pill border border-line bg-paper-2/80 px-3.5 text-[12px] font-semibold text-ink shadow-soft backdrop-blur-md transition duration-200 ease-brand hover:border-line-strong hover:bg-paper-2 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-strong disabled:opacity-60"
+              >
+                <span aria-hidden="true">{regionMode === "china" ? "🇨🇳" : "🌐"}</span>
+                <span>{regionMode === "china" ? "China" : "Global"}</span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 text-ink-3 transition-transform duration-200 ease-brand ${
+                    regionMenuOpen ? "rotate-180" : ""
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {regionMenuOpen ? (
+                <div
+                  role="listbox"
+                  aria-label="Select region mode"
+                  className="absolute right-0 top-full z-30 mt-2 w-52 overflow-hidden rounded-card border border-line bg-paper-2/95 p-1.5 shadow-soft backdrop-blur-xl"
+                >
+                  {(
+                    [
+                      { id: "global", flag: "🌐", label: "Global", sub: "Songs, YouTube, Nicokara" },
+                      { id: "china", flag: "🇨🇳", label: "China", sub: "iTunes + Bilibili" },
+                    ] as const
+                  ).map((opt) => {
+                    const selected = regionMode === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        role="option"
+                        aria-selected={selected}
+                        onClick={() => void handleRegionChange(opt.id)}
+                        className={`flex w-full items-center justify-between gap-2.5 rounded-control px-3 py-2 text-left transition duration-150 ease-brand ${
+                          selected
+                            ? "bg-paper text-ink shadow-soft"
+                            : "text-ink-2 hover:bg-paper/60 hover:text-ink"
+                        }`}
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span className="text-sm leading-none" aria-hidden="true">
+                            {opt.flag}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="text-[12px] font-semibold leading-tight text-ink">
+                              {opt.label}
+                            </div>
+                            <div className="truncate text-[11px] text-ink-3">{opt.sub}</div>
+                          </div>
+                        </div>
+                        {selected ? (
+                          <Check className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
+            </div>
             <span className="text-[13px] font-medium text-ink-3">
               {connected
                 ? queueCount > 0

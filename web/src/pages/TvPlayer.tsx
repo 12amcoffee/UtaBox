@@ -992,7 +992,7 @@ export function TvPlayer() {
                 {dualStemActive ? (
                   <span className="inline-flex items-center gap-1 rounded-chip bg-sage px-1.5 py-0.5 text-[11px] font-semibold text-ink">
                     <Sparkles className="h-2.5 w-2.5" />
-                    HD AI stems
+                    Studio AI
                   </span>
                 ) : isMediaReady && nowPlaying.vocal_type !== "off_vocal" ? (
                   <span className="inline-flex items-center gap-1 rounded-chip border border-white/10 bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold text-white/70">
@@ -1005,7 +1005,7 @@ export function TvPlayer() {
                 ) : isHdActive ? (
                   <span className="inline-flex items-center gap-1 rounded-chip bg-accent-bright px-1.5 py-0.5 text-[11px] font-semibold text-ink">
                     <Sparkles className="h-2.5 w-2.5" />
-                    HD AI
+                    Studio AI
                   </span>
                 ) : null}
 
@@ -1373,7 +1373,7 @@ export function TvPlayer() {
             <div className="pointer-events-auto flex items-center gap-2.5 rounded-pill border border-accent-bright/40 bg-night/90 px-4 py-1.5 text-xs backdrop-blur-md">
               <Sparkles className="h-3.5 w-3.5 text-accent-bright" />
               <span className="font-semibold text-white">
-                HD AI stems are ready
+                Studio AI is ready
               </span>
               <button
                 type="button"
