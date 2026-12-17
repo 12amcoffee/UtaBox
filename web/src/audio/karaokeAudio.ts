@@ -81,6 +81,7 @@ export class KaraokeAudioEngine {
   private crossfadeBus: GainNode | null = null;
   private pitchNode: AudioWorkletNode | null = null;
   private masterGain: GainNode | null = null;
+  private recordDest: MediaStreamAudioDestinationNode | null = null;
   private auxNodes: AudioNode[] = [];
 
   // Phase 3 HD Dual-Stem state
@@ -104,6 +105,17 @@ export class KaraokeAudioEngine {
 
   get isDualStemActive(): boolean {
     return this.dualStemActive;
+  }
+
+  getRecordStream(): MediaStream | null {
+    if (!this.ctx || !this.masterGain) {
+      return null;
+    }
+    if (!this.recordDest) {
+      this.recordDest = this.ctx.createMediaStreamDestination();
+      this.masterGain.connect(this.recordDest);
+    }
+    return this.recordDest.stream;
   }
 
   async unlock(): Promise<void> {
@@ -514,6 +526,7 @@ export class KaraokeAudioEngine {
     this.crossfadeBus = null;
     this.pitchNode = null;
     this.masterGain = null;
+    this.recordDest = null;
     this.auxNodes = [];
   }
 

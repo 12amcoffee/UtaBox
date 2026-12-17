@@ -81,7 +81,6 @@ def _map_ytmusic_item(item: dict[str, Any]) -> Optional[SearchResult]:
     video_id = str(item.get("videoId") or "").strip()
     duration_sec = _parse_duration(item.get("duration_seconds") or item.get("duration"))
     thumbnail_url = _best_thumbnail(item.get("thumbnails"))
-    video_url = f"https://www.youtube.com/watch?v={video_id}" if video_id else None
 
     return SearchResult(
         id=_stable_song_id(title, artist, video_id),
@@ -90,7 +89,9 @@ def _map_ytmusic_item(item: dict[str, Any]) -> Optional[SearchResult]:
         artist=artist,
         duration_sec=duration_sec,
         thumbnail_url=thumbnail_url,
-        video_url=video_url,
+        # Leave video_url unset so Stage 1 resolves the official MV via resolve_best_mv
+        # instead of downloading YTMusic's static album-cover audio track.
+        video_url=None,
         vocal_type="full",
         default_hide_overlay=False,
         language_hint=detect_language(f"{title} {artist}"),
@@ -166,6 +167,7 @@ async def search_songs(
     query: str,
     limit: int = 12,
     proxy: Optional[str] = None,
+    china_mode: bool = False,
 ) -> list[SearchResult]:
     """Search clean songs via YouTube Music with iTunes Search API fallback."""
     cleaned = (query or "").strip()
@@ -174,27 +176,28 @@ async def search_songs(
 
     count = max(1, min(int(limit), 50))
 
-    try:
-        raw_items = (
-            await asyncio.to_thread(_ytmusic_search_sync, cleaned, count, proxy)
-            if proxy
-            else await asyncio.to_thread(_ytmusic_search_sync, cleaned, count)
-        )
-        mapped: list[SearchResult] = []
-        seen: set[str] = set()
-        for item in raw_items:
-            if not isinstance(item, dict):
-                continue
-            res = _map_ytmusic_item(item)
-            if res and res.id not in seen:
-                seen.add(res.id)
-                mapped.append(res)
-                if len(mapped) >= count:
-                    break
-        if mapped:
-            return mapped
-    except Exception as exc:
-        logger.warning("YTMusic search failed for %r, falling back to iTunes: %s", cleaned, exc)
+    if not china_mode:
+        try:
+            raw_items = (
+                await asyncio.to_thread(_ytmusic_search_sync, cleaned, count, proxy)
+                if proxy
+                else await asyncio.to_thread(_ytmusic_search_sync, cleaned, count)
+            )
+            mapped: list[SearchResult] = []
+            seen: set[str] = set()
+            for item in raw_items:
+                if not isinstance(item, dict):
+                    continue
+                res = _map_ytmusic_item(item)
+                if res and res.id not in seen:
+                    seen.add(res.id)
+                    mapped.append(res)
+                    if len(mapped) >= count:
+                        break
+            if mapped:
+                return mapped
+        except Exception as exc:
+            logger.warning("YTMusic search failed for %r, falling back to iTunes: %s", cleaned, exc)
 
     try:
         return await _search_itunes(cleaned, count, proxy=proxy)

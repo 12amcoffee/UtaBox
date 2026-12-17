@@ -335,7 +335,7 @@ class Stage2Worker:
                 error_message=None,
             )
 
-            await self.cache_manager.enforce_quota()
+            await self.cache_manager.enforce_quota(protected_song_ids={song.id})
 
             if final_stage == "hd_ready":
                 await self._emit_progress(song.id, "hd_ready", 100, "HD Karaoke ready")

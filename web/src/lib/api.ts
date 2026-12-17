@@ -311,6 +311,58 @@ export const api = {
     );
   },
 
+  uploadCookiesFile(
+    content: string,
+  ): Promise<{ ok: boolean; path: string; settings: PublicSettings }> {
+    return request<{ ok: boolean; path: string; settings: PublicSettings }>(
+      "/api/settings/cookies-file",
+      {
+        method: "POST",
+        body: JSON.stringify({ content }),
+      },
+    );
+  },
+
+  clearCookiesFile(): Promise<{ ok: boolean; settings: PublicSettings }> {
+    return request<{ ok: boolean; settings: PublicSettings }>(
+      "/api/settings/cookies-file",
+      {
+        method: "DELETE",
+      },
+    );
+  },
+
+  startYoutubeSignin(): Promise<{ ok: boolean; browser: string; port: number }> {
+    return request<{ ok: boolean; browser: string; port: number }>(
+      "/api/settings/youtube-signin/start",
+      {
+        method: "POST",
+      },
+    );
+  },
+
+  finishYoutubeSignin(): Promise<{
+    ok: boolean;
+    path: string;
+    cookie_count: number;
+    settings: PublicSettings;
+  }> {
+    return request<{
+      ok: boolean;
+      path: string;
+      cookie_count: number;
+      settings: PublicSettings;
+    }>("/api/settings/youtube-signin/finish", {
+      method: "POST",
+    });
+  },
+
+  cancelYoutubeSignin(): Promise<{ ok: boolean }> {
+    return request<{ ok: boolean }>("/api/settings/youtube-signin/cancel", {
+      method: "POST",
+    });
+  },
+
   getStorageStats(): Promise<StorageStats> {
     return request<StorageStats>("/api/storage/stats");
   },

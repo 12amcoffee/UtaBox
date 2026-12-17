@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import ipaddress
 import logging
 import re
 from typing import Any, Optional
+from urllib.parse import urlparse
 
 from app.lyrics.furigana import detect_language
 from app.media.ytdlp_opts import apply_ytdlp_auth_and_proxy, strip_ansi
@@ -13,6 +15,7 @@ from app.models import SearchResult, SearchTab, VocalType
 logger = logging.getLogger(__name__)
 
 _NICO_URL_RE = re.compile(r"(?:nicovideo\.jp|nico\.ms)", re.IGNORECASE)
+_BILI_URL_RE = re.compile(r"(?:bilibili\.com|b23\.tv)", re.IGNORECASE)
 _OFF_VOCAL_RE = re.compile(
     r"(?:\boff[\s_-]*vocal\b|オフ[\s・_-]*ボーカル|オフボ|ボーカルなし|歌なし|カラオケ)",
     re.IGNORECASE,
@@ -206,6 +209,27 @@ async def search_youtube(
     return results
 
 
+def _validate_media_url(url: str) -> str:
+    """Validate that a user-supplied URL is public http(s) and not local/private."""
+    target = (url or "").strip()
+    if not target:
+        raise ValueError("URL must not be empty")
+    parsed = urlparse(target)
+    if parsed.scheme.lower() not in ("http", "https") or not parsed.hostname:
+        raise ValueError("URL must use http:// or https:// with a valid host")
+    host = parsed.hostname.strip().lower()
+    if host in ("localhost", "localhost.localdomain") or host.endswith(".local"):
+        raise ValueError("Local/private URLs are not allowed")
+    try:
+        ip = ipaddress.ip_address(host)
+        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast or ip.is_unspecified:
+            raise ValueError("Local/private IP URLs are not allowed")
+    except ValueError as exc:
+        if "not allowed" in str(exc):
+            raise
+    return target
+
+
 async def resolve_url(
     url: str,
     proxy: Optional[str] = None,
@@ -213,9 +237,7 @@ async def resolve_url(
     cookies_file: Optional[str] = None,
 ) -> SearchResult:
     """Resolve a direct YouTube or NicoNico (or yt-dlp supported) URL into a SearchResult."""
-    target = (url or "").strip()
-    if not target:
-        raise ValueError("URL must not be empty")
+    target = _validate_media_url(url)
 
     info = (
         await asyncio.to_thread(
@@ -234,10 +256,15 @@ async def resolve_url(
             info = first_entry
 
     extractor = str(info.get("extractor_key") or info.get("extractor") or "").lower()
+    if extractor == "generic" and not info.get("formats") and not info.get("url"):
+        raise ValueError(f"No playable media found at URL: {target}")
     is_nico = "niconico" in extractor or bool(_NICO_URL_RE.search(target))
-    source: SearchTab = "nicokara" if is_nico else "youtube"
+    is_bili = "bilibili" in extractor or bool(_BILI_URL_RE.search(target))
+    source: SearchTab = "nicokara" if is_nico else ("bilibili" if is_bili else "youtube")
 
     result = entry_to_search_result(info, source=source, is_nico=is_nico)
     if result is None:
         raise ValueError(f"Failed to parse media metadata for URL: {target}")
+    if is_bili and result.id.startswith("yt:"):
+        result = result.model_copy(update={"id": result.id.replace("yt:", "bili:", 1)})
     return result

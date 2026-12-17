@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import inspect
 import logging
+import math
 import time
 import uuid
 from typing import Any, Callable, Optional
@@ -23,6 +24,19 @@ BroadcastCallback = Callable[[str, Any], Any]
 
 def _clamp(value: float, low: float, high: float) -> float:
     return max(low, min(high, value))
+
+
+def _parse_finite_float(value: Any, field_name: str) -> float:
+    """Parse a finite float from user input, rejecting bools, non-numbers, NaN, and Inf."""
+    if isinstance(value, bool):
+        raise ValueError(f"{field_name} must be a number, not bool")
+    try:
+        num = float(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{field_name} must be a valid number") from exc
+    if not math.isfinite(num):
+        raise ValueError(f"{field_name} must be finite")
+    return num
 
 
 class RoomManager:
@@ -414,15 +428,15 @@ class RoomManager:
         if "is_playing" in patch and patch["is_playing"] is not None:
             updates["is_playing"] = bool(patch["is_playing"])
         if "position_sec" in patch and patch["position_sec"] is not None:
-            updates["position_sec"] = max(0.0, float(patch["position_sec"]))
+            updates["position_sec"] = max(0.0, _parse_finite_float(patch["position_sec"], "position_sec"))
         if "duration_sec" in patch and patch["duration_sec"] is not None:
-            updates["duration_sec"] = max(0.0, float(patch["duration_sec"]))
+            updates["duration_sec"] = max(0.0, _parse_finite_float(patch["duration_sec"], "duration_sec"))
         if "key_shift" in patch and patch["key_shift"] is not None:
-            updates["key_shift"] = int(_clamp(round(float(patch["key_shift"])), -6, 6))
+            updates["key_shift"] = int(_clamp(round(_parse_finite_float(patch["key_shift"], "key_shift")), -6, 6))
         if "tempo" in patch and patch["tempo"] is not None:
-            updates["tempo"] = round(float(_clamp(float(patch["tempo"]), 0.75, 1.25)), 4)
+            updates["tempo"] = round(float(_clamp(_parse_finite_float(patch["tempo"], "tempo"), 0.75, 1.25)), 4)
         if "guide_vocal" in patch and patch["guide_vocal"] is not None:
-            updates["guide_vocal"] = round(float(_clamp(float(patch["guide_vocal"]), 0.0, 1.0)), 4)
+            updates["guide_vocal"] = round(float(_clamp(_parse_finite_float(patch["guide_vocal"], "guide_vocal"), 0.0, 1.0)), 4)
         if "hide_overlay" in patch and patch["hide_overlay"] is not None:
             updates["hide_overlay"] = bool(patch["hide_overlay"])
         if "show_roman" in patch and patch["show_roman"] is not None:
@@ -435,7 +449,7 @@ class RoomManager:
                 raise ValueError(f"Invalid mic_mode: {mode!r}")
             updates["mic_mode"] = mode
         if "mic_latency_ms" in patch and patch["mic_latency_ms"] is not None:
-            updates["mic_latency_ms"] = int(_clamp(round(float(patch["mic_latency_ms"])), 0, 500))
+            updates["mic_latency_ms"] = int(_clamp(round(_parse_finite_float(patch["mic_latency_ms"], "mic_latency_ms")), 0, 500))
         if "lyric_font" in patch and patch["lyric_font"] is not None:
             font = str(patch["lyric_font"])
             if font not in ("noto_sans", "noto_serif", "zen_maru", "m_plus_rounded"):

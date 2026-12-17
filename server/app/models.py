@@ -4,7 +4,8 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
-SearchTab = Literal["songs", "youtube", "nicokara"]
+SearchTab = Literal["songs", "youtube", "nicokara", "bilibili"]
+RegionMode = Literal["global", "china"]
 VocalType = Literal["full", "off_vocal", "on_vocal"]
 MicMode = Literal["direct", "mixer"]
 LyricFont = Literal["noto_sans", "noto_serif", "zen_maru", "m_plus_rounded"]
@@ -175,6 +176,9 @@ class AppSettings(BaseModel):
     default_mic_latency_ms: int = 0
     lyric_font: LyricFont = "noto_sans"
     ai_scoring_enabled: bool = False
+    region_mode: RegionMode = "global"
+    china_show_youtube: bool = False
+    china_show_nicokara: bool = False
 
 
 class StorageStats(BaseModel):

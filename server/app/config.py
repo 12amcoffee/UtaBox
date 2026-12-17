@@ -125,6 +125,9 @@ class SettingsManager:
             "default_mic_latency_ms",
             "lyric_font",
             "ai_scoring_enabled",
+            "region_mode",
+            "china_show_youtube",
+            "china_show_nicokara",
         ):
             if top_field in patch and patch[top_field] is not None:
                 val = patch[top_field]

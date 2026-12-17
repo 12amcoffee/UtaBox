@@ -8,9 +8,18 @@ from typing import Any, Optional
 from fastapi import APIRouter, Body, HTTPException, Request
 from pydantic import BaseModel
 
+from app.media.cookies_helper import (
+    IsolatedYouTubeSignInManager,
+    save_netscape_cookies_text,
+)
 from app.models import StorageStats
 
 router = APIRouter(tags=["settings"])
+_yt_signin_manager = IsolatedYouTubeSignInManager()
+
+
+class CookiesFileBody(BaseModel):
+    content: str
 
 
 class TestKeyBody(BaseModel):
@@ -78,6 +87,70 @@ async def test_network_proxy(request: Request, body: TestProxyBody) -> dict[str,
     return await settings_manager.test_network_proxy(body.proxy_url)
 
 
+@router.post("/api/settings/cookies-file")
+async def upload_cookies_file(request: Request, body: CookiesFileBody) -> dict[str, Any]:
+    settings_manager = request.app.state.settings_manager
+    data_dir = settings_manager.config_path.parent
+    dest_path = data_dir / "youtube_cookies.txt"
+    try:
+        saved = save_netscape_cookies_text(body.content, dest_path)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    settings_manager.update_settings({"ytdlp_cookies_file": str(saved)})
+    return {
+        "ok": True,
+        "path": str(saved),
+        "settings": settings_manager.get_public_settings(),
+    }
+
+
+@router.delete("/api/settings/cookies-file")
+async def clear_cookies_file(request: Request) -> dict[str, Any]:
+    settings_manager = request.app.state.settings_manager
+    managed_path = settings_manager.config_path.parent / "youtube_cookies.txt"
+    if managed_path.is_file():
+        managed_path.unlink(missing_ok=True)
+    settings_manager.update_settings({"ytdlp_cookies_file": ""})
+    return {
+        "ok": True,
+        "settings": settings_manager.get_public_settings(),
+    }
+
+
+@router.post("/api/settings/youtube-signin/start")
+async def start_youtube_signin(request: Request) -> dict[str, Any]:
+    settings_manager = request.app.state.settings_manager
+    data_dir = settings_manager.config_path.parent
+    proxy = settings_manager.get_effective_proxy()
+    try:
+        return _yt_signin_manager.start(data_dir=data_dir, proxy=proxy)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/api/settings/youtube-signin/finish")
+async def finish_youtube_signin(request: Request) -> dict[str, Any]:
+    settings_manager = request.app.state.settings_manager
+    dest_path = settings_manager.config_path.parent / "youtube_cookies.txt"
+    try:
+        saved, count = await _yt_signin_manager.finish_and_save(dest_path)
+    except (RuntimeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    settings_manager.update_settings({"ytdlp_cookies_file": str(saved)})
+    return {
+        "ok": True,
+        "path": str(saved),
+        "cookie_count": count,
+        "settings": settings_manager.get_public_settings(),
+    }
+
+
+@router.post("/api/settings/youtube-signin/cancel")
+async def cancel_youtube_signin() -> dict[str, Any]:
+    _yt_signin_manager.cancel()
+    return {"ok": True}
+
+
 @router.get("/api/storage/stats", response_model=StorageStats)
 async def get_storage_stats(request: Request) -> StorageStats:
     cache_manager = request.app.state.cache_manager
@@ -87,7 +160,15 @@ async def get_storage_stats(request: Request) -> StorageStats:
 @router.post("/api/storage/prune")
 async def prune_storage(request: Request) -> dict[str, Any]:
     cache_manager = request.app.state.cache_manager
-    return await cache_manager.enforce_quota()
+    protected: set[str] = set()
+    room_manager = getattr(request.app.state, "room_manager", None)
+    if room_manager is not None:
+        state = room_manager.get_state()
+        if state.now_playing is not None:
+            protected.add(state.now_playing.song_id)
+        for item in state.queue:
+            protected.add(item.song_id)
+    return await cache_manager.enforce_quota(protected_song_ids=protected)
 
 
 @router.get("/api/system/info")

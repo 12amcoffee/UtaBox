@@ -7,7 +7,7 @@ import { BottomNav } from "../components/BottomNav";
 import { QrBadge } from "../components/QrBadge";
 import { useRoom } from "../hooks/useRoom";
 import { api } from "../lib/api";
-import type { SearchResult, SongRecord, SystemInfo } from "../types";
+import type { RegionMode, SearchResult, SongRecord, SystemInfo } from "../types";
 
 function songToSearchResult(song: SongRecord): SearchResult {
   return {
@@ -31,9 +31,21 @@ export function Home() {
   const [systemInfo, setSystemInfo] = useState<SystemInfo | null>(null);
   const [recentSongs, setRecentSongs] = useState<SongRecord[]>([]);
   const [queuedId, setQueuedId] = useState<string | null>(null);
+  const [regionMode, setRegionMode] = useState<RegionMode>("global");
+  const [savingRegion, setSavingRegion] = useState(false);
 
   useEffect(() => {
     let active = true;
+    void api
+      .getSettings()
+      .then((s) => {
+        if (active && s.region_mode) {
+          setRegionMode(s.region_mode);
+        }
+      })
+      .catch(() => {
+        // Ignore transient network errors
+      });
     void api
       .getSystemInfo()
       .then((info) => {
@@ -62,6 +74,24 @@ export function Home() {
     recentSongs.find((s) => s.thumbnail_url)?.thumbnail_url ||
     "/studio-art.svg";
 
+  const handleRegionChange = async (next: RegionMode) => {
+    if (savingRegion || next === regionMode) return;
+    setRegionMode(next);
+    setSavingRegion(true);
+    try {
+      const patch =
+        next === "china"
+          ? { region_mode: "china", china_show_youtube: false, china_show_nicokara: false }
+          : { region_mode: "global" };
+      await api.updateSettings(patch);
+    } catch {
+      // Revert if save fails
+      setRegionMode(regionMode);
+    } finally {
+      setSavingRegion(false);
+    }
+  };
+
   const handleQuickQueue = async (song: SongRecord) => {
     try {
       await api.enqueue(songToSearchResult(song), "Studio");
@@ -89,13 +119,25 @@ export function Home() {
           <h1 className="text-[32px] font-bold leading-[1.1] tracking-[-0.025em] text-ink sm:text-[40px]">
             {nowPlaying ? "Now Playing" : "Studio"}
           </h1>
-          <span className="text-[13px] font-medium text-ink-3">
-            {connected
-              ? queueCount > 0
-                ? `${queueCount} in queue`
-                : "Room live"
-              : "Connecting…"}
-          </span>
+          <div className="flex items-center gap-3">
+            <select
+              aria-label="Region mode"
+              value={regionMode}
+              disabled={savingRegion}
+              onChange={(e) => void handleRegionChange(e.target.value as RegionMode)}
+              className="cursor-pointer rounded-pill border border-ink/10 bg-paper-2/90 px-3 py-1.5 text-[12px] font-semibold text-ink shadow-soft transition hover:bg-paper focus:border-accent focus:outline-none disabled:opacity-60"
+            >
+              <option value="global">🌐 Global</option>
+              <option value="china">🇨🇳 China</option>
+            </select>
+            <span className="text-[13px] font-medium text-ink-3">
+              {connected
+                ? queueCount > 0
+                  ? `${queueCount} in queue`
+                  : "Room live"
+                : "Connecting…"}
+            </span>
+          </div>
         </div>
 
         {/* Media-First Stage + QR Join */}

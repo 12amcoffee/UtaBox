@@ -4,7 +4,7 @@ import hashlib
 import re
 import shutil
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
 
 from app.config import SettingsManager
 from app.db import Database
@@ -82,7 +82,10 @@ class CacheManager:
             disk_free_bytes=disk_free_bytes,
         )
 
-    async def enforce_quota(self) -> dict[str, Any]:
+    async def enforce_quota(
+        self,
+        protected_song_ids: Optional[set[str]] = None,
+    ) -> dict[str, Any]:
         settings = self.settings_manager.get_settings()
         max_gb = settings.storage.max_cache_gb
         if max_gb <= 0:
@@ -96,6 +99,7 @@ class CacheManager:
             return {"evicted_song_ids": [], "freed_bytes": 0}
 
         evictable = await self.db.list_evictable_songs()
+        protected = protected_song_ids or set()
         evicted_song_ids: list[str] = []
         freed_bytes = 0
         root = self.get_cache_root()
@@ -103,6 +107,8 @@ class CacheManager:
         for song in evictable:
             if used_bytes <= max_bytes:
                 break
+            if song.id in protected:
+                continue
             song_dir = root / _slugify_song_id(song.id)
             disk_bytes = self.compute_dir_size(song_dir)
             if song_dir.exists():

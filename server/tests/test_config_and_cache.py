@@ -465,3 +465,55 @@ def test_ytdlp_cookies_settings_and_opts(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError):
         apply_ytdlp_auth_and_proxy({}, cookies_file=str(tmp_path / "missing.txt"))
 
+
+def test_cookies_file_upload_clear_and_netscape_formatter(tmp_path: Path) -> None:
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+    from app.media.cookies_helper import format_netscape_cookies
+
+    formatted = format_netscape_cookies(
+        [
+            {
+                "domain": ".youtube.com",
+                "path": "/",
+                "secure": True,
+                "expires": 1893456000,
+                "name": "SAPISID",
+                "value": "abc123",
+            },
+            {
+                "domain": ".example.com",
+                "path": "/",
+                "secure": False,
+                "expires": 0,
+                "name": "IGNORE",
+                "value": "nope",
+            },
+        ]
+    )
+    assert ".youtube.com\tTRUE\t/\tTRUE\t1893456000\tSAPISID\tabc123" in formatted
+    assert "IGNORE" not in formatted
+
+    app = create_app(
+        db_path=tmp_path / "karaoke.db",
+        config_path=tmp_path / "settings.json",
+        enable_mdns=False,
+    )
+    with TestClient(app) as client:
+        bad = client.post("/api/settings/cookies-file", json={"content": "not a cookie file"})
+        assert bad.status_code == 422
+
+        ok = client.post("/api/settings/cookies-file", json={"content": formatted})
+        assert ok.status_code == 200
+        data = ok.json()
+        assert data["ok"] is True
+        saved_path = Path(data["path"])
+        assert saved_path.is_file()
+        assert data["settings"]["ytdlp_cookies_file"] == str(saved_path)
+
+        cleared = client.delete("/api/settings/cookies-file")
+        assert cleared.status_code == 200
+        assert not saved_path.exists()
+        assert cleared.json()["settings"]["ytdlp_cookies_file"] == ""
+

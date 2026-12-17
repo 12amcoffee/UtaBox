@@ -113,6 +113,7 @@ def create_app(
     search_service = SearchService(
         proxy_getter=settings_manager.get_effective_proxy,
         ytdlp_cookies_getter=settings_manager.get_effective_ytdlp_cookies,
+        region_getter=lambda: settings_manager.get_settings().region_mode,
     )
     lyrics_service = LyricsService(proxy_getter=settings_manager.get_effective_proxy)
     ws_manager = ConnectionManager()

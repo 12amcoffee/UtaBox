@@ -1,4 +1,4 @@
-import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   AlertCircle,
@@ -32,7 +32,7 @@ import { QueueDrawer } from "../components/QueueDrawer";
 import { SwitchVideoModal } from "../components/SwitchVideoModal";
 import { useRoom } from "../hooks/useRoom";
 import { api } from "../lib/api";
-import type { LyricFont, MicMode, SearchResult, SearchTab, SongRecord } from "../types";
+import type { LyricFont, MicMode, RegionMode, SearchResult, SearchTab, SongRecord } from "../types";
 
 const LYRIC_FONT_OPTIONS: { id: LyricFont; label: string; sub: string }[] = [
   { id: "noto_sans", label: "Sans", sub: "Noto Sans" },
@@ -41,8 +41,9 @@ const LYRIC_FONT_OPTIONS: { id: LyricFont; label: string; sub: string }[] = [
   { id: "m_plus_rounded", label: "M PLUS", sub: "Pop" },
 ];
 
-const SEARCH_TABS: { id: SearchTab; label: string }[] = [
+const ALL_SEARCH_TABS: { id: SearchTab; label: string }[] = [
   { id: "songs", label: "Songs" },
+  { id: "bilibili", label: "Bilibili" },
   { id: "youtube", label: "YouTube" },
   { id: "nicokara", label: "Nicokara" },
 ];
@@ -84,6 +85,9 @@ export function Remote() {
   // Search state
   const [query, setQuery] = useState("");
   const [activeTab, setActiveTab] = useState<SearchTab>("songs");
+  const [regionMode, setRegionMode] = useState<RegionMode>("global");
+  const [chinaShowYoutube, setChinaShowYoutube] = useState(false);
+  const [chinaShowNicokara, setChinaShowNicokara] = useState(false);
   const [results, setResults] = useState<SearchResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [resolving, setResolving] = useState(false);
@@ -135,6 +139,45 @@ export function Remote() {
       if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     };
   }, []);
+
+  const visibleTabs = useMemo(() => {
+    if (regionMode !== "china") {
+      return ALL_SEARCH_TABS.filter((t) => t.id !== "bilibili");
+    }
+    return ALL_SEARCH_TABS.filter((t) => {
+      if (t.id === "songs" || t.id === "bilibili") return true;
+      if (t.id === "youtube") return chinaShowYoutube;
+      if (t.id === "nicokara") return chinaShowNicokara;
+      return false;
+    });
+  }, [regionMode, chinaShowYoutube, chinaShowNicokara]);
+
+  useEffect(() => {
+    let active = true;
+    const loadRegionSettings = () => {
+      void api
+        .getSettings()
+        .then((s) => {
+          if (!active) return;
+          setRegionMode(s.region_mode ?? "global");
+          setChinaShowYoutube(Boolean(s.china_show_youtube));
+          setChinaShowNicokara(Boolean(s.china_show_nicokara));
+        })
+        .catch(() => {});
+    };
+    loadRegionSettings();
+    window.addEventListener("focus", loadRegionSettings);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", loadRegionSettings);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!visibleTabs.some((t) => t.id === activeTab)) {
+      setActiveTab("songs");
+    }
+  }, [visibleTabs, activeTab]);
 
   const nowPlaying = room?.now_playing ?? null;
   const playback = room?.playback;
@@ -507,26 +550,39 @@ export function Remote() {
           </form>
 
           {/* Search source tabs */}
-          <div className="mt-2.5 grid w-full grid-cols-3 gap-1 rounded-pill bg-paper-2/90 p-1 sm:max-w-sm">
-            {SEARCH_TABS.map((tab) => {
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => handleTabChange(tab.id)}
-                  aria-pressed={active}
-                  className={cx(
-                    "flex min-h-9 items-center justify-center rounded-pill px-3 py-1.5 text-[12px] font-semibold transition duration-200 ease-brand",
-                    active
-                      ? "bg-paper text-accent shadow-soft"
-                      : "text-ink-3 hover:text-ink"
-                  )}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            <div
+              className="grid flex-1 gap-1 rounded-pill bg-paper-2/90 p-1 sm:max-w-md"
+              style={{ gridTemplateColumns: `repeat(${visibleTabs.length}, minmax(0, 1fr))` }}
+            >
+              {visibleTabs.map((tab) => {
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => handleTabChange(tab.id)}
+                    aria-pressed={active}
+                    className={cx(
+                      "flex min-h-9 items-center justify-center rounded-pill px-3 py-1.5 text-[12px] font-semibold transition duration-200 ease-brand",
+                      active
+                        ? "bg-paper text-accent shadow-soft"
+                        : "text-ink-3 hover:text-ink"
+                    )}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+            {regionMode === "china" && (!chinaShowYoutube || !chinaShowNicokara) ? (
+              <Link
+                to="/settings"
+                className="rounded-pill px-2.5 py-1.5 text-[11px] font-semibold text-ink-3 transition hover:bg-paper-2 hover:text-ink"
+              >
+                + Sources
+              </Link>
+            ) : null}
           </div>
         </section>
 

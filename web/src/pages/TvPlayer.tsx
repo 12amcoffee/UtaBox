@@ -25,11 +25,12 @@ import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } fr
 import { Link } from "react-router-dom";
 import { KaraokeAudioEngine } from "../audio/karaokeAudio";
 import { KaraokeMicEngine } from "../audio/micDsp";
+import { PerformanceRecorder, type MicExportMode } from "../audio/performanceRecorder";
 import { type PitchFrame, ScoreAccumulator } from "../audio/pitchDetector";
 import { KaraokeLyrics } from "../components/KaraokeLyrics";
 import { PitchGuideBar } from "../components/PitchGuideBar";
 import { QrBadge } from "../components/QrBadge";
-import { ScoreOverlay } from "../components/ScoreOverlay";
+import { type RecordedTake, ScoreOverlay } from "../components/ScoreOverlay";
 import { SoloDrawer } from "../components/SoloDrawer";
 import { useRoom } from "../hooks/useRoom";
 import { api } from "../lib/api";
@@ -86,6 +87,8 @@ export function TvPlayer() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const engineRef = useRef<KaraokeAudioEngine | null>(null);
   const micEngineRef = useRef<KaraokeMicEngine | null>(null);
+  const recorderRef = useRef<PerformanceRecorder | null>(null);
+  const recordingQueueIdRef = useRef<string | null>(null);
   const scoreAccRef = useRef<ScoreAccumulator | null>(null);
   const stage2ScoringTriggerSongRef = useRef<string | null>(null);
 
@@ -128,6 +131,13 @@ export function TvPlayer() {
   const [liveScore, setLiveScore] = useState(0);
   const [aiScoringEnabled, setAiScoringEnabled] = useState(false);
   const [aiScoringEnabling, setAiScoringEnabling] = useState(false);
+  const [micExportMode, setMicExportMode] = useState<MicExportMode>(() => {
+    try {
+      return window.localStorage.getItem("utabox_mic_export_mode") === "vocal" ? "vocal" : "mixed";
+    } catch {
+      return "mixed";
+    }
+  });
 
   // End-of-song Score Overlay state
   const [scoreOverlay, setScoreOverlay] = useState<{
@@ -137,6 +147,7 @@ export function TvPlayer() {
     finalScore: number;
     accuracyPct: number;
     previousHighScore: number | null;
+    recordedTake: RecordedTake | null;
   } | null>(null);
 
   // Solid lyric accent derived from the current cover art. The URL is stored
@@ -249,9 +260,11 @@ export function TvPlayer() {
 
     return () => {
       micEngineRef.current?.stop();
+      recorderRef.current?.abort();
       engine.dispose();
       engineRef.current = null;
       micEngineRef.current = null;
+      recorderRef.current = null;
     };
   }, []);
 
@@ -294,7 +307,14 @@ export function TvPlayer() {
     }
     setDualStemActive(false);
     setHdBannerSongId(null);
-    setScoreOverlay(null);
+    setScoreOverlay((prev) => {
+      if (prev?.recordedTake?.url) {
+        URL.revokeObjectURL(prev.recordedTake.url);
+      }
+      return null;
+    });
+    recorderRef.current?.abort();
+    recordingQueueIdRef.current = null;
     autoDualStemQueueIdRef.current = null;
     stage2ScoringTriggerSongRef.current = null;
     scoreAccRef.current?.reset();
@@ -733,13 +753,59 @@ export function TvPlayer() {
     engineRef.current?.syncDualStems(video);
   };
 
-  const handleVideoEnded = () => {
+  const handleSetMicExportMode = useCallback((mode: MicExportMode) => {
+    setMicExportMode(mode);
+    try {
+      window.localStorage.setItem("utabox_mic_export_mode", mode);
+    } catch {
+      // Ignore storage errors
+    }
+    recorderRef.current?.setExportMode(mode);
+  }, []);
+
+  // Start recording automatically when singing with mic & AI scoring enabled
+  useEffect(() => {
+    if (!aiScoringEnabled || !micActive || !isMediaReady || !nowPlaying || !playback.is_playing || scoreOverlay) {
+      return;
+    }
+    if (recordingQueueIdRef.current === nowPlaying.queue_id && recorderRef.current?.isRecording) {
+      return;
+    }
+    const micStream = micEngineRef.current?.getRecordStream();
+    if (!micStream) {
+      return;
+    }
+    const trackStream = engineRef.current?.getRecordStream() ?? null;
+    if (!recorderRef.current) {
+      recorderRef.current = new PerformanceRecorder();
+    }
+    recorderRef.current.start(micStream, trackStream, micExportMode);
+    recordingQueueIdRef.current = nowPlaying.queue_id;
+  }, [aiScoringEnabled, micActive, isMediaReady, nowPlaying, playback.is_playing, scoreOverlay, micExportMode]);
+
+  const handleVideoEnded = async () => {
     if (!nowPlaying) return;
     if (endedQueueIdRef.current === nowPlaying.queue_id) return;
     endedQueueIdRef.current = nowPlaying.queue_id;
 
+    let recordedTake: RecordedTake | null = null;
+    if (recorderRef.current?.isRecording) {
+      const rec = await recorderRef.current.stop();
+      recordingQueueIdRef.current = null;
+      if (rec) {
+        const safeTitle = (nowPlaying.title || "karaoke").replace(/[\\/:*?"<>|]+/g, "_").trim() || "karaoke";
+        const suffix = rec.mode === "mixed" ? "mixed" : "vocal-only";
+        recordedTake = {
+          url: URL.createObjectURL(rec.blob),
+          filename: `${safeTitle} - ${suffix}.${rec.extension}`,
+          mode: rec.mode,
+        };
+      }
+    }
+
     const acc = scoreAccRef.current;
     if (!aiScoringEnabled || !acc) {
+      if (recordedTake) URL.revokeObjectURL(recordedTake.url);
       void api.skip().catch(() => {});
       return;
     }
@@ -756,21 +822,35 @@ export function TvPlayer() {
         finalScore,
         accuracyPct,
         previousHighScore: currentSongRecord?.high_score ?? null,
+        recordedTake,
       });
       return;
     }
 
+    if (recordedTake) URL.revokeObjectURL(recordedTake.url);
     void api.skip().catch(() => {});
   };
 
   const handleScoreNextSong = useCallback(() => {
-    setScoreOverlay(null);
+    setScoreOverlay((prev) => {
+      if (prev?.recordedTake?.url) {
+        URL.revokeObjectURL(prev.recordedTake.url);
+      }
+      return null;
+    });
     void api.skip().catch(() => {});
   }, []);
 
   const handleScoreSingAgain = useCallback(() => {
     const video = videoRef.current;
-    setScoreOverlay(null);
+    setScoreOverlay((prev) => {
+      if (prev?.recordedTake?.url) {
+        URL.revokeObjectURL(prev.recordedTake.url);
+      }
+      return null;
+    });
+    recorderRef.current?.abort();
+    recordingQueueIdRef.current = null;
     endedQueueIdRef.current = null;
     scoreAccRef.current?.reset();
     setLiveScore(0);
@@ -1161,6 +1241,38 @@ export function TvPlayer() {
                     className="w-full accent-accent-bright disabled:opacity-40"
                   />
                 </div>
+
+                {/* AI Scoring Recording Export Toggle */}
+                <div className="mt-3 border-t border-white/10 pt-3">
+                  <div className="mb-1 flex items-center justify-between text-[11px]">
+                    <span className="font-semibold text-white/70">Recording export</span>
+                    <span className="text-[11px] text-white/70">
+                      {micExportMode === "mixed" ? "Host mix" : "Mic only"}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5 rounded-control bg-night-3 p-1">
+                    {(
+                      [
+                        { id: "vocal", label: "Track only" },
+                        { id: "mixed", label: "Mixed (host)" },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => handleSetMicExportMode(opt.id)}
+                        aria-pressed={micExportMode === opt.id}
+                        className={`min-h-9 rounded-control py-1.5 text-xs font-bold transition ${
+                          micExportMode === opt.id
+                            ? "bg-accent-bright/15 text-accent-bright ring-1 ring-accent-bright/30"
+                            : "text-white/70 hover:text-white"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
             ) : null}
           </div>
@@ -1534,6 +1646,7 @@ export function TvPlayer() {
         previousHighScore={scoreOverlay?.previousHighScore ?? null}
         hasNextSong={queue.length > 0}
         nextSongTitle={queue[0]?.title}
+        recordedTake={scoreOverlay?.recordedTake ?? null}
         onNextSong={handleScoreNextSong}
         onSingAgain={handleScoreSingAgain}
       />

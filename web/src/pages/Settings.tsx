@@ -12,6 +12,7 @@ import {
   Save,
   Sparkles,
   Trash2,
+  Upload,
   Video,
 } from "lucide-react";
 import { AppHeader } from "../components/AppHeader";
@@ -21,6 +22,7 @@ import type {
   LyricFont,
   MicMode,
   PublicSettings,
+  RegionMode,
   StorageStats,
   SystemInfo,
   YtDlpBrowser,
@@ -138,12 +140,20 @@ export function Settings() {
   const [proxyTestResult, setProxyTestResult] = useState<KeyTestResult | null>(null);
   const [ytdlpCookiesBrowser, setYtdlpCookiesBrowser] = useState<YtDlpBrowser>("");
   const [ytdlpCookiesFile, setYtdlpCookiesFile] = useState("");
+  const [cookiesStatus, setCookiesStatus] = useState<{ ok: boolean; message: string } | null>(null);
+  const [cookiesUploading, setCookiesUploading] = useState(false);
+  const [ytSigninOpen, setYtSigninOpen] = useState(false);
+  const [ytSigninBusy, setYtSigninBusy] = useState(false);
+  const cookiesFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [videoMaxHeight, setVideoMaxHeight] = useState<number>(1080);
   const [defaultMicMode, setDefaultMicMode] = useState<MicMode>("direct");
   const [defaultMicLatency, setDefaultMicLatency] = useState<number>(0);
   const [lyricFont, setLyricFont] = useState<LyricFont>("noto_sans");
   const [aiScoringEnabled, setAiScoringEnabled] = useState(false);
+  const [regionMode, setRegionMode] = useState<RegionMode>("global");
+  const [chinaShowYoutube, setChinaShowYoutube] = useState(false);
+  const [chinaShowNicokara, setChinaShowNicokara] = useState(false);
 
   const [toast, setToast] = useState<{
     message: string;
@@ -185,6 +195,9 @@ export function Settings() {
     setDefaultMicLatency(s.default_mic_latency_ms);
     setLyricFont(s.lyric_font ?? "noto_sans");
     setAiScoringEnabled(s.ai_scoring_enabled ?? false);
+    setRegionMode(s.region_mode ?? "global");
+    setChinaShowYoutube(Boolean(s.china_show_youtube));
+    setChinaShowNicokara(Boolean(s.china_show_nicokara));
   }, []);
 
   const loadAll = useCallback(async () => {
@@ -342,6 +355,9 @@ export function Settings() {
         default_mic_latency_ms: defaultMicLatency,
         lyric_font: lyricFont,
         ai_scoring_enabled: aiScoringEnabled,
+        region_mode: regionMode,
+        china_show_youtube: chinaShowYoutube,
+        china_show_nicokara: chinaShowNicokara,
       });
 
       applyPublicSettings(updated);
@@ -868,65 +884,296 @@ export function Settings() {
               )}
             </section>
 
+            {/* 2.55 Region & search sources */}
+            <section className="rounded-card bg-paper-2/85 p-4 shadow-soft sm:p-6">
+              <SectionHeading
+                icon={<Globe className="h-4 w-4" aria-hidden="true" />}
+                title="Region & search sources"
+                description="Switch to China mode to use iTunes + Bilibili without a proxy and hide YouTube/Nicokara by default."
+              />
+
+              <div className="mt-5 space-y-4">
+                <div className="flex flex-wrap gap-2">
+                  {(
+                    [
+                      { id: "global", label: "🌐 Global" },
+                      { id: "china", label: "🇨🇳 China" },
+                    ] as const
+                  ).map((opt) => {
+                    const active = regionMode === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          setRegionMode(opt.id);
+                          if (opt.id === "china") {
+                            setChinaShowYoutube(false);
+                            setChinaShowNicokara(false);
+                          }
+                        }}
+                        aria-pressed={active}
+                        className={`${pillClass(active)} px-3.5 py-2`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {regionMode === "china" ? (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="flex cursor-pointer items-center justify-between rounded-card bg-paper px-3.5 py-3 text-xs font-semibold text-ink">
+                      <span>Show YouTube tab</span>
+                      <input
+                        type="checkbox"
+                        checked={chinaShowYoutube}
+                        onChange={(e) => setChinaShowYoutube(e.target.checked)}
+                        className="h-4 w-4 accent-accent"
+                      />
+                    </label>
+                    <label className="flex cursor-pointer items-center justify-between rounded-card bg-paper px-3.5 py-3 text-xs font-semibold text-ink">
+                      <span>Show Nicokara tab</span>
+                      <input
+                        type="checkbox"
+                        checked={chinaShowNicokara}
+                        onChange={(e) => setChinaShowNicokara(e.target.checked)}
+                        className="h-4 w-4 accent-accent"
+                      />
+                    </label>
+                  </div>
+                ) : null}
+              </div>
+            </section>
+
             {/* 2.6 YouTube cookies */}
             <section className="rounded-card bg-paper-2/85 p-4 shadow-soft sm:p-6">
               <SectionHeading
                 icon={<KeyRound className="h-4 w-4" aria-hidden="true" />}
                 title="YouTube cookies"
-                description="Fixes “Sign in to confirm you’re not a bot” errors from yt-dlp by reusing a logged-in browser session or an exported cookies.txt file."
+                description="Fixes “Sign in to confirm you’re not a bot” on flagged proxy/VPN IPs without touching your personal browser or Keychain."
               />
 
               <div className="mt-5 space-y-4">
+                {/* Primary: Option 2 - cookies.txt upload / path */}
                 <div>
-                  <label className="block text-xs font-semibold text-ink">
-                    Read cookies from local browser
-                  </label>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {(
-                      [
-                        { label: "None", value: "" },
-                        { label: "Firefox", value: "firefox" },
-                        { label: "Chrome", value: "chrome" },
-                        { label: "Safari", value: "safari" },
-                        { label: "Brave", value: "brave" },
-                        { label: "Edge", value: "edge" },
-                      ] as { label: string; value: YtDlpBrowser }[]
-                    ).map((opt) => {
-                      const active = ytdlpCookiesBrowser === opt.value;
-                      return (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label
+                      htmlFor="ytdlp-cookies-file"
+                      className="block text-xs font-semibold text-ink"
+                    >
+                      cookies.txt file (recommended — use a throwaway account)
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        ref={cookiesFileInputRef}
+                        type="file"
+                        accept=".txt,text/plain"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = "";
+                          if (!file) return;
+                          setCookiesUploading(true);
+                          setCookiesStatus(null);
+                          try {
+                            const text = await file.text();
+                            const res = await api.uploadCookiesFile(text);
+                            setYtdlpCookiesFile(res.path);
+                            setPublicSettings(res.settings);
+                            setCookiesStatus({ ok: true, message: "Saved cookies.txt to UtaBox storage." });
+                          } catch (err) {
+                            setCookiesStatus({
+                              ok: false,
+                              message: err instanceof Error ? err.message : "Failed to save cookies.txt",
+                            });
+                          } finally {
+                            setCookiesUploading(false);
+                          }
+                        }}
+                      />
+                      <button
+                        type="button"
+                        disabled={cookiesUploading}
+                        onClick={() => cookiesFileInputRef.current?.click()}
+                        className="inline-flex items-center gap-1.5 rounded-pill bg-paper px-3 py-1.5 text-xs font-semibold text-ink ring-1 ring-ink/10 transition hover:bg-paper-3 disabled:opacity-50"
+                      >
+                        <Upload className="h-3.5 w-3.5" />
+                        {cookiesUploading ? "Saving…" : "Upload cookies.txt"}
+                      </button>
+                      {ytdlpCookiesFile ? (
                         <button
-                          key={opt.label}
                           type="button"
-                          onClick={() => setYtdlpCookiesBrowser(opt.value)}
-                          aria-pressed={active}
-                          className={`${pillClass(active)} px-3 py-1.5`}
+                          onClick={async () => {
+                            setCookiesStatus(null);
+                            try {
+                              const res = await api.clearCookiesFile();
+                              setYtdlpCookiesFile("");
+                              setPublicSettings(res.settings);
+                              setCookiesStatus({ ok: true, message: "Cleared cookies.txt." });
+                            } catch (err) {
+                              setCookiesStatus({
+                                ok: false,
+                                message: err instanceof Error ? err.message : "Failed to clear cookies.txt",
+                              });
+                            }
+                          }}
+                          className="inline-flex items-center gap-1 rounded-pill px-2.5 py-1.5 text-xs font-semibold text-ink-3 transition hover:bg-paper hover:text-ink"
                         >
-                          {opt.label}
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Clear
                         </button>
-                      );
-                    })}
+                      ) : null}
+                    </div>
                   </div>
-                  <p className="mt-2 text-xs text-ink-soft">
-                    On macOS, Firefox works without Keychain prompts. Chrome/Brave/Edge will ask once for Keychain access (click Always Allow); Safari needs Full Disk Access.
-                  </p>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="ytdlp-cookies-file"
-                    className="block text-xs font-semibold text-ink"
-                  >
-                    Or cookies.txt file path (optional — overrides browser)
-                  </label>
                   <input
                     id="ytdlp-cookies-file"
                     type="text"
                     value={ytdlpCookiesFile}
                     onChange={(e) => setYtdlpCookiesFile(e.target.value)}
-                    placeholder="~/cookies.txt (leave blank to use browser above)"
+                    placeholder="Upload a cookies.txt file above, or paste a local path (e.g. ~/cookies.txt)"
                     className="field mt-2 w-full font-mono"
                   />
                 </div>
+
+                {/* Backup: Option 4 - Isolated sign-in window */}
+                <div className="rounded-card bg-paper p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-ink">
+                        Or sign in with an isolated window (backup)
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-ink-3">
+                        Opens a separate temporary browser profile — never reads your personal browser or Keychain.
+                      </p>
+                    </div>
+                    {!ytSigninOpen ? (
+                      <button
+                        type="button"
+                        disabled={ytSigninBusy}
+                        onClick={async () => {
+                          setYtSigninBusy(true);
+                          setCookiesStatus(null);
+                          try {
+                            const res = await api.startYoutubeSignin();
+                            setYtSigninOpen(true);
+                            setCookiesStatus({
+                              ok: true,
+                              message: `Sign in to YouTube in the ${res.browser} window, then click “Save cookies”.`,
+                            });
+                          } catch (err) {
+                            setCookiesStatus({
+                              ok: false,
+                              message: err instanceof Error ? err.message : "Could not open sign-in window",
+                            });
+                          } finally {
+                            setYtSigninBusy(false);
+                          }
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-pill bg-accent-bright px-3 py-1.5 text-xs font-semibold text-ink transition hover:brightness-110 disabled:opacity-50"
+                      >
+                        <KeyRound className="h-3.5 w-3.5" />
+                        {ytSigninBusy ? "Opening…" : "Open sign-in window"}
+                      </button>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={ytSigninBusy}
+                          onClick={async () => {
+                            setYtSigninBusy(true);
+                            setCookiesStatus(null);
+                            try {
+                              const res = await api.finishYoutubeSignin();
+                              setYtSigninOpen(false);
+                              setYtdlpCookiesFile(res.path);
+                              setPublicSettings(res.settings);
+                              setCookiesStatus({
+                                ok: true,
+                                message: `Saved ${res.cookie_count} YouTube cookies to ${res.path}.`,
+                              });
+                            } catch (err) {
+                              setCookiesStatus({
+                                ok: false,
+                                message: err instanceof Error ? err.message : "Failed to save cookies",
+                              });
+                            } finally {
+                              setYtSigninBusy(false);
+                            }
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-pill bg-accent-bright px-3 py-1.5 text-xs font-semibold text-ink transition hover:brightness-110 disabled:opacity-50"
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                          {ytSigninBusy ? "Saving…" : "Save cookies"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={ytSigninBusy}
+                          onClick={async () => {
+                            await api.cancelYoutubeSignin().catch(() => {});
+                            setYtSigninOpen(false);
+                            setCookiesStatus(null);
+                          }}
+                          className="rounded-pill px-2.5 py-1.5 text-xs font-semibold text-ink-3 hover:bg-paper-2 hover:text-ink"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {cookiesStatus ? (
+                  <p
+                    className={`flex items-center gap-1.5 text-xs ${
+                      cookiesStatus.ok ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
+                    }`}
+                  >
+                    {cookiesStatus.ok ? (
+                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                    ) : (
+                      <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                    )}
+                    <span>{cookiesStatus.message}</span>
+                  </p>
+                ) : null}
+
+                {/* Advanced fallback: local browser cookies */}
+                <details className="rounded-card bg-paper/60 px-3.5 py-2.5">
+                  <summary className="cursor-pointer text-xs font-semibold text-ink-2">
+                    Advanced: read cookies from an existing local browser
+                  </summary>
+                  <div className="mt-3">
+                    <div className="flex flex-wrap gap-2">
+                      {(
+                        [
+                          { label: "None", value: "" },
+                          { label: "Firefox", value: "firefox" },
+                          { label: "Chrome", value: "chrome" },
+                          { label: "Safari", value: "safari" },
+                          { label: "Brave", value: "brave" },
+                          { label: "Edge", value: "edge" },
+                        ] as { label: string; value: YtDlpBrowser }[]
+                      ).map((opt) => {
+                        const active = ytdlpCookiesBrowser === opt.value;
+                        return (
+                          <button
+                            key={opt.label}
+                            type="button"
+                            onClick={() => setYtdlpCookiesBrowser(opt.value)}
+                            aria-pressed={active}
+                            className={`${pillClass(active)} px-3 py-1.5`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <p className="mt-2 text-xs text-ink-soft">
+                      Note: Chrome/Brave/Edge on macOS will trigger a Keychain prompt; Safari requires Full Disk Access.
+                    </p>
+                  </div>
+                </details>
               </div>
             </section>
 

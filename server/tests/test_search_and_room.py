@@ -188,6 +188,14 @@ def test_three_search_tabs_and_url_resolution(
         assert songs_data[0]["vocal_type"] == "full"
         assert songs_data[0]["default_hide_overlay"] is False
         assert songs_data[0]["language_hint"] == "ja"
+        assert songs_data[0]["video_url"] is None
+
+        # Ensure Stage 1 MV resolution picks the official MV rather than static audio
+        resolved_mv = client.portal.call(
+            app.state.search_service.ensure_video_url,
+            SearchResult.model_validate(songs_data[0]),
+        )
+        assert resolved_mv.video_url == "https://www.youtube.com/watch?v=yt_mv_1"
 
         # Tab 2: youtube
         r_yt = client.get("/api/search", params={"q": "夜に駆ける", "tab": "youtube"})
@@ -570,3 +578,167 @@ def test_room_retry_now_playing(tmp_path: Path) -> None:
         ready_state = client.portal.call(wait_for_stage, "stage1_ready")
         assert ready_state["now_playing"]["stage"] == "stage1_ready"
         assert ready_state["playback"]["is_playing"] is True
+
+
+def test_playback_validation_and_resolve_url_ssrf_guards(tmp_path: Path) -> None:
+    app = create_app(
+        db_path=tmp_path / "karaoke.db",
+        config_path=tmp_path / "settings.json",
+        enable_mdns=False,
+    )
+    with TestClient(app) as client:
+        for bad_patch in (
+            {"position_sec": "nan"},
+            {"position_sec": "inf"},
+            {"position_sec": [1, 2]},
+            {"position_sec": True},
+            {"key_shift": "nan"},
+            {"tempo": "inf"},
+        ):
+            resp = client.patch("/api/room/playback", json=bad_patch)
+            assert resp.status_code == 422, f"Expected 422 for {bad_patch}, got {resp.status_code}"
+
+        for bad_url in (
+            "file:///etc/passwd",
+            "http://127.0.0.1:8001/api/settings",
+            "http://localhost:8000/",
+            "http://169.254.169.254/latest/meta-data/",
+        ):
+            resp = client.post("/api/search/resolve-url", json={"url": bad_url})
+            assert resp.status_code == 400, f"Expected 400 for {bad_url}, got {resp.status_code}"
+
+
+async def test_cache_enforce_quota_skips_protected_songs(tmp_path: Path) -> None:
+    from app.config import SettingsManager
+    from app.db import Database
+    from app.storage.cache_manager import CacheManager
+
+    db = Database(tmp_path / "test.db")
+    await db.init()
+    sm = SettingsManager(tmp_path / "settings.json")
+    sm.update_settings({"storage": {"cache_dir": str(tmp_path / "cache"), "max_cache_gb": 0.000001}})
+    cm = CacheManager(db, sm)
+
+    song_dir = cm.get_song_dir("song:active")
+    (song_dir / "video.mp4").write_bytes(b"x" * 2048)
+    await db.upsert_song(
+        SongRecord(
+            id="song:active",
+            title="Active Song",
+            artist="Artist",
+            source="youtube",
+            stage="stage1_ready",
+            video_path=str(song_dir / "video.mp4"),
+            size_bytes=2048,
+        )
+    )
+
+    eviction = await cm.enforce_quota(protected_song_ids={"song:active"})
+    assert eviction["evicted_song_ids"] == []
+    assert (song_dir / "video.mp4").is_file()
+    await db.close()
+
+
+def test_china_mode_uses_itunes_and_bilibili(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import app.search.bilibili as bili_mod
+    import app.search.songs as songs_mod
+
+    def fail_if_ytmusic_called(*args: Any, **kwargs: Any) -> list[dict[str, Any]]:
+        raise AssertionError("YTMusic should not be called in china mode")
+
+    class FakeResp:
+        def __init__(self, payload: dict[str, Any]) -> None:
+            self._payload = payload
+
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> dict[str, Any]:
+            return self._payload
+
+    class FakeAsyncClient:
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            pass
+
+        async def __aenter__(self) -> "FakeAsyncClient":
+            return self
+
+        async def __aexit__(self, *args: Any) -> None:
+            pass
+
+        async def get(self, url: str, params: dict[str, Any] | None = None, headers: dict[str, str] | None = None) -> FakeResp:
+            if "api.bilibili.com" in url:
+                return FakeResp(
+                    {
+                        "code": 0,
+                        "data": {
+                            "result": [
+                                {
+                                    "bvid": "BV1xx411c7mD",
+                                    "title": "Test <em class=\"keyword\">Song</em> Official MV",
+                                    "author": "TestArtist",
+                                    "duration": "03:45",
+                                    "pic": "//i0.hdslb.com/bfs/archive/test.jpg",
+                                    "play": 123456,
+                                }
+                            ]
+                        },
+                    }
+                )
+            return FakeResp(
+                {
+                    "results": [
+                        {
+                            "trackId": 2002,
+                            "trackName": "Test Song",
+                            "artistName": "TestArtist",
+                            "trackTimeMillis": 225000,
+                            "artworkUrl100": "https://img.example.com/100x100bb.jpg",
+                        }
+                    ]
+                }
+            )
+
+    monkeypatch.setattr(songs_mod, "_ytmusic_search_sync", fail_if_ytmusic_called)
+    monkeypatch.setattr(songs_mod.httpx, "AsyncClient", FakeAsyncClient)
+    monkeypatch.setattr(bili_mod.httpx, "AsyncClient", FakeAsyncClient)
+
+    app = create_app(
+        db_path=tmp_path / "karaoke.db",
+        config_path=tmp_path / "settings.json",
+        enable_mdns=False,
+    )
+    with TestClient(app) as client:
+        patch_resp = client.patch(
+            "/api/settings",
+            json={
+                "region_mode": "china",
+                "china_show_youtube": False,
+                "china_show_nicokara": False,
+            },
+        )
+        assert patch_resp.status_code == 200
+        assert patch_resp.json()["region_mode"] == "china"
+
+        songs_resp = client.get("/api/search", params={"q": "Test Song", "tab": "songs"})
+        assert songs_resp.status_code == 200
+        songs_data = songs_resp.json()
+        assert len(songs_data) == 1
+        assert songs_data[0]["title"] == "Test Song"
+        assert songs_data[0]["video_url"] is None
+
+        bili_resp = client.get("/api/search", params={"q": "Test Song", "tab": "bilibili"})
+        assert bili_resp.status_code == 200
+        bili_data = bili_resp.json()
+        assert len(bili_data) == 1
+        assert bili_data[0]["id"] == "bili:BV1xx411c7mD"
+        assert bili_data[0]["source"] == "bilibili"
+        assert bili_data[0]["video_url"] == "https://www.bilibili.com/video/BV1xx411c7mD"
+
+        resolved_mv = client.portal.call(
+            app.state.search_service.ensure_video_url,
+            SearchResult.model_validate(songs_data[0]),
+        )
+        assert resolved_mv.video_url == "https://www.bilibili.com/video/BV1xx411c7mD"

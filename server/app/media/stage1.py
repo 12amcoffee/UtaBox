@@ -209,7 +209,7 @@ class Stage1Preparer:
                 error_message=None,
             )
 
-            await self.cache_manager.enforce_quota()
+            await self.cache_manager.enforce_quota(protected_song_ids={song.id})
             await self.enqueue_stage2_hd(current.id)
             await self._emit_progress(current.id, 100, "Ready to sing")
 

@@ -1,4 +1,5 @@
-export type SearchTab = "songs" | "youtube" | "nicokara";
+export type SearchTab = "songs" | "youtube" | "nicokara" | "bilibili";
+export type RegionMode = "global" | "china";
 
 export type VocalType = "full" | "off_vocal" | "on_vocal";
 
@@ -170,6 +171,9 @@ export interface PublicSettings {
   default_mic_latency_ms: number;
   lyric_font?: LyricFont;
   ai_scoring_enabled: boolean;
+  region_mode?: RegionMode;
+  china_show_youtube?: boolean;
+  china_show_nicokara?: boolean;
 }
 
 export interface StorageStats {

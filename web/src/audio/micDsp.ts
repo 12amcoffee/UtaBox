@@ -42,6 +42,8 @@ export class KaraokeMicEngine {
   private dryGain: GainNode | null = null;
   private wetGain: GainNode | null = null;
   private monitorMasterGain: GainNode | null = null;
+  private recordBus: GainNode | null = null;
+  private recordDest: MediaStreamAudioDestinationNode | null = null;
   private auxNodes: AudioNode[] = [];
   private pitchSmoother = new PitchSmoother();
 
@@ -123,6 +125,9 @@ export class KaraokeMicEngine {
     const dryGain = ctx.createGain();
     const wetGain = ctx.createGain();
     const monitorMasterGain = ctx.createGain();
+    const recordBus = ctx.createGain();
+    recordBus.gain.value = 1.0;
+    const recordDest = ctx.createMediaStreamDestination();
 
     // Parallel stereo hall reverb
     const convolver = ctx.createConvolver();
@@ -148,6 +153,7 @@ export class KaraokeMicEngine {
     // Dry path
     hpf.connect(dryGain);
     dryGain.connect(monitorMasterGain);
+    dryGain.connect(recordBus);
 
     // Wet reverb path
     hpf.connect(convolver);
@@ -163,6 +169,8 @@ export class KaraokeMicEngine {
     delayLevel.connect(wetGain);
 
     wetGain.connect(monitorMasterGain);
+    wetGain.connect(recordBus);
+    recordBus.connect(recordDest);
     monitorMasterGain.connect(ctx.destination);
 
     this.ctx = ctx;
@@ -174,6 +182,8 @@ export class KaraokeMicEngine {
     this.dryGain = dryGain;
     this.wetGain = wetGain;
     this.monitorMasterGain = monitorMasterGain;
+    this.recordBus = recordBus;
+    this.recordDest = recordDest;
     this.auxNodes = [convolver, reverbLevel, delay, delayLowpass, delayFeedback, delayLevel];
     this.active = true;
 
@@ -215,6 +225,10 @@ export class KaraokeMicEngine {
     this.wetGain.gain.setTargetAtTime(mix * 0.7, now, 0.015);
   }
 
+  getRecordStream(): MediaStream | null {
+    return this.active && this.recordDest ? this.recordDest.stream : null;
+  }
+
   getCurrentPitch(): PitchFrame | null {
     if (!this.active || !this.analyser || !this.timeDomainBuf || !this.ctx) {
       return null;
@@ -244,6 +258,7 @@ export class KaraokeMicEngine {
       this.dryGain,
       this.wetGain,
       this.monitorMasterGain,
+      this.recordBus,
       ...this.auxNodes,
     ]) {
       if (node) {
@@ -261,6 +276,8 @@ export class KaraokeMicEngine {
     this.dryGain = null;
     this.wetGain = null;
     this.monitorMasterGain = null;
+    this.recordBus = null;
+    this.recordDest = null;
     this.auxNodes = [];
   }
 }
