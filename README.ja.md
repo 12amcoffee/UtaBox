@@ -19,9 +19,27 @@ macOS・Linux 向け。サブスクリプション不要、ローカル完結で
 
 </div>
 
-<!-- スクリーンショットは準備でき次第ここに追加予定:
-![UtaBox TV画面とスマホリモコン](docs/screenshots/hero.png)
--->
+<p align="center">
+  <img src="docs/screenshots/tv-stage.png" alt="UtaBox TV 画面（MV 背景＋漢字の上にふりがな表示）" width="840" />
+</p>
+
+### スマホリモコン（モバイルブラウザ）
+
+<p align="center">
+  <img src="docs/screenshots/mobile-remote.png" alt="UtaBox スマホリモコン画面" width="320" />
+</p>
+
+### ホーム & QR コード接続
+
+<p align="center">
+  <img src="docs/screenshots/home.png" alt="UtaBox ホーム画面と QR コード接続" width="840" />
+</p>
+
+### 曲庫 & フォルダスキャン
+
+<p align="center">
+  <img src="docs/screenshots/library.png" alt="UtaBox 曲庫とフォルダスキャン画面" width="840" />
+</p>
 
 ---
 
@@ -131,17 +149,71 @@ cd web && npm run dev
 
 ## よくある質問（FAQ）
 
-**スマホ側にアプリのインストールは必要ですか？**
+<details>
+<summary><strong>macOS で「このアプリは危険な可能性があります」「悪質なソフトウェアかどうかを Apple では確認できないため開けません」「壊れているため開けません」と表示される</strong></summary>
+
+UtaBox は有料の Apple Developer ID を使わずアドホック署名で配布しているため、GitHub からダウンロードした `.dmg` を初めて開く際に macOS の Gatekeeper が警告を出します。
+
+対処方法：
+1. 一度 **UtaBox** を開いて警告を閉じたあと、**システム設定 -> プライバシーとセキュリティ** から **このまま開く** をクリックします。
+2. または **UtaBox.app** を **Applications** へコピーしたあと、ターミナルで検疫属性を外します：
+
+```bash
+xattr -cr /Applications/UtaBox.app
+```
+
+</details>
+
+<details>
+<summary><strong>スマホリモコンが Wi-Fi 経由で接続できない</strong></summary>
+
+1. Mac とスマホが同じ Wi-Fi に繋がっているか確認してください（ゲスト用 Wi-Fi など端末間通信が遮断されている環境では接続できません）。
+2. macOS の **システム設定 -> プライバシーとセキュリティ -> ローカルネットワーク** で **UtaBox** が許可されているか確認してください。
+3. ファイアウォールを有効にしている場合は、ポート `8000` の受信を許可してください。
+
+</details>
+
+<details>
+<summary><strong>スマホ側にアプリのインストールは必要ですか？</strong></summary>
+
 不要です。同じ Wi-Fi に繋いで QR コードを読み取るだけで、Safari や Chrome からスマホリモコンを使えます。
 
-**手持ちの MP4 や MP3 ファイルを使ってオフラインで歌えますか？**
-はい。キャッシュ済みの曲はオフラインで再生でき、Library や Settings のフォルダスキャン機能でローカルの動画・音声ファイル（同名の `.lrc` 歌詞ファイル含む）を取り込めます。
+</details>
 
-**通常の MV からボーカルを消せますか？**
-はい。Stage 1 ではブラウザ上でリアルタイムにセンター定位のボーカルを抑えつつ低音（180Hz 以下）を残します。より綺麗に消したい場合は、Studio AI を実行するとローカルの Demucs で伴奏とボーカルを分離できます。
+<details>
+<summary><strong>手持ちの MP4 や MP3 ファイルを使ってオフラインで歌えますか？</strong></summary>
 
-**YouTube でログイン要求や取得エラーが出る場合は？**
-設定画面から Netscape 形式の `cookies.txt` をアップロードするか、アプリ内蔵の分離ブラウザで YouTube にログインしてください。HTTP/SOCKS プロキシの設定にも対応しています。
+はい。キャッシュ済みの曲はオフラインで再生でき、**Library** や **Settings** のフォルダスキャン機能でローカルの動画・音声ファイル（同名の `.lrc` 歌詞ファイル含む）を取り込めます。
+
+</details>
+
+<details>
+<summary><strong>通常の MV からボーカルを消せますか？</strong></summary>
+
+はい。Stage 1 ではブラウザ上でリアルタイムにセンター定位のボーカルを抑えつつ低音（180Hz 以下）を残します。より綺麗に消したい場合は、**Studio AI** を実行するとローカルの Demucs で伴奏とボーカルを分離できます。
+
+</details>
+
+<details>
+<summary><strong>YouTube でログイン要求や取得エラーが出る場合は？</strong></summary>
+
+**Settings** から Netscape 形式の `cookies.txt` をアップロードするか、アプリ内蔵の分離ブラウザで YouTube にログインしてください。HTTP/SOCKS プロキシの設定にも対応しています。
+
+</details>
+
+<details>
+<summary><strong>初回だけ Studio AI の処理が遅い・CPU 使用率が高いのはなぜですか？</strong></summary>
+
+初回実行時は Demucs と faster-whisper のモデルデータをダウンロードし、ローカル環境で音声分離を行います。処理中でも Stage 1 ですぐに歌い始められ、不要な場合は **Settings** から自動実行をオフにできます。
+
+</details>
+
+<details>
+<summary><strong>起動時にポート 8000 が既に使用中と言われる</strong></summary>
+
+既に起動している UtaBox（メニューバーアイコンやヘッダーの **Quit** ボタン）を終了してからやり直してください。ソースから起動する場合は `--port 8080` で別ポートを指定できます。
+
+</details>
 
 ## テストの実行
 

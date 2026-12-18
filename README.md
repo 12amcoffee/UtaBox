@@ -19,9 +19,27 @@ Free, local-first, no-subscription alternative to **KaraFun** and **Youka** for 
 
 </div>
 
-<!-- Screenshots placeholder (to be captured later):
-![UtaBox TV Stage and Phone Remote Control](docs/screenshots/hero.png)
--->
+<p align="center">
+  <img src="docs/screenshots/tv-stage.png" alt="UtaBox TV Stage showing Furigana above Kanji lyrics over Music Video" width="840" />
+</p>
+
+### Phone Remote Control (Mobile Browser)
+
+<p align="center">
+  <img src="docs/screenshots/mobile-remote.png" alt="UtaBox Phone Remote Control on mobile browser" width="320" />
+</p>
+
+### Home & QR Pairing
+
+<p align="center">
+  <img src="docs/screenshots/home.png" alt="UtaBox Home with Now Playing and QR code pairing" width="840" />
+</p>
+
+### Library & Folder Discovery
+
+<p align="center">
+  <img src="docs/screenshots/library.png" alt="UtaBox Library with Studio AI status and folder scan" width="840" />
+</p>
 
 ---
 
@@ -131,17 +149,71 @@ cd web && npm run dev
 
 ## FAQ
 
-**Do guests need to install anything on their phone?**
-No. Any phone on the same Wi-Fi network can scan the QR code and use the phone remote control right in the browser.
+<details>
+<summary><strong>macOS says "this app might be dangerous", "Apple could not verify UtaBox.app", or "is damaged" when opening</strong></summary>
 
-**Can I use UtaBox offline with my own MP4 or MP3 files?**
-Yes. Songs cached by UtaBox play offline, and the folder scanner in Library or Settings imports local audio/video files (plus `.lrc` lyrics with the same filename).
+UtaBox is an open-source app signed ad-hoc without a paid Apple Developer ID, so macOS Gatekeeper flags downloaded `.dmg` builds on first launch.
 
-**Can it remove vocals from regular music videos?**
-Yes. Stage 1 strips centered vocals in real time inside the browser while keeping bass below 180Hz. When you want cleaner separation, trigger Studio AI to split full instrumental and vocal stems locally with Demucs.
+To open it:
+1. Try opening **UtaBox**, then go to **System Settings -> Privacy & Security** and click **Open Anyway**.
+2. Or remove the quarantine attribute in Terminal after dragging **UtaBox.app** into **Applications**:
 
-**What if YouTube asks to sign in or blocks a download?**
-Open Settings to upload a Netscape `cookies.txt` file, sign in through the isolated YouTube sign-in helper, or set an HTTP/SOCKS proxy.
+```bash
+xattr -cr /Applications/UtaBox.app
+```
+
+</details>
+
+<details>
+<summary><strong>The phone remote control cannot connect over Wi-Fi</strong></summary>
+
+1. Make sure your Mac and phone are on the same Wi-Fi network (not a guest network with client isolation).
+2. On macOS, open **System Settings -> Privacy & Security -> Local Network** and make sure **UtaBox** is enabled.
+3. If your Mac has a firewall enabled, allow incoming connections on port `8000`.
+
+</details>
+
+<details>
+<summary><strong>Do guests need to install anything on their phone?</strong></summary>
+
+No. Any phone on the same Wi-Fi network can scan the QR code and use the phone remote control right in Safari or Chrome.
+
+</details>
+
+<details>
+<summary><strong>Can I use UtaBox offline with my own MP4 or MP3 files?</strong></summary>
+
+Yes. Songs cached by UtaBox play offline, and the folder scanner in **Library** or **Settings** imports local audio/video files (plus `.lrc` lyrics with the same filename).
+
+</details>
+
+<details>
+<summary><strong>Can it remove vocals from regular music videos?</strong></summary>
+
+Yes. Stage 1 strips centered vocals in real time inside the browser while keeping bass below 180Hz. When you want cleaner separation, trigger **Studio AI** to split full instrumental and vocal stems locally with Demucs.
+
+</details>
+
+<details>
+<summary><strong>What if YouTube asks to sign in or blocks a download?</strong></summary>
+
+Open **Settings** to upload a Netscape `cookies.txt` file, sign in through the isolated YouTube sign-in helper, or set an HTTP/SOCKS proxy.
+
+</details>
+
+<details>
+<summary><strong>Why is the first Studio AI run slow or using high CPU?</strong></summary>
+
+Demucs and faster-whisper download their model weights on the first run and process audio locally on your machine. Stage 1 lets you sing immediately while Studio AI finishes in the background, and you can disable automatic Studio AI processing in **Settings** if you prefer.
+
+</details>
+
+<details>
+<summary><strong>Port 8000 is already in use on startup</strong></summary>
+
+Quit any existing UtaBox menu-bar app or background server first (you can also use the **Quit** button in the top header). If running from source, you can specify another port with `--port 8080`.
+
+</details>
 
 ## Running Tests
 

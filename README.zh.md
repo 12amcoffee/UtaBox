@@ -19,9 +19,27 @@
 
 </div>
 
-<!-- 截图位置（后续补充）：
-![UtaBox 电视播放端与手机遥控器](docs/screenshots/hero.png)
--->
+<p align="center">
+  <img src="docs/screenshots/tv-stage.png" alt="UtaBox 电视播放端（MV 背景与日语汉字上方假名同步歌词）" width="840" />
+</p>
+
+### 手机远程点歌遥控器
+
+<p align="center">
+  <img src="docs/screenshots/mobile-remote.png" alt="UtaBox 手机浏览器远程遥控器" width="320" />
+</p>
+
+### 主页与二维码扫码配对
+
+<p align="center">
+  <img src="docs/screenshots/home.png" alt="UtaBox 主页与扫码配对" width="840" />
+</p>
+
+### 本地曲库与文件夹扫描
+
+<p align="center">
+  <img src="docs/screenshots/library.png" alt="UtaBox 本地曲库与文件夹扫描" width="840" />
+</p>
 
 ---
 
@@ -131,17 +149,71 @@ cd web && npm run dev
 
 ## 常见问题
 
-**朋友点歌需要在手机上装 App 吗？**
+<details>
+<summary><strong>macOS 打开时提示“此应用可能存在风险”、“Apple 无法验证是否包含恶意软件”或“已损坏，无法打开”</strong></summary>
+
+由于 UtaBox 是开源项目，安装包采用本地临时签名（ad-hoc），没有购买付费的 Apple Developer ID，因此从网上下载的 `.dmg` 首次打开时会触发 macOS Gatekeeper 拦截。
+
+解决方法：
+1. 先尝试打开一次 **UtaBox**，随后打开 **系统设置 -> 隐私与安全性**，点击 **仍要打开**。
+2. 或者把 **UtaBox.app** 拖进 **Applications** 后，在终端执行下面这行命令移除隔离标记：
+
+```bash
+xattr -cr /Applications/UtaBox.app
+```
+
+</details>
+
+<details>
+<summary><strong>手机扫码后连不上遥控器怎么办？</strong></summary>
+
+1. 确认手机和电脑连接在同一个 Wi-Fi 下（不要用开启了设备隔离的访客网络）。
+2. 在 macOS 的 **系统设置 -> 隐私与安全性 -> 本地网络** 中，确认已允许 **UtaBox** 访问本地网络。
+3. 如果电脑开了系统防火墙，请放行 `8000` 端口的入站连接。
+
+</details>
+
+<details>
+<summary><strong>朋友点歌需要在手机上装 App 吗？</strong></summary>
+
 不需要。连到同一个 Wi-Fi 后扫一下二维码，手机自带浏览器直接就能点歌和控场。
 
-**没有网络或者想唱自己电脑里的 MP4 / MP3 可以吗？**
-可以。缓存过的歌支持完全离线播放；你也可以把本地的音视频文件（以及同名的 `.lrc` 歌词文件）放进曲库文件夹，点一下扫描就会自动导入。
+</details>
 
-**普通的 MV 能消除原唱吗？**
-可以。Stage 1 会在浏览器里实时消除居中人声并保留低音；想要更干净的伴奏，点一下 Studio AI 就能在本地用 Demucs 拆出独立的伴奏轨和人声轨。
+<details>
+<summary><strong>没有网络或者想唱自己电脑里的 MP4 / MP3 可以吗？</strong></summary>
 
-**YouTube 提示需要登录或抓取失败怎么办？**
-在设置页上传 Netscape 格式的 `cookies.txt`，或者直接用内置的独立窗口登录 YouTube 账号；需要的话也可以配置 HTTP/SOCKS 代理。
+可以。缓存过的歌支持完全离线播放；你也可以把本地的音视频文件（以及同名的 `.lrc` 歌词文件）放进曲库文件夹，点一下 **Library** 或 **Settings** 里的扫描就会自动导入。
+
+</details>
+
+<details>
+<summary><strong>普通的 MV 能消除原唱吗？</strong></summary>
+
+可以。Stage 1 会在浏览器里实时消除居中人声并保留低音；想要更干净的伴奏，点一下 **Studio AI** 就能在本地用 Demucs 拆出独立的伴奏轨和人声轨。
+
+</details>
+
+<details>
+<summary><strong>YouTube 提示需要登录或抓取失败怎么办？</strong></summary>
+
+在 **Settings** 上传 Netscape 格式的 `cookies.txt`，或者直接用内置的独立窗口登录 YouTube 账号；需要的话也可以配置 HTTP/SOCKS 代理。
+
+</details>
+
+<details>
+<summary><strong>为什么第一次跑 Studio AI 会比较慢或 CPU 占用高？</strong></summary>
+
+Demucs 和 faster-whisper 第一次使用时需要下载模型权重并在本机运算。处理期间不影响你用 Stage 1 直接开唱；如果不需要自动分离，也可以在 **Settings** 里关闭。
+
+</details>
+
+<details>
+<summary><strong>启动时提示 8000 端口被占用</strong></summary>
+
+先退出已经在后台运行的 UtaBox（可以通过菜单栏图标或页面右上角的 **Quit** 按钮关闭）。从源码启动时也可以加上 `--port 8080` 换一个端口。
+
+</details>
 
 ## 运行测试
 
