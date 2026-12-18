@@ -1,57 +1,164 @@
-# UtaBox — Home Studio
+<div align="center">
 
-Local-first Karaoke server & Option 3 Hybrid web UI with 3-tab search (`songs`, `youtube`, `nicokara`), synced LRC + Japanese furigana/romanization and Chinese pinyin, Stage 1 video preparation with HTTP Range streaming, real-time Web Audio DSP (Mid-Side vocal removal + 180Hz bass retention + AudioWorklet pitch shifting), Smart LRU cache, and real-time Room WebSocket sync.
+<img src="web/public/logo.png" alt="UtaBox Logo" width="96" height="96" />
 
-## Prerequisites
+# UtaBox — Self-Hosted AI Karaoke Studio & Home KTV
 
-- macOS / Linux with Python 3.11+ and Node.js 20+
-- [uv](https://docs.astral.sh/uv/)
-- `ffmpeg` and `yt-dlp`
+**Turn YouTube, Bilibili, Nicokara, or local songs into synced karaoke with Furigana above Kanji, Pinyin above Hanzi, local AI vocal removal, and a browser-based phone remote control.**
+
+English | [日本語](README.ja.md) | [中文](README.zh.md)
+
+[![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon%20%2F%20Intel-000000?logo=apple&logoColor=white)](#option-a-macos-desktop-app-recommended)
+[![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](#option-b-run-from-source-macos--linux)
+[![React](https://img.shields.io/badge/React-18%20%2B%20Vite-61DAFB?logo=react&logoColor=black)](#tech-stack)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+
+Free, local-first, no-subscription alternative to **KaraFun** and **Youka** for macOS and Linux.
+
+[Download macOS App](#option-a-macos-desktop-app-recommended) · [Why UtaBox?](#why-utabox) · [Features](#features) · [Quick Start](#quick-start) · [FAQ](#faq) · [Credits](#credits)
+
+</div>
+
+<!-- Screenshots placeholder (to be captured later):
+![UtaBox TV Stage and Phone Remote Control](docs/screenshots/hero.png)
+-->
+
+---
+
+## Why UtaBox?
+
+I built UtaBox because almost every karaoke app handles Japanese and Chinese lyrics poorly. You usually get either plain Kanji (hard to read at song speed if you are still learning) or a full block of Romaji with the original text stripped out. UtaBox puts synced ruby **Furigana directly above Kanji** and **Pinyin directly above Hanzi**, alongside a full-screen TV stage, a browser-based **phone remote control**, real-time key/pitch shifting, and local AI vocal removal.
+
+Waiting two minutes for AI stem separation before you can sing also kills the mood at a party, so UtaBox splits audio processing into two stages:
+
+| Stage | What it does | Typical wait | Best for |
+|---|---|---|---|
+| **Stage 1 (Instant)** | Streams the track over HTTP Range and runs real-time Web Audio DSP in the browser (Mid-Side vocal removal, 180Hz bass retention, and `AudioWorklet` key/pitch shifting). | A few seconds | Instant party singing and browsing new songs |
+| **Stage 2 (Studio AI)** | Runs local **Demucs** vocal/instrumental stem separation, **faster-whisper** word-level lyric alignment, and pitch guide extraction *(pitch guide & scoring are a work in progress)* in the background. | Background | Clean instrumental tracks and vocal practice |
+
+---
+
+## Features
+
+### Lyrics with Furigana Above Kanji and Pinyin Above Hanzi
+- Japanese lyrics render with ruby Furigana above Kanji (plus optional Romaji) using `fugashi` and `unidic_lite`. An optional LLM pass can fix song-specific Kanji readings that standard dictionaries miss.
+- Chinese lyrics render with tone-marked Pinyin above Hanzi via `pypinyin`.
+- Synced `.lrc` lyrics are fetched automatically, with per-song timing offset controls and optional Whisper word-by-word highlighting.
+
+### TV Stage and Phone Remote Control
+- Open `/tv` on a Mac, Linux machine, or living-room display for the full-screen player, synced lyrics, vocal controls, and the pitch guide / score overlay *(work in progress)*.
+- Open `/remote` on any phone on the same Wi-Fi by scanning the QR code (advertised over local mDNS as `_karaoke._tcp.local.`). Guests can search songs, edit the queue, change key, and control playback in Safari or Chrome without installing an app.
+- Playback state, queues, key changes, and vocal modes stay in sync across connected screens over WebSockets.
+
+### Multi-Source Search and Region Modes
+- **Global mode** searches iTunes + YouTube music videos, YouTube directly, and Nicokara (off-vocal and on-vocal tracks).
+- **China mode** switches search to iTunes CN and Bilibili.
+- Direct video URLs work out of the box. Settings also include HTTP/SOCKS proxy configuration, Netscape `cookies.txt` upload, and an isolated in-app YouTube sign-in flow for rate-limited videos.
+
+### Vocal Removal, Pitch Shifting, and Mic Recording
+- Transpose any track up or down in real time with a custom Web Audio `AudioWorklet`.
+- Run **Demucs** locally for clean instrumental and vocal stems with no cloud upload limits.
+- Route a live microphone through Web Audio DSP and optionally record and export your performance. Real-time pitch detection and scoring are currently a **work in progress**.
+
+### Local Library and Folder Discovery
+- Point **Settings -> Cache directory** at any existing folder and click **Scan folder** (or let UtaBox scan on startup) to import cached UtaBox song folders and loose media files (`.mp4`, `.mkv`, `.webm`, `.mov`, `.m4v`, `.mp3`, `.m4a`, `.wav`, `.flac`, `.ogg`) along with matching `.lrc` sidecars.
+- A smart LRU cache enforces your chosen disk quota while keeping pinned favorites intact, and tracks play history and high scores under `/library`.
+
+---
+
+## Quick Start
+
+### Option A: macOS Desktop App (Recommended)
+
+UtaBox packages as a standalone macOS menu-bar app (`UtaBox.app`) and a drag-to-Applications installer (`UtaBox.dmg`) with a bundled static `ffmpeg`.
+
+1. Download `UtaBox.dmg` from [GitHub Releases](https://github.com/12amcoffee/UtaBox/releases/latest) (or build it from source below).
+2. Drag **UtaBox** into **Applications** and open it.
+3. Open the TV Stage on your display and scan the QR code to use the phone remote control.
+
+> **Note on download size:** The current DMG bundles the local AI stack (Demucs and faster-whisper). A **Lite DMG** without bundled AI dependencies is currently being worked on to keep the installer download much smaller for users who only need Stage 1 real-time vocal removal.
+
+To build the macOS app and DMG yourself:
+
+```bash
+./build_mac_app.sh
+```
+
+This outputs `dist/UtaBox.app` and `dist/UtaBox.dmg`.
+
+### Option B: Run from Source (macOS / Linux)
+
+You will need **Python 3.11+**, **Node.js 20+**, [uv](https://docs.astral.sh/uv/), `ffmpeg`, and `yt-dlp`:
 
 ```bash
 brew install ffmpeg yt-dlp
 ```
 
-## Setup
+Install backend and frontend dependencies:
 
-### Backend
 ```bash
-cd server
-uv sync --dev
+cd server && uv sync --dev
+cd ../web && npm install
 ```
 
-### Frontend (`web/`)
+Build the web UI and serve everything (`/`, `/tv`, `/remote`, `/library`, `/settings`) from a single port (`8000`):
+
 ```bash
-cd web
-npm install
+cd web && npm run build
+cd ../server && uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
-## Build & Run (Production Single-Port Mode)
+Open `http://127.0.0.1:8000/` locally, or scan the QR code in Settings from your phone.
 
-Build the React SPA so FastAPI serves both the API/WebSocket and `/`, `/tv`, `/remote`, `/library`, `/settings` from port `8000`:
-
-```bash
-cd web
-npm run build
-cd ../server
-uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
-```
-
-Then open `http://127.0.0.1:8000/` (or your LAN URL shown in the UI) for the TV Player (`/tv`), Phone Denmoku Remote (`/remote`), Library (`/library`), and Settings (`/settings`).
-
-## Development Mode (Hot Reload)
-
-Run the backend on `:8000` and the Vite dev server (with `/api` and `/ws` proxies) on `:5173`:
+For development with hot reload:
 
 ```bash
+# Terminal 1: FastAPI backend (:8000)
 cd server && uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
-# In another terminal:
+
+# Terminal 2: Vite dev server (:5173, proxies /api and /ws)
 cd web && npm run dev
 ```
 
-## Run Tests
+## Tech Stack
+
+| Layer | Stack |
+|---|---|
+| Backend | Python 3.11+, FastAPI, Uvicorn, WebSockets, SQLite (`aiosqlite`), Zeroconf |
+| Frontend | React 18, TypeScript, Vite, Tailwind CSS, Web Audio API (`AudioWorklet`) |
+| AI & Lyrics | Demucs, faster-whisper, `fugashi` + `unidic_lite`, `pykakasi`, `pypinyin` |
+| Media & Packaging | `yt-dlp`, FFmpeg, PyInstaller, `rumps` (macOS menu bar) |
+
+## FAQ
+
+**Do guests need to install anything on their phone?**
+No. Any phone on the same Wi-Fi network can scan the QR code and use the phone remote control right in the browser.
+
+**Can I use UtaBox offline with my own MP4 or MP3 files?**
+Yes. Songs cached by UtaBox play offline, and the folder scanner in Library or Settings imports local audio/video files (plus `.lrc` lyrics with the same filename).
+
+**Can it remove vocals from regular music videos?**
+Yes. Stage 1 strips centered vocals in real time inside the browser while keeping bass below 180Hz. When you want cleaner separation, trigger Studio AI to split full instrumental and vocal stems locally with Demucs.
+
+**What if YouTube asks to sign in or blocks a download?**
+Open Settings to upload a Netscape `cookies.txt` file, sign in through the isolated YouTube sign-in helper, or set an HTTP/SOCKS proxy.
+
+## Running Tests
 
 ```bash
 cd server
 uv run pytest -v
 ```
+
+## Credits
+
+UtaBox builds on a lot of great open-source work:
+
+- **Audio & AI:** [Demucs](https://github.com/facebookresearch/demucs) (MIT), [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (MIT), [FFmpeg](https://ffmpeg.org/) (LGPL/GPL), [imageio-ffmpeg](https://github.com/imageio/imageio-ffmpeg) (BSD-2-Clause), [yt-dlp](https://github.com/yt-dlp/yt-dlp) (Unlicense), and [ytmusicapi](https://github.com/sigma67/ytmusicapi) (MIT).
+- **Lyrics & Language:** [LRCLIB](https://lrclib.net/) (open synced lyrics database), [fugashi](https://github.com/polm/fugashi) (MIT), [unidic-lite](https://github.com/polm/unidic-lite), [pykakasi](https://codeberg.org/miurahr/pykakasi) (GPL-3.0), and [pypinyin](https://github.com/mozillazg/python-pinyin) (MIT).
+- **Server & Web UI:** [FastAPI](https://github.com/fastapi/fastapi) (MIT), [Uvicorn](https://github.com/encode/uvicorn) (BSD-3-Clause), [aiosqlite](https://github.com/omnilib/aiosqlite) (MIT), [python-zeroconf](https://github.com/python-zeroconf/python-zeroconf) (LGPL-2.1), [React](https://github.com/facebook/react) (MIT), [Vite](https://github.com/vitejs/vite) (MIT), [Tailwind CSS](https://github.com/tailwindlabs/tailwindcss) (MIT), [Lucide](https://github.com/lucide-icons/lucide) (ISC), and [node-qrcode](https://github.com/soldair/node-qrcode) (MIT).
+- **macOS Packaging:** [PyInstaller](https://github.com/pyinstaller/pyinstaller) and [rumps](https://github.com/jaredks/rumps) (BSD-3-Clause).
+
+## License
+
+UtaBox is licensed under the **GNU General Public License v3.0 (GPL-3.0)**. See [LICENSE](LICENSE) for details.
