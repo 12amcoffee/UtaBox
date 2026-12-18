@@ -1,6 +1,6 @@
 # UtaBox UI — music.apple.com design system
 
-Source of truth: `/Users/zhexuanzheng/design-extract-output/music-apple-com-AGENT.md`,
+Source of truth: `music-apple-com-AGENT.md`,
 `music-apple-com-DESIGN.md`, `music-apple-com-design-language.md` (extracted 2026-12-15).
 Tokens live in `web/src/index.css`. Read this file before touching a page.
 

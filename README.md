@@ -138,6 +138,23 @@ cd server && uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
 cd web && npm run dev
 ```
 
+## TV & Karaoke System Setup
+
+You can run UtaBox on a laptop alone or hook it up to a living-room TV, soundbar, or full KTV speaker + microphone setup:
+
+1. **Connect the TV or projector**
+   - **HDMI / USB-C (Recommended):** Plug your Mac or Linux machine directly into your TV or AV receiver for zero-lag video and lyrics. Open `http://127.0.0.1:8000/tv` (or click **Open TV player**) and press the fullscreen button in the top-right bar.
+   - **AirPlay / Wireless Display:** Mirror or extend your Mac display to an Apple TV or AirPlay 2 TV. *(Wired HDMI is better if you are singing with a live mic, since wireless display adds a slight audio delay.)*
+   - **Smart TV or Mini-PC Browser:** If you have another device plugged into the TV on the same Wi-Fi, open `http://<your-computer-lan-ip>:8000/tv` in its browser.
+2. **Route the audio**
+   - Set your computer's audio output to your TV, soundbar, AV receiver, or PA speaker (via HDMI, 3.5mm line-out, or a USB audio interface).
+   - Avoid Bluetooth speakers when singing live with a mic, because Bluetooth latency causes noticeable echo.
+3. **Hook up microphones**
+   - **External Karaoke Mixer / Wireless Mic Receiver (Best for parties):** Run your computer's audio (HDMI or line-out) and your wireless/wired microphones into your karaoke mixer or PA speaker. Leave the **Mic** toggle muted on the UtaBox TV Stage so the hardware mixer handles zero-latency vocals and echo.
+   - **USB Mic or Audio Interface (All-in-One):** Plug a USB mic or audio interface into your computer, click **Mic** on the TV Stage (`/tv`), and adjust mic gain or reverb in **Solo / Settings** so UtaBox mixes your voice with the backing track.
+4. **Pair phones**
+   - Scan the QR code shown on the TV Stage (or on the Home page) from any phone on the same Wi-Fi to open the phone remote control.
+
 ## Tech Stack
 
 | Layer | Stack |

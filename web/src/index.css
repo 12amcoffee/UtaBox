@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Design system: music.apple.com web extraction (/Users/zhexuanzheng/design-extract-output).
+/* Design system: music.apple.com web extraction.
    Light canvas, one deep-red accent, neutral tonal ramp, material-you radii and a single soft
    elevation. Every value here is copied from the extraction; see web/DESIGN.md for the rules. */
 @theme {
